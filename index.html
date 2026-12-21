@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>余烬禁区</title>
+  <link rel="stylesheet" href="./style.css">
+</head>
+<body>
+  <main>
+    <header><h1>余烬禁区</h1><button id="pause" type="button" hidden>暂停</button></header>
+    <div class="hud">
+      <span>存活 <strong id="clock">0:00</strong></span>
+      <span>生命 <strong id="health">100</strong></span>
+      <span>等级 <strong id="level">1</strong></span>
+      <span>经验 <strong id="experience">0 / 5</strong></span>
+      <span>击倒 <strong id="kills">0</strong></span>
+    </div>
+    <div class="arena">
+      <canvas id="game" width="960" height="540" aria-label="生存战场"></canvas>
+      <div class="meters">
+        <progress id="health-bar" aria-label="生命" value="100" max="100" style="--fill: #ff8171"></progress>
+        <progress id="xp-bar" aria-label="经验" value="0" max="5" style="--fill: #a8e581"></progress>
+      </div>
+      <div class="overlay" id="overlay">
+        <section class="panel" aria-labelledby="headline">
+          <h2 id="headline"></h2>
+          <p id="description"></p>
+          <div class="actions" id="actions"></div>
+        </section>
+      </div>
+    </div>
+    <footer><span>WASD 或方向键移动 · Esc 暂停</span><span id="weapons">武器：普通子弹</span><span id="relics">遗物：无</span></footer>
+  </main>
+
+  <script type="module" src="./src/main.js"></script>
+</body>
+</html>
