@@ -34,12 +34,15 @@ function syncCombatHud(state) {
     const left = state.cooldowns[key];
     name.textContent = state.kit[key].name;
     card.dataset.ready = String(!left);
-    time.textContent = left ? (Math.ceil(left * 10) / 10).toFixed(1) + ' 秒' : state.preview === key ? '瞄准中' : '就绪';
-    bar.value = Math.max(0, 1 - left / cooldown(state, key));
+    const seconds = left ? (Math.ceil(left * 10) / 10).toFixed(1) : '';
+    time.textContent = seconds ? seconds + ' 秒' : state.preview === key ? '瞄准中' : '就绪';
+    const recharge = Math.max(0, 1 - left / cooldown(state, key));
+    bar.value = recharge;
     if (touchInput.matches) {
       touchButton.disabled = left > 0;
-      touchButton.lastElementChild.textContent = time.textContent;
-      touchButton.setAttribute('aria-label', state.kit[key].name + ' · ' + time.textContent);
+      touchButton.lastElementChild.textContent = seconds;
+      touchButton.style.setProperty('--recharge', recharge + 'turn');
+      touchButton.setAttribute('aria-label', state.kit[key].name + ' · ' + time.textContent + ' · 可拖动瞄准');
     }
   }
   const level = state.danger;
@@ -73,7 +76,15 @@ export function syncHud(state) {
     if (state.phase === 'cleared') objective = '首领已击败 · 仍有敌人 · 到青色营地离开';
     if (rest) objective = '休息区 · 上方星核商店 · 下方升阶 · 离开时金币转经验';
     if (state.trap) objective = '包围圈即将收拢，寻找缺口！';
-    if (state.boss) objective = `${campaign.bosses[state.floor - 1]} · ${Math.ceil(state.boss.hp)} / ${state.boss.maxHp}　躲避红圈`;
+    if (state.boss) {
+      objective = `${campaign.bosses[state.floor - 1]} · ${Math.ceil(state.boss.hp)} / ${state.boss.maxHp}`;
+      const check = campaign.bossChecks[state.floor];
+      if (check) {
+        const remaining = Math.ceil(check.seconds - state.boss.age);
+        objective += remaining > 0 ? ` · 狂暴倒计时 ${remaining} 秒`
+          : ` · 狂暴 · 冲击 ${Math.ceil(state.boss.pulseIn ?? check.pulseEvery)} 秒`;
+      } else objective += '　躲避红圈';
+    }
     if (state.relay) {
       const charge = Math.floor(state.relay.time / state.relay.needed * 100);
       if (state.boss.hp <= 0) objective = '首领已击败';

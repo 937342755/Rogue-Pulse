@@ -87,7 +87,7 @@ test('catalog covers all relics, attacks and active skills and printer exchange 
 
 test('choosing relaxed after nightmare resets the time scaling and retains gear', () => {
   const state = createRound(progress, 'scout', difficulties.nightmare);
-  state.floor = 3;
+  state.floor = 6;
   state.elapsed = state.cycleTime = 360;
   changeRelic(state, 'gear');
   enterFloor(state, true);
@@ -100,9 +100,10 @@ test('choosing relaxed after nightmare resets the time scaling and retains gear'
   assert.equal(makeEnemy(state, state.player, 'grunt').hp, 1);
 });
 
-test('three bosses, safe rest areas and a player-selected second cycle', () => {
+test('six bosses, safe rest areas and a player-selected second cycle', () => {
   const state = createRound(progress);
-  for (let floor = 1; floor <= 3; floor++) {
+  assert.equal(campaign.floors.length, 6);
+  for (let floor = 1; floor <= campaign.floors.length; floor++) {
     assert.equal(state.floor, floor);
     const fixtures = state.objects.filter(item => ['chest', 'shop'].includes(item.kind));
     const gate = approach(state, 'gate');
@@ -146,7 +147,7 @@ test('three bosses, safe rest areas and a player-selected second cycle', () => {
     assert.equal(state.player.hp, 65);
     assert.equal(state.gold, gold - 10);
     approach(state, 'exit');
-    if (floor === 3) {
+    if (floor === campaign.floors.length) {
       assert.equal(interact(state), 'chooseDifficulty');
       assert.equal(state.phase, 'rest');
       interact(state, { nextDifficulty: difficulties.hard });
@@ -157,6 +158,31 @@ test('three bosses, safe rest areas and a player-selected second cycle', () => {
   assert.equal(state.difficulty, difficulties.hard);
   assert.equal(state.floor, 1);
   assert.ok(makeEnemy(state, state.player, 'grunt').hp > 1);
+});
+
+test('the final boss adds a half-health volley and an unavoidable enrage pulse', () => {
+  const state = createRound(progress);
+  state.floor = 6;
+  enterFloor(state);
+  approach(state, 'gate');
+  interact(state);
+  const boss = state.boss;
+  const check = campaign.bossChecks[6];
+  assert.equal(boss.maxHp, 4800);
+  boss.fireIn = 0;
+  enemyActions(state, boss, step);
+  const openingVolley = state.hostile.length;
+  boss.hp = boss.maxHp * 0.49;
+  boss.fireIn = 0;
+  enemyActions(state, boss, step);
+  assert.equal(state.hostile.length - openingVolley, openingVolley + 2);
+  boss.age = check.seconds;
+  boss.pulseIn = step / 2;
+  const health = state.player.hp;
+  update(state, progress, noKeys, step);
+  assert.equal(state.incoming, check.pulseDamage);
+  assert.equal(state.player.hp, health - check.pulseDamage);
+  assert.ok(boss.bossPower > check.power);
 });
 
 test('free recycler and reusable printer preserve tier, prioritize scrap and require consent for random input', () => {
@@ -818,6 +844,39 @@ test('elite core cap resets across floors and does not reduce loot', t => {
   assert.equal(state.danger, 0);
   assert.equal(state.eliteKills, 0);
   assert.equal(state.cores, 5);
+});
+
+test('padding drops become less common at five copies without changing the loot tier', t => {
+  const state = createRound(progress);
+  const elite = makeEnemy(state, state.player, 'elite');
+  const common = Object.keys(relics).filter(key => relics[key].tier === 'common');
+  const paddingRoll = (common.indexOf('padding') + 0.5) / common.length;
+  let rolls;
+  t.mock.method(Math, 'random', () => rolls.shift());
+  changeRelic(state, 'padding', 4);
+  rolls = [0, paddingRoll];
+  dropLoot(state, elite);
+  assert.equal(state.objects.at(-1).key, 'padding');
+  changeRelic(state, 'padding');
+  rolls = [0, paddingRoll, 0.8, 0];
+  dropLoot(state, elite);
+  assert.equal(state.objects.at(-1).key, 'capacitor');
+  rolls = [0, paddingRoll, 0.2];
+  dropLoot(state, elite);
+  assert.equal(state.objects.at(-1).key, 'padding');
+  rolls = [0, paddingRoll];
+  assert.equal(drawRelic(state), 'padding');
+});
+
+test('padding copies past five add only one percent multiplicative mitigation each', () => {
+  for (const [copies, damage] of [[5, 62], [10, 59]]) {
+    const state = createRound(progress);
+    changeRelic(state, 'padding', copies);
+    const { x, y, hp } = state.player;
+    state.hostile.push({ x, y, vx: 0, vy: 0, damage: 80, life: 1 });
+    update(state, progress, noKeys, step);
+    assert.equal(state.player.hp, hp - damage);
+  }
 });
 
 test('five-item core store doubles rerolls, leaves sold slots alone and settles balance once', () => {

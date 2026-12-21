@@ -1,4 +1,4 @@
-import { manualTarget } from './aim.js';
+import { manualSkillRange, manualTarget } from './aim.js';
 import { distance, extraTriggers } from './math.js';
 import { hit } from './effects.js';
 import { combatBalance } from './data/balance.js';
@@ -39,15 +39,16 @@ export function skillPlan(state, key) {
   const skill = state.kit[key];
   const player = state.player;
   const radius = reach(skill, state.effects);
-  const manual = manualTarget(state);
+  const offset = state.touchPreview ? state.touchSkillAim : state.aim;
+  const manual = manualTarget(state, offset);
   const target = manual ?? nearest(state);
   const gap = target ? distance(player, target) : 0;
   const angle = target ? Math.atan2(target.y - player.y, target.x - player.x) : 0;
   const valid = !(skill.target || skill.line) || !!target && (!skill.line || !!manual || gap <= radius);
   let origin = player;
   if (skill.target && manual) {
-    const scale = Math.min(1, 360 / gap);
-    origin = { x: player.x + state.aim.x * scale, y: player.y + state.aim.y * scale };
+    const scale = Math.min(1, manualSkillRange / gap);
+    origin = { x: player.x + offset.x * scale, y: player.y + offset.y * scale };
   } else if (skill.target && target) origin = target;
   return { x: origin.x, y: origin.y, angle, radius, valid, manual: !!manual,
     width: (skill.line ?? 0) * (1 + (state.effects.wide ?? 0)) };

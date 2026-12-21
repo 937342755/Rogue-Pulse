@@ -1,5 +1,7 @@
 import { viewport } from './data/balance.js';
 
+export const manualSkillRange = 360;
+
 // 镜头跟随角色，只保存相对画面中心的偏移。玩家移动时鼠标方向不漂移。
 export function aimOffset(rect, clientX, clientY) {
   return {
@@ -8,8 +10,7 @@ export function aimOffset(rect, clientX, clientY) {
   };
 }
 
-export function manualTarget(state) {
-  const offset = state.aim;
+export function manualTarget(state, offset = state.aim) {
   if (!offset || Math.hypot(offset.x, offset.y) < 4) return null;
   return { x: state.player.x + offset.x, y: state.player.y + offset.y };
 }
@@ -17,6 +18,8 @@ export function manualTarget(state) {
 export function resetAim(state) {
   state.aim = null;
   state.preview = null;
+  state.touchPreview = false;
+  state.touchSkillAim = null;
 }
 
 export function bindAim(canvas, getState, enabled) {

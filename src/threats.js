@@ -81,8 +81,22 @@ export function enemyActions(state, enemy, delta) {
   const angle = Math.atan2(player.y - enemy.y, player.x - enemy.x);
   if (boss) {
     enemy.age += delta;
-    // 狂暴只缩短动作间隔，落点预警始终留足反应时间。
-    const tempo = Math.min(2.4, state.difficulty.speed * (1 + enemy.age / 70 + (enemy.hp < enemy.maxHp / 2 ? 0.3 : 0)));
+    const check = campaign.bossChecks[state.floor];
+    const lowHealth = enemy.hp < enemy.maxHp / 2;
+    const finalPhase = check?.final && lowHealth;
+    const enraged = check && enemy.age >= check.seconds;
+    enemy.bossPower = (check?.power ?? 1) * (finalPhase ? 1.2 : 1) * (enraged ? 1.4 : 1);
+    if (enraged) {
+      enemy.pulseIn = (enemy.pulseIn ?? check.pulseEvery) - delta;
+      if (enemy.pulseIn <= 0) {
+        enemy.pulseIn += check.pulseEvery;
+        state.incoming = Math.max(state.incoming, check.pulseDamage);
+        state.rings.push({ x: player.x, y: player.y, radius: 140, color: '255, 95, 105', age: 0 });
+      }
+    }
+    // 加快动作间隔，重砸预警的持续时间不变。
+    const tempo = Math.min(check ? 3.2 : 2.4, state.difficulty.speed *
+      (1 + enemy.age / 70 + (lowHealth ? 0.3 : 0) + (finalPhase ? 0.4 : 0) + (enraged ? 0.6 : 0)));
     enemy.speed = 62 * tempo;
     enemy.slamIn -= delta * tempo;
     if (enemy.slamIn <= 0) {
@@ -93,7 +107,9 @@ export function enemyActions(state, enemy, delta) {
       enemy.slam.time -= delta;
       if (enemy.slam.time <= 0) {
         const slam = enemy.slam;
-        if (distance(player, slam) <= slam.radius + player.r) state.incoming = Math.max(state.incoming, 40 + state.floor * 5);
+        if (distance(player, slam) <= slam.radius + player.r) {
+          state.incoming = Math.max(state.incoming, (40 + state.floor * 5) * enemy.bossPower);
+        }
         state.rings.push({ ...slam, color: '255, 79, 83', age: 0 });
         enemy.slam = null;
       }
@@ -102,8 +118,11 @@ export function enemyActions(state, enemy, delta) {
     if (enemy.fireIn <= 0) {
       enemy.fireIn = 2;
       const count = 8 + 3 * state.floor;
-      for (let i = 0; i < count; i++) fire(state, enemy, angle + i * 2 * Math.PI / count, 145 + 24 * tempo, 18);
-      if (state.floor >= 2) fire(state, enemy, angle, 280, 22);
+      for (let i = 0; i < count; i++) fire(state, enemy, angle + i * 2 * Math.PI / count, 145 + 24 * tempo, 18 * enemy.bossPower);
+      if (state.floor >= 2) fire(state, enemy, angle, 280, 22 * enemy.bossPower);
+      if (finalPhase) {
+        for (const offset of [-0.21, 0.21]) fire(state, enemy, angle + offset, 280, 22 * enemy.bossPower);
+      }
     }
     return;
   }

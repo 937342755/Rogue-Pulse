@@ -105,7 +105,8 @@ export function dropLoot(state, enemy) {
   const lootChance = (elite ? 1 : 0.036) * (aftermath ? campaign.aftermath.lootRate : 1);
   if (lootChance < 1 && Math.random() >= lootChance) return;
   const kind = elite || Math.random() < 0.35 ? 'relic' : 'potion';
-  state.objects.push({ kind, key: drawRelic(state), x: clamp(enemy.x, 20, world.width - 20), y: clamp(enemy.y, 20, world.height - 20) });
+  state.objects.push({ kind, key: drawRelic(state, undefined, { enemyDrop: kind === 'relic' }),
+    x: clamp(enemy.x, 20, world.width - 20), y: clamp(enemy.y, 20, world.height - 20) });
 }
 
 export function nearestObject(state) {

@@ -140,7 +140,10 @@ function drawAim(ctx, state) {
     ctx.textAlign = 'center';
     ctx.font = 'bold 14px sans-serif';
     ctx.fillStyle = color;
-    ctx.fillText(plan.valid ? '松开施放 · 右键取消' : '无目标 · 按住左键瞄准', player.x, player.y - (state.scout ? 56 : 43));
+    const hint = state.touchPreview
+      ? (plan.valid ? '松手施放' : '拖动瞄准')
+      : (plan.valid ? '松开施放 · 右键取消' : '无目标 · 按住左键瞄准');
+    ctx.fillText(hint, player.x, player.y - (state.scout ? 56 : 43));
   }
   if (point) {
     const angle = Math.atan2(point.y - player.y, point.x - player.x);

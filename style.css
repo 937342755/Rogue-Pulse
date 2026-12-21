@@ -137,7 +137,6 @@ p { margin: 10px 0 16px; color: #b4c0b5; font-size: 14px; }
   outline-offset: 2px;
 }
 footer { flex-wrap: wrap; margin-top: 10px; color: #a6b2a9; font-size: 13px; }
-@media (max-width: 520px) { .arena { min-height: 260px; } canvas { min-height: 260px; object-fit: fill; } }
 .panel:has([data-mode="exchange"]) { width: min(100%, 760px); padding: 16px; }
 .actions[data-mode="exchange"] button { flex: 1 1 145px; padding: 8px; }
 #weapons { color: #9ee6d6; font-variant-numeric: tabular-nums; }
@@ -152,42 +151,104 @@ footer { flex-wrap: wrap; margin-top: 10px; color: #a6b2a9; font-size: 13px; }
 .actions[data-mode="machine"] button, .actions[data-mode="cores"] button { flex-basis: 165px; }
 
 #touch-controls {
+  --skill-size: clamp(44px, 12vmin, 66px);
+  --action-size: clamp(52px, 16vmin, 82px);
+  --joystick-size: clamp(72px, 23vmin, 128px);
+  position: absolute;
+  inset: auto 0 0;
   display: flex;
   justify-content: space-between;
-  align-items: center;
-  gap: 12px;
-  margin-top: 10px;
+  align-items: end;
+  gap: 8px;
+  padding: clamp(5px, 2vmin, 12px);
+  pointer-events: none;
 }
+.arena:has(.overlay:not([hidden])) #touch-controls,
+.arena:has(#inventory:not([hidden])) #touch-controls { display: none; }
+#joystick, .touch-actions button {
+  pointer-events: auto;
+  opacity: .74;
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
+  user-select: none;
+}
+#joystick:active, .touch-actions button[data-aiming] { opacity: 1; }
 #joystick {
   display: grid;
   place-items: center;
-  width: 100px;
-  height: 100px;
+  width: var(--joystick-size);
+  aspect-ratio: 1;
   flex: none;
-  border: 1px solid #48615b;
+  border: 1px solid #78a89a94;
   border-radius: 50%;
-  background: #172622;
+  background: radial-gradient(circle, #173a3480 50%, #10251f9c 51%);
+  box-shadow: inset 0 0 0 4px #9ee6d618;
   touch-action: none;
-  user-select: none;
-  -webkit-user-select: none;
 }
 #joystick span {
-  width: 42px;
-  height: 42px;
-  border: 1px solid #75a69a;
+  width: 44%;
+  aspect-ratio: 1;
+  border: 1px solid #9ee6d6;
   border-radius: 50%;
-  background: #3c6258;
+  background: radial-gradient(circle at 40% 35%, #55897cdd, #213c36ad 76%);
+  box-shadow: 0 2px 7px #0009;
   pointer-events: none;
 }
-.touch-actions { display: flex; align-items: stretch; gap: 6px; }
-.touch-actions button { min-width: 48px; min-height: 52px; padding: 5px 7px; touch-action: manipulation; }
-.touch-actions b, .touch-actions span { display: block; }
-.touch-actions span { font-size: 11px; white-space: nowrap; }
-#touch-e { border-color: #70e8dd; }
-#touch-r { border-color: #ffcd78; }
+.touch-actions {
+  display: grid;
+  grid-template-columns: var(--skill-size) var(--action-size);
+  justify-items: center;
+  align-items: center;
+  gap: 4px;
+}
+.touch-actions button {
+  --accent: #9ee6d6;
+  --recharge: 1turn;
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: var(--skill-size);
+  aspect-ratio: 1;
+  padding: 0;
+  border: 2px solid transparent;
+  border-radius: 50%;
+  color: var(--accent);
+  background: radial-gradient(circle at 50% 36%, #23423ccf, #101e1bb3 75%) padding-box;
+  box-shadow: inset 0 0 0 3px #c5f7e414, 0 2px 5px #0008;
+  touch-action: none;
+}
+.touch-actions button::before {
+  content: '';
+  position: absolute;
+  inset: -2px;
+  border-radius: inherit;
+  background: conic-gradient(var(--accent) var(--recharge), #465850a8 0);
+  mask: radial-gradient(farthest-side, transparent calc(100% - 2px), #000 calc(100% - 2px));
+  pointer-events: none;
+}
+.touch-actions button:active { transform: scale(.94); }
+.touch-actions b { font-size: clamp(18px, 5vmin, 26px); }
+.touch-actions span {
+  position: absolute;
+  inset: auto 0 12%;
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+}
+.touch-actions button:disabled { opacity: .62; }
+.touch-actions button:disabled b { transform: translateY(-18%); opacity: .55; }
+#touch-e { grid-area: 2 / 1; --accent: #70e8dd; }
+#touch-r { grid-area: 1 / 2; --accent: #ffcd78; }
+#touch-interact { grid-area: 2 / 2; width: var(--action-size); font-weight: 700; }
+.touch-actions:has(#touch-e[hidden]) { display: block; }
 
 @media (any-pointer: coarse) {
-  body { padding: 10px; place-items: start center; }
+  body {
+    --pad-top: max(8px, env(safe-area-inset-top));
+    --pad-bottom: max(8px, env(safe-area-inset-bottom));
+    padding: var(--pad-top) max(8px, env(safe-area-inset-right))
+      var(--pad-bottom) max(8px, env(safe-area-inset-left));
+    place-items: start center;
+  }
   h1 { font-size: 20px; }
   main > header { gap: 6px; }
   main > header button, #inventory button { min-height: 44px; touch-action: manipulation; }
@@ -200,6 +261,7 @@ footer { flex-wrap: wrap; margin-top: 10px; color: #a6b2a9; font-size: 13px; }
   main:has(.overlay:not([hidden])) > :is(.hud, footer) { display: none; }
   .overlay { position: relative; padding: 8px; }
   .actions button { min-height: 44px; touch-action: manipulation; }
+  .actions[data-mode="growth"] { grid-template-columns: repeat(auto-fit, minmax(min(108px, 100%), 1fr)); }
   #catalog { max-height: min(48dvh, 380px); }
   #inventory { inset: 4px; width: auto; }
   #inventory header { z-index: 1; }
@@ -207,21 +269,24 @@ footer { flex-wrap: wrap; margin-top: 10px; color: #a6b2a9; font-size: 13px; }
   #danger { font-size: 10px; min-width: 0; }
   #danger-info { display: none; }
   #prompt { bottom: 4px; padding: 3px 6px; font-size: 11px; line-height: 1.4; }
+  .arena:has(#touch-controls:not([hidden])) #prompt { max-width: 43%; }
   #controls { display: none; }
 }
 
 @media (any-pointer: coarse) and (orientation: landscape) and (max-height: 600px) {
   main:has(.overlay[hidden]) {
-    width: min(100%, calc((100dvh - 88px) * 1.7778 + 214px));
-    display: grid;
-    grid-template-columns: 100px minmax(0, 1fr) 100px;
-    column-gap: 7px;
+    width: min(100%, 960px, calc((100dvh - var(--pad-top) - var(--pad-bottom) - 76px) * 1.7778));
   }
-  main:has(.overlay[hidden]) > :is(header, .hud) { grid-column: 1 / -1; }
-  main:has(.overlay[hidden]) > .arena { grid-area: 3 / 2; }
-  main:has(.overlay[hidden]) > footer { grid-column: 2; margin-top: 4px; }
-  #touch-controls:not([hidden]) { display: contents; }
-  #joystick { grid-area: 3 / 1; align-self: end; }
-  .touch-actions { grid-area: 3 / 3; align-self: end; flex-wrap: wrap; gap: 4px; }
-  #touch-interact { flex-basis: 100%; }
+  main:has(.overlay[hidden]) > footer { display: none; }
+  #touch-controls {
+    --joystick-size: clamp(74px, 25dvh, 112px);
+    --skill-size: clamp(44px, 13dvh, 60px);
+    --action-size: clamp(50px, 17dvh, 75px);
+  }
+}
+
+@media (pointer: fine) and (max-height: 730px) {
+  main:has(.overlay[hidden]) {
+    width: min(100%, 960px, max(480px, calc((100dvh - 164px) * 1.7778)));
+  }
 }

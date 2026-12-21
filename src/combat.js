@@ -174,12 +174,15 @@ export function update(state, progress, keys, delta, joystick) {
   }
   for (const enemy of state.enemies) {
     if (enemy.hp <= 0 || distance(player, enemy) >= enemy.r + player.r) continue;
-    const base = enemy.kind === 'boss' ? 32 : enemy.kind === 'elite' ? 14 : enemies.baseDamage;
+    const base = enemy.kind === 'boss' ? 32 * (enemy.bossPower ?? 1) : enemy.kind === 'elite' ? 14 : enemies.baseDamage;
     state.incoming = Math.max(state.incoming, base);
   }
   if (!player.invulnerable && state.incoming) {
+    const padding = relics.padding;
+    const paddingCount = state.relics.get('padding') ?? 0;
     const armor = relics.armor.damageMultiplier ** (state.relics.get('armor') ?? 0)
-      * relics.padding.damageMultiplier ** (state.relics.get('padding') ?? 0);
+      * padding.damageMultiplier ** Math.min(paddingCount, padding.fullStrengthCopies)
+      * padding.extraMultiplier ** Math.max(0, paddingCount - padding.fullStrengthCopies);
     const pressure = enemyGrowth(state.cycleTime, enemies.damageDoublingSeconds);
     const damage = Math.max(1, Math.round(state.incoming * pressure * state.difficulty.damage * armor * (1 - effects.defense) * (1 - (effects.guard ?? 0))));
     player.hp = Math.max(0, player.hp - damage);

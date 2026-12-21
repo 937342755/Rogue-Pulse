@@ -26,13 +26,16 @@ export const enemies = {
 };
 
 export const campaign = {
-  floors: ['雾林', '锈原', '暗礁'],
-  bosses: ['守门者', '裂空者', '脉冲核心'],
+  floors: ['雾林', '锈原', '暗礁', '熔井', '断层', '零域'],
+  bosses: ['守门者', '裂空者', '脉冲核心', '熔炉巨像', '断层监军', '零域主宰'],
   // 先抽品质再抽具体遗物，扩充图鉴不会稀释其他品质的概率。
   relicWeights: [
     { common: 75, rare: 21, epic: 3.5, legendary: 0.5 },
     { common: 58, rare: 31, epic: 9, legendary: 2 },
-    { common: 44, rare: 35, epic: 16, legendary: 5 }
+    { common: 44, rare: 35, epic: 16, legendary: 5 },
+    { common: 38, rare: 36, epic: 19, legendary: 7 },
+    { common: 32, rare: 37, epic: 22, legendary: 9 },
+    { common: 26, rare: 38, epic: 24, legendary: 12 }
   ],
   // 每个区域都有独立的商店和宝箱，防止随机点位扎堆。
   sectors: { columns: 3, rows: 2, chests: 3 },
@@ -43,8 +46,13 @@ export const campaign = {
   relicBuild: true,
   dangerStep: 60, priceGrowth: 0.12, goldPerXp: 2,
   cores: { elite: 1, eliteLimit: 5, boss: 5, price: 2, slots: 5 },
-  relayRadius: 300, relaySeconds: [18, 23, 28],
-  bossHealth: [115, 360, 850],
+  relayRadius: 300, relaySeconds: [18, 23, 28, 32, 37, 45],
+  bossHealth: [115, 360, 850, 1450, 2600, 4800],
+  bossChecks: {
+    4: { seconds: 125, power: 1.25, pulseEvery: 6, pulseDamage: 25 },
+    5: { seconds: 115, power: 1.5, pulseEvery: 5, pulseDamage: 32 },
+    6: { seconds: 105, power: 1.85, pulseEvery: 4, pulseDamage: 40, final: true }
+  },
   shopPrice: 42, healPrice: 10, healAmount: 25,
   purchaseLimits: { common: 6, rare: 4, epic: 4, legendary: 2 },
   upgradeCost: { common: 3, rare: 4, epic: 5 },
