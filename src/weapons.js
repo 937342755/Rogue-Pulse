@@ -1,35 +1,51 @@
+import { shorten } from './skills.js';
 import { combatBalance, viewport } from './data/balance.js';
-import { relics, talents, upgradeTier } from './data/progression.js';
+import { relics, experience } from './data/progression.js';
 import { weaponTypes } from './data/weapons.js';
 import { distance } from './math.js';
+import { hit, areaHit } from './effects.js';
 
 const projectileRange = Math.hypot(viewport.width, viewport.height);
-export const attackCount = weapon => 1 + weapon.count;
+export function attackCount(weapon, extra = 0) {
+  return 1 + extra + (weapon.branch === 'spread' ? weapon.level - 2 : 0);
+}
+
+function scaledAttack(weapon, type) {
+  if (weapon.branch === 'spread' && weapon.level === 5) return { ...type, fullSpread: true };
+  return type;
+}
+
+function heavyStrike(weapon, round) {
+  return weapon.branch === 'heavy' && round % (weapon.level === 3 ? 3 : 2) === 0;
+}
+
+function weaponHit(state, type, enemy, damage, crit) {
+  hit(state, enemy, damage, crit);
+  if (type.shock) areaHit(state, enemy, 75, damage * 0.35);
+}
 
 // 第一个攻击单位始终全伤害。额外弹量与额外批次分别乘算。
 function unitDamage(type, damage, index) {
-  return index === 0 ? damage : damage * upgradeTier(type, 'count').bonus / 100;
+  return index === 0 || type.fullSpread ? damage : damage * 0.5;
 }
 
 export function createWeapon() {
   return {
-    readyIn: 0, burstIn: 0, pending: 0, firstBatch: true,
-    interval: 0, damage: 0, bursts: 0, count: 0,
-    hits: new Map()
+    readyIn: 0, burstIn: 0, pending: 0, rounds: 0,
+    level: 1, branch: null
   };
 }
 
-function damageEnemy(enemy, damage) {
-  // 百分比伤害可能产生浮点尾差，避免剩余极小生命值多吃一发。
-  enemy.hp = Math.round((enemy.hp - damage) * 1e6) / 1e6;
-  enemy.hitIn = 0.12;
-}
-
-function blast(state, x, y, radius, damage, color, slowDuration = 0) {
+function blast(state, type, x, y, radius, damage) {
+  const { blastColor: color, slowDuration = 0 } = type;
+  const fx = state.effects;
+  radius *= 1 + (fx.area ?? 0);
+  damage *= 1 + (fx.blastPower ?? 0);
+  if (fx.echo) state.echoes.push({ x, y, radius, damage: damage * fx.echo, delay: 0.35 });
   for (const enemy of state.enemies) {
     if (enemy.hp > 0 && Math.hypot(x - enemy.x, y - enemy.y) <= radius + enemy.r) {
-      damageEnemy(enemy, damage);
-      enemy.slowIn = Math.max(enemy.slowIn, slowDuration);
+      enemy.slowIn = Math.max(enemy.slowIn, slowDuration * (1 + (fx.duration ?? 0)));
+      weaponHit(state, type, enemy, damage);
     }
   }
   state.rings.push({ x, y, radius, color, age: 0 });
@@ -40,30 +56,10 @@ export function orbitalPosition(state, index, count, type) {
   return { x: state.player.x + Math.cos(angle) * type.orbitRadius, y: state.player.y + Math.sin(angle) * type.orbitRadius };
 }
 
-function firePulse(state, type, target, damage, count) {
-  const player = state.player;
-  for (let i = 0; i < count; i++) {
-    blast(state, player.x, player.y, type.radius + i * type.radiusPerWave, unitDamage(type, damage, i), type.blastColor);
-  }
-}
-
-function throwBombs(state, type, target, damage, count) {
-  const player = state.player;
-  const targets = state.enemies.filter(enemy => enemy.hp > 0).sort((a, b) => distance(player, a) - distance(player, b));
-  for (let i = 0; i < count; i++) {
-    const landing = targets[i] || target;
-    const offset = i - (count - 1) / 2;
-    state.bombs.push({
-      type, x: player.x, y: player.y,
-      tx: landing.x + offset * 23,
-      ty: landing.y + offset * 15,
-      age: 0, damage: unitDamage(type, damage, i)
-    });
-  }
-}
-
 function fireProjectiles(state, type, target, damage, count) {
   const player = state.player;
+  count += state.effects.extraShots ?? 0;
+  if (type.piercing) damage *= 1 + (state.effects.railPower ?? 0);
   const direction = Math.atan2(target.y - player.y, target.x - player.x);
   for (let i = 0; i < count; i++) {
     // 主弹始终对准目标，追加弹从中心向两侧交替展开。
@@ -72,99 +68,167 @@ function fireProjectiles(state, type, target, damage, count) {
     state.bullets.push({
       type, x: player.x - Math.sin(direction) * offset * 7, y: player.y + Math.cos(direction) * offset * 7,
       vx: type.speed * Math.cos(angle), vy: type.speed * Math.sin(angle),
-      rangeLeft: projectileRange, damage: unitDamage(type, damage, i), hits: type.piercing ? new Set() : null
+      rangeLeft: projectileRange * (1 + (state.effects.range ?? 0)), damage: unitDamage(type, damage, i),
+      hits: type.piercing || state.effects.pierce ? new Set() : null
     });
   }
 }
 
-const fireByBehavior = { pulse: firePulse, bomb: throwBombs, projectile: fireProjectiles };
-
-function updateOrbit(state, weapon, type, count, damage, interval) {
-  // 同一敌人共用命中冷却，多个火球增加覆盖范围。
-  for (const [enemy, until] of weapon.hits) {
-    if (until <= state.elapsed || enemy.hp <= 0) weapon.hits.delete(enemy);
-  }
+function cleave(state, type, target, damage, count) {
+  const { x, y } = state.player;
+  const radius = type.radius * (1 + (state.effects.pulseArea ?? 0));
+  const aim = Math.atan2(target.y - y, target.x - x);
   for (let i = 0; i < count; i++) {
-    const orb = orbitalPosition(state, i, count, type);
+    const angle = aim + i * Math.PI * 2 / count;
     for (const enemy of state.enemies) {
-      if (enemy.hp > 0 && !weapon.hits.has(enemy) && distance(orb, enemy) <= enemy.r + type.hitRadius) {
-        damageEnemy(enemy, unitDamage(type, damage, i));
-        weapon.hits.set(enemy, state.elapsed + interval);
+      if (enemy.hp <= 0 || distance(state.player, enemy) > radius + enemy.r) continue;
+      const direction = Math.atan2(enemy.y - y, enemy.x - x);
+      if (Math.cos(direction - angle) >= Math.cos(type.arc / 2)) weaponHit(state, type, enemy, unitDamage(type, damage, i));
+    }
+    state.rings.push({ x, y, radius, angle, arc: type.arc, age: 0, color: '255, 127, 90' });
+  }
+}
+
+// 每轮锁定一种形态，同一轮的连发和多弹共享掷点或元素。
+function roundType(type, round) {
+  if (type.alternate && round % 2 === 0) return { ...type, ...type.alternate };
+  if (!type.sides) return type;
+  const roll = 1 + Math.floor(Math.random() * type.sides);
+  return { ...type, roll, ...(roll === type.sides ? type.jackpot : {}) };
+}
+
+const fireByBehavior = { projectile: fireProjectiles, cleave };
+
+export function companionPosition(state, index, count, drone) {
+  const angularSpeed = drone ? -1.5 : 3 * (1 + (state.effects.spin ?? 0));
+  return orbitalPosition(state, index, count, { angularSpeed, orbitRadius: drone ? 36 : 78 });
+}
+
+function basicShot(origin, angle, damage, depth = 0) {
+  const type = { visual: 'bullet', speed: 560, hitRadius: 4 };
+  return {
+    x: origin.x, y: origin.y, type, damage, depth, rangeLeft: projectileRange,
+    vx: type.speed * Math.cos(angle), vy: type.speed * Math.sin(angle)
+  };
+}
+
+function updateCompanions(state, target, delta) {
+  const fx = state.effects;
+  if (fx.satellites) {
+    for (let i = 0; i < fx.satellites; i++) {
+      const orb = companionPosition(state, i, fx.satellites, false);
+      for (const enemy of state.enemies) {
+        if (enemy.hp <= 0 || enemy.orbUntil > state.elapsed || distance(orb, enemy) > enemy.r + 9) continue;
+        hit(state, enemy, 2 * (1 + (fx.satellitePower ?? 0)));
+        enemy.orbUntil = state.elapsed + 0.35;
       }
     }
+  }
+  state.droneIn -= delta;
+  if (target && fx.drones && state.droneIn <= 0) {
+    for (let i = 0; i < fx.drones; i++) {
+      const origin = companionPosition(state, i, fx.drones, true);
+      state.bullets.push(basicShot(origin, Math.atan2(target.y - origin.y, target.x - origin.x), 2));
+    }
+    state.droneIn = 1 / (1 + (fx.droneSpeed ?? 0));
+  }
+  if (state.volleyReady && target) {
+    const angle = Math.atan2(target.y - state.player.y, target.x - state.player.x);
+    for (let i = -3; i <= 3; i++) {
+      state.bullets.push({ ...basicShot(state.player, angle + i * 0.18, 3), guaranteedCrit: true });
+    }
+    state.volleyReady = false;
   }
 }
 
 export function updateWeapons(state, progress, delta) {
   const player = state.player;
+  const fx = state.effects;
   let target = null;
   for (const enemy of state.enemies) {
+    if (enemy.hp <= 0) continue;
     if (!target || distance(player, enemy) < distance(player, target)) target = enemy;
   }
+  updateCompanions(state, target, delta);
+  const haste = 1 + (state.overdrive > 0 ? fx.afterCast ?? 0 : 0) + (fx.haste ?? 0) + state.relicCount * (fx.relicHaste ?? 0)
+    + (fx.rage ?? 0) * (1 - player.hp / player.maxHp);
+  const surge = state.surge > 0 ? combatBalance.surge : null;
+  const power = (1 + (fx.attack ?? 0) + (fx.power ?? 0) + state.relicCount * (fx.relicPower ?? 0)) * (surge?.damage ?? 1);
   for (const [key, weapon] of Object.entries(state.weapons)) {
-    const type = weaponTypes[key];
-    const speedMultiplier = 1 + weapon.interval * upgradeTier(type, 'interval').bonus / 100;
-    const interval = type.interval / speedMultiplier;
+    const type = scaledAttack(weapon, weaponTypes[key]);
+    const interval = type.interval / (haste * (surge?.haste ?? 1));
     const count = attackCount(weapon);
-    const talentDamage = type.talent ? progress[type.talent] * talents[type.talent].value : 0;
-    const relicDamage = state.relics.has('ember') ? relics.ember.damage : 0;
-    const damageMultiplier = 1 + weapon.damage * upgradeTier(type, 'damage').bonus / 100;
-    const damage = (type.damage + talentDamage + relicDamage) * damageMultiplier;
-    if (type.behavior === 'orbit') {
-      updateOrbit(state, weapon, type, count, damage, interval);
-      continue;
-    }
+    const relicDamage = (state.relics.get('ember') ?? 0) * relics.ember.damage;
+    const damageMultiplier = (weapon.level >= 2 ? 1.25 : 1) * (1 + (state.level - 1) * experience.damage);
+    const damage = (type.damage + relicDamage) * damageMultiplier * power;
+
     weapon.readyIn = Math.max(0, weapon.readyIn - delta);
     weapon.burstIn -= delta;
     // readyIn 管整轮冷却，burstIn 管轮内连发，count 只影响每批的弹量。
     if (!weapon.pending && !weapon.readyIn && target) {
-      weapon.pending = 1 + weapon.bursts;
-      weapon.firstBatch = true;
+      if (type.behavior === 'cleave' && distance(player, target) > type.radius * (1 + (fx.pulseArea ?? 0)) + target.r) continue;
+      const heavy = heavyStrike(weapon, ++weapon.rounds);
+      weapon.strength = heavy ? (weapon.level === 5 ? 3 : 2.5) : 1;
+      weapon.roundType = roundType(type, weapon.rounds);
+      if (heavy && weapon.level === 5) weapon.roundType = { ...weapon.roundType, shock: true };
+      weapon.batchCount = (type.baseBursts ?? 1) + (fx.bursts ?? 0);
+      if (fx.rapid && weapon.rounds % 5 === 0) weapon.batchCount += fx.rapid;
+      if (fx.repeat && Math.random() < fx.repeat) weapon.batchCount++;
+      weapon.pending = weapon.batchCount;
       weapon.readyIn = interval;
+      if (fx.chargeR) shorten(state, 'r', fx.chargeR);
       weapon.burstIn = 0;
     }
     if (weapon.pending && weapon.burstIn <= 0) {
-      const countPerRound = 1 + weapon.bursts;
-      const batchDamage = weapon.firstBatch ? damage : damage * upgradeTier(type, 'bursts').bonus / 100;
-      if (target) fireByBehavior[type.behavior](state, type, target, batchDamage, count);
-      weapon.firstBatch = false;
+      const baseBatch = weapon.batchCount - weapon.pending < (type.baseBursts ?? 1);
+      const batchDamage = damage * weapon.strength * (baseBatch ? 1 : 0.7);
+      const multiplier = weapon.roundType.roll ? 1 + (weapon.roundType.roll - 1) * 0.3 : 1;
+      if (target) fireByBehavior[type.behavior](state, weapon.roundType, target, batchDamage * multiplier, count);
       weapon.pending -= 1;
-      weapon.burstIn = Math.min(combatBalance.burstSpacing, interval / countPerRound);
+      const spacing = type.spacing ?? combatBalance.burstSpacing;
+      weapon.burstIn = Math.min(spacing * (1 - (fx.burstSpeed ?? 0)), interval / weapon.batchCount);
     }
   }
 }
 
 export function updateProjectiles(state, delta) {
+  // 本帧新生成的分裂弹下帧开始移动，防止同一帧递归分裂。
+  const fragments = [];
   state.bullets = state.bullets.filter(bullet => {
     bullet.x += bullet.vx * delta;
     bullet.y += bullet.vy * delta;
     const { type } = bullet;
-    if (type.piercing) {
-      for (const enemy of state.enemies) {
-        if (enemy.hp > 0 && !bullet.hits.has(enemy) && distance(bullet, enemy) <= enemy.r + type.hitRadius) {
-          damageEnemy(enemy, bullet.damage);
-          bullet.hits.add(enemy);
+    const fx = state.effects;
+    for (const enemy of state.enemies) {
+      if (enemy.hp <= 0 || bullet.hits?.has(enemy) || distance(bullet, enemy) > enemy.r + type.hitRadius) continue;
+      const stacks = Math.min(4, bullet.hits?.size ?? 0);
+      const damage = bullet.damage * (1 + stacks * ((type.cutting ?? 0) + (fx.cutting ?? 0)));
+      if (type.aftershock) {
+        state.echoes.push({
+          x: bullet.x, y: bullet.y, radius: type.blastRadius * (1 + (fx.area ?? 0)),
+          delay: 0.25, damage: damage * type.aftershock * (1 + (fx.blastPower ?? 0))
+        });
+      }
+      if (type.blastRadius) blast(state, type, bullet.x, bullet.y, type.blastRadius, damage);
+      else weaponHit(state, type, enemy, damage, bullet.guaranteedCrit);
+      const depth = bullet.depth ?? 0;
+      if (fx.split && depth < 1 + (fx.depth ?? 0) && Math.random() < fx.split) {
+        const direction = Math.atan2(bullet.vy, bullet.vx);
+        for (const angle of [direction - 0.55, direction + 0.55]) {
+          const fragment = basicShot(enemy, angle, damage * 0.6, depth + 1);
+          fragment.x += Math.cos(angle) * (enemy.r + 5);
+          fragment.y += Math.sin(angle) * (enemy.r + 5);
+          fragments.push(fragment);
         }
       }
-    }
-    const target = !type.piercing && state.enemies.find(enemy => enemy.hp > 0 && distance(bullet, enemy) <= enemy.r + type.hitRadius);
-    if (target) {
-      if (type.blastRadius) blast(state, bullet.x, bullet.y, type.blastRadius, bullet.damage, type.blastColor, type.slowDuration);
-      else damageEnemy(target, bullet.damage);
-      return false;
+      if (!bullet.hits) return false;
+      bullet.hits.add(enemy);
     }
     // 子弹可穿越地图边界，按实际飞行距离回收。
     bullet.rangeLeft -= type.speed * delta;
     return bullet.rangeLeft > 0;
   });
-
-  state.bombs = state.bombs.filter(bomb => {
-    bomb.age += delta;
-    const { type } = bomb;
-    if (bomb.age < type.fuse) return true;
-    blast(state, bomb.tx, bomb.ty, type.blastRadius, bomb.damage, type.blastColor, type.slowDuration);
-    return false;
-  });
+  state.bullets.push(...fragments);
 
   state.rings = state.rings.filter(ring => (ring.age += delta) < 0.34);
 }

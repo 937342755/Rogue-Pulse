@@ -1,0 +1,99 @@
+import { distance } from './math.js';
+import { hit } from './effects.js';
+import { experience } from './data/progression.js';
+import { combatBalance } from './data/balance.js';
+
+export function shorten(state, key, seconds) {
+  state.cooldowns[key] = Math.max(0, state.cooldowns[key] - seconds);
+}
+
+function nearest(state) {
+  let closest;
+  let range = 720;
+  for (const enemy of state.enemies) {
+    if (enemy.hp <= 0) continue;
+    const gap = distance(enemy, state.player);
+    if (gap < range) {
+      range = gap;
+      closest = enemy;
+    }
+  }
+  return closest;
+}
+
+function reach(skill, fx) {
+  return skill.radius * (1 + (fx.skillArea ?? 0) + (fx.area ?? 0));
+}
+
+export function cooldown(state, key) {
+  const speed = 1 + (state.effects.cooling ?? 0) + (state.skillLevels[key] - 1) * 0.15;
+  return state.kit[key].cd / speed;
+}
+
+export function cast(state, key) {
+  const skill = state.kit?.[key];
+  if (!skill || state.cooldowns[key] > 0 || !['boss', 'explore'].includes(state.phase)) return false;
+  const target = nearest(state);
+  if ((skill.line || skill.target) && (!target || (skill.line && distance(state.player, target) > reach(skill, state.effects)))) {
+    state.notice = '附近没有目标';
+    state.noticeTime = 1;
+    return false;
+  }
+  const fx = state.effects;
+  const origin = skill.target ? target : state.player;
+  const angle = target ? Math.atan2(target.y - state.player.y, target.x - state.player.x) : 0;
+  const remaining = (skill.waves ?? 1) * (1 + (key === 'e' ? fx.doubleE ?? 0 : 0));
+  const wave = { skill, key, angle, x: origin.x, y: origin.y, remaining, timer: 0 };
+  state.cooldowns[key] = fx.refund && Math.random() < fx.refund ? 0 : cooldown(state, key);
+  if (key === 'e') shorten(state, 'r', fx.linkR ?? 0);
+  if (fx.afterCast) state.overdrive = 4;
+  if (skill.invulnerable) state.player.invulnerable = Math.max(state.player.invulnerable, skill.invulnerable);
+  strike(state, wave);
+  if (wave.remaining) state.waves.push(wave);
+  return true;
+}
+
+// 地面轰炸锁定坐标，追踪与自身范围技能在每次脉冲时重新定位。
+function strike(state, wave) {
+  const { skill, angle } = wave;
+  const fx = state.effects;
+  const origin = skill.track ? nearest(state) ?? wave : skill.target ? wave : state.player;
+  const radius = reach(skill, fx);
+  const width = (skill.line ?? 0) * (1 + (fx.wide ?? 0));
+  const bonus = skill.roll ? fx.loaded ? skill.roll : Math.floor(Math.random() * (skill.roll + 1)) : 0;
+  const training = 1 + (state.skillLevels[wave.key] - 1) * 0.3;
+  const damage = (skill.damage + bonus) * training * (1 + (state.level - 1) * experience.damage)
+    * (1 + (fx.skillPower ?? 0) + (fx.attack ?? 0)) * (state.surge > 0 ? combatBalance.surge.damage : 1);
+  let hits = 0;
+  for (const enemy of state.enemies) {
+    if (enemy.hp <= 0 || distance(origin, enemy) > radius + enemy.r) continue;
+    if (skill.line) {
+      const dx = enemy.x - origin.x;
+      const dy = enemy.y - origin.y;
+      if (dx * Math.cos(angle) + dy * Math.sin(angle) < 0 ||
+          Math.abs(dx * Math.sin(angle) - dy * Math.cos(angle)) > width / 2 + enemy.r) continue;
+    }
+    const bonusDamage = enemy.frozen > 0 || enemy.slowIn > 0 ? fx.frozenPower ?? 0 : 0;
+    hit(state, enemy, damage * (1 + bonusDamage));
+    if (skill.freeze) enemy.frozen = Math.max(enemy.frozen ?? 0, skill.freeze + (fx.longFreeze ?? 0));
+    if (skill.ignite) enemy.burning = Math.max(enemy.burning ?? 0, 3);
+    hits++;
+  }
+  if (skill.clear) state.hostile = state.hostile.filter(shot => distance(origin, shot) > radius);
+  if (skill.heal) state.player.hp = Math.min(state.player.maxHp, state.player.hp + Math.min(hits, skill.heal));
+  state.rings.push({ x: origin.x, y: origin.y, radius, age: 0, angle, width,
+    color: skill === state.kit.r ? '255, 202, 89' : '102, 227, 255' });
+  wave.remaining--;
+  wave.timer += skill.delay ?? 0.22;
+}
+
+export function updateSkills(state, delta) {
+  shorten(state, 'e', delta);
+  shorten(state, 'r', delta);
+  state.overdrive = Math.max(0, state.overdrive - delta);
+  state.waves = state.waves.filter(wave => {
+    wave.timer -= delta;
+    while (wave.remaining && wave.timer <= 0) strike(state, wave);
+    return wave.remaining > 0;
+  });
+}

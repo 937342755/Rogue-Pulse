@@ -4,6 +4,25 @@ body { margin: 0; min-height: 100vh; padding: 24px 16px; display: grid; place-it
 main { width: min(100%, 960px); }
 header, footer, .hud { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 h1 { font-size: 24px; margin: 0; letter-spacing: .18em; }
+header { flex-wrap: wrap; }
+#stage { margin-right: auto; font-size: 14px; color: #9ee6d6; }
+#gold { color: #ffcf70; }
+#objective, #prompt {
+  position: absolute; padding: 6px 10px; border-radius: 4px;
+  background: #080e0ded; font-size: 14px; pointer-events: none;
+}
+#objective { top: 12px; left: 12px; max-width: 70%; }
+#prompt { left: 50%; bottom: 12px; transform: translateX(-50%); width: max-content; max-width: 95%; color: #ffdf9c; white-space: pre-line; line-height: 1.65; text-align: center; }
+#inventory {
+  position: absolute; right: 10px; top: 10px; bottom: 10px; width: min(290px, 43%);
+  padding: 0 14px 12px; overflow-y: auto; background: #0e1918f5; border: 1px solid #48615b;
+  border-radius: 6px; font-size: 14px; line-height: 1.6;
+}
+#inventory header { position: sticky; top: 0; padding: 10px 0; background: #0e1918; }
+#inventory button { padding: 4px 8px; font-size: 13px; }
+#contents section { border-top: 1px solid #324640; padding: 8px 0; }
+#contents small { display: block; color: #b7c8c3; }
+#contents button { float: right; color: #ffcf70; }
 button { font: inherit; cursor: pointer; border: 1px solid #44544a; border-radius: 4px; padding: 8px 14px; color: inherit; background: #1d2923; }
 button:hover, button:focus-visible { border-color: #a8e581; }
 button:focus-visible { outline: 2px solid #a8e581; outline-offset: 3px; }
@@ -39,6 +58,31 @@ p { margin: 10px 0 16px; color: #b4c0b5; font-size: 14px; }
 .actions button { flex: 1 1 110px; max-width: 210px; min-width: 0; }
 .actions strong { display: block; color: #bcf29b; }
 .actions small { display: block; margin-top: 4px; color: #c1cbc2; }
+.actions small, #description { white-space: pre-line; }
+.panel:has([data-mode="characters"]) { width: min(100%, 780px); padding: 18px; }
+.actions[data-mode="characters"] button {
+  flex: 1 1 30%;
+  max-width: none;
+  padding: 10px 6px;
+  line-height: 1.6;
+}
+.actions[data-mode="characters"] button:last-child { flex-basis: 100%; padding: 5px; }
+.panel:has([data-mode="upgrade"]) { width: min(100%, 680px); }
+.panel:has([data-mode="catalog"]) { width: min(100%, 880px); padding: 16px; }
+.actions[data-mode="catalog"] button { flex: 1 0 auto; font-size: 14px; padding: 6px; }
+.actions button[aria-pressed="true"] { background: #365034; border-color: #b3da9c; }
+#catalog {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(235px, 100%), 1fr));
+  gap: 8px;
+  margin-top: 14px;
+  max-height: min(32vh, 285px);
+  overflow-y: auto;
+  text-align: left;
+}
+#catalog article { padding: 10px; background: #1b2926; border-radius: 4px; font-size: 14px; line-height: 1.6; }
+#catalog small { color: #b5c7be; }
+.panel:has([data-mode="difficulty"]) { width: min(100%, 700px); }
 .panel:has(.upgrade-card) { width: min(100%, 660px); }
 .actions .upgrade-card {
   border-color: var(--tier);
@@ -64,3 +108,13 @@ p { margin: 10px 0 16px; color: #b4c0b5; font-size: 14px; }
 }
 footer { flex-wrap: wrap; margin-top: 10px; color: #a6b2a9; font-size: 13px; }
 @media (max-width: 520px) { .arena { min-height: 260px; } canvas { min-height: 260px; object-fit: fill; } }
+.panel:has([data-mode="exchange"]) { width: min(100%, 760px); padding: 16px; }
+.actions[data-mode="exchange"] button { flex: 1 1 145px; padding: 8px; }
+#weapons { color: #9ee6d6; font-variant-numeric: tabular-nums; }
+.panel:has([data-mode="growth"]) { width: min(100%, 810px); padding: 16px; }
+.actions[data-mode="growth"] { display: grid; grid-template-columns: repeat(3, 1fr); }
+.actions[data-mode="growth"] button { max-width: none; padding: 8px; }
+.actions[data-mode="growth"] button:nth-child(n+7):not(:last-child) { border-color: #788bba; background: #1a2534; }
+.actions[data-mode="growth"] button:last-child { grid-column: 1 / -1; }
+.actions[data-mode="growth"] button:disabled { opacity: .75; }
+.actions[data-mode="upgrade"] button { flex: 1 1 42%; max-width: none; }

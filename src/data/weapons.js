@@ -1,34 +1,34 @@
 // behavior 选择攻击机制，visual 选择绘制方式。新武器可以重用任一现有机制。
 export const weaponTypes = {
-  gun: {
-    name: '普通子弹', detail: '自动瞄准最近的敌人', behavior: 'projectile', visual: 'bullet',
-    interval: 0.48, damage: 1, speed: 560, hitRadius: 4, talent: 'damage', draft: false
+  rifle: {
+    name: '脉冲步枪', detail: '每轮连续发射三枚全伤害脉冲弹',
+    behavior: 'projectile', visual: 'tracer', color: '#79f1de', baseBursts: 3, spacing: 0.09,
+    interval: 0.93, damage: 1, speed: 680, hitRadius: 4
   },
-  wave: {
-    rarities: { count: 'legendary', bursts: 'epic' },
-    name: '冲击波', detail: '从角色周围发出范围攻击', behavior: 'pulse',
-    interval: 4, damage: 2, radius: 112, radiusPerWave: 19, blastColor: '123, 234, 255'
+  rocket: {
+    name: '蜂巢火箭筒', detail: '火箭命中后爆炸，短暂延迟后再次引爆',
+    behavior: 'projectile', visual: 'rocket', blastRadius: 88, blastColor: '255, 184, 75',
+    interval: 1.08, damage: 3, speed: 425, hitRadius: 9, aftershock: 0.6
   },
-  saw: {
-    name: '飞锯', detail: '发射会穿透敌人的旋转锯片', behavior: 'projectile', visual: 'saw',
-    interval: 2.8, damage: 2, speed: 340, hitRadius: 10, piercing: true
+  rail: {
+    name: '磁轨钉枪', detail: '高速钢钉贯穿整排敌人，越穿越强',
+    behavior: 'projectile', visual: 'tracer', color: '#9abfff', piercing: true, cutting: 0.2,
+    interval: 0.62, damage: 2, speed: 840, hitRadius: 6
   },
-  orbit: {
-    rarities: { interval: 'rare', damage: 'common', count: 'legendary' },
-    name: '环绕火球', detail: '火球绕身旋转，接触敌人时造成伤害', behavior: 'orbit',
-    interval: 0.65, damage: 1, hitRadius: 9, orbitRadius: 62, angularSpeed: 3
+  prism: {
+    name: '霜焰棱镜', detail: '交替射出冰晶与焰弹，分别减速和爆炸',
+    behavior: 'projectile', visual: 'crystal', color: '#98e6ff', interval: 0.64,
+    damage: 1.5, speed: 475, hitRadius: 7, blastRadius: 34, slowDuration: 2, blastColor: '125, 216, 255',
+    alternate: { color: '#ff9166', slowDuration: 0, blastRadius: 80, blastColor: '255, 140, 75' }
   },
-  fireball: {
-    name: '火球术', detail: '发射火球，命中后爆炸', behavior: 'projectile', visual: 'fireball',
-    interval: 2.5, damage: 3, speed: 415, hitRadius: 8, blastRadius: 60, blastColor: '255, 140, 72'
+  axe: {
+    name: '裂地战斧', detail: '近身自动挥斧，横扫前方大扇区',
+    behavior: 'cleave', interval: 0.64, damage: 4, radius: 142, arc: Math.PI * 1.2
   },
-  frost: {
-    name: '减速炸弹', detail: '在怪群中炸开，降低敌人移动速度', behavior: 'bomb',
-    interval: 4.5, damage: 1, fuse: 0.5, blastRadius: 108, blastColor: '151, 190, 255', marker: '#a0caff', slowDuration: 3
-  },
-  grenade: {
-    name: '手雷', detail: '投向敌人所在位置，短暂延时后爆炸', behavior: 'bomb',
-    interval: 3.8, damage: 4, fuse: 0.8, blastRadius: 82, blastColor: '255, 199, 90', marker: '#fcd071'
+  dice: {
+    name: '命运骰子', detail: '每轮掷出 1–6 点，点数越大伤害越高，六点爆炸',
+    behavior: 'projectile', visual: 'dice', interval: 0.56, damage: 1, speed: 490, hitRadius: 8,
+    sides: 6, jackpot: { blastRadius: 105, blastColor: '255, 225, 98' }
   }
 };
 

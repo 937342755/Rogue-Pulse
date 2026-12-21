@@ -1,6 +1,6 @@
-import { viewport, world } from './data/balance.js';
-import { weaponTypes } from './data/weapons.js';
-import { attackCount, orbitalPosition } from './weapons.js';
+import { viewport } from './data/balance.js';
+import { drawTerrain, drawObjects, drawDanger, drawRadar } from './field.js';
+import { companionPosition } from './weapons.js';
 
 function dot(ctx, x, y, radius, color) {
   ctx.fillStyle = color;
@@ -10,24 +10,14 @@ function dot(ctx, x, y, radius, color) {
 }
 
 export function draw(ctx, state) {
-  const { width, height } = world;
   const player = state.player;
   // 所有实体使用地图坐标。只在绘制时平移画布，让镜头始终对准角色。
   ctx.fillStyle = '#080d0c';
   ctx.fillRect(0, 0, viewport.width, viewport.height);
   ctx.save();
   ctx.translate(viewport.width / 2 - player.x, viewport.height / 2 - player.y);
-  ctx.fillStyle = '#101a17';
-  ctx.fillRect(0, 0, width, height);
-  ctx.strokeStyle = '#20302a';
-  ctx.lineWidth = 1;
-  ctx.beginPath();
-  for (let x = 20; x < width; x += 40) { ctx.moveTo(x, 0); ctx.lineTo(x, height); }
-  for (let y = 20; y < height; y += 40) { ctx.moveTo(0, y); ctx.lineTo(width, y); }
-  ctx.stroke();
-  ctx.strokeStyle = '#c8ad72';
-  ctx.lineWidth = 4;
-  ctx.strokeRect(2, 2, width - 4, height - 4);
+  drawTerrain(ctx, state);
+  drawObjects(ctx, state);
 
   ctx.fillStyle = '#a8e581';
   for (const gem of state.gems) {
@@ -40,57 +30,81 @@ export function draw(ctx, state) {
   }
   for (const enemy of state.enemies) {
     ctx.fillStyle = enemy.hitIn ? '#fff2ca' : enemy.slowIn ? '#90b9f0' : '#ef7767';
-    ctx.fillRect(enemy.x - 8, enemy.y - 8, 16, 16);
+    if (enemy.burning > 0) dot(ctx, enemy.x, enemy.y, 12, '#ff8228');
+    if (enemy.frozen > 0) ctx.fillStyle = '#bdf6ff';
+    if (enemy.critical > 0) ctx.fillStyle = '#ffe24a';
+    if (enemy.kind === 'ranged') {
+      ctx.fillStyle = '#ffa762';
+      ctx.beginPath();
+      ctx.moveTo(enemy.x, enemy.y - 11);
+      ctx.lineTo(enemy.x - 11, enemy.y + 9);
+      ctx.lineTo(enemy.x + 11, enemy.y + 9);
+      ctx.fill();
+    } else if (enemy.kind === 'elite' || enemy.kind === 'boss') {
+      dot(ctx, enemy.x, enemy.y, enemy.r, enemy.kind === 'boss' ? '#fa637f' : '#bd80ff');
+      dot(ctx, enemy.x, enemy.y, enemy.r * 0.62, '#2e1533');
+      dot(ctx, enemy.x, enemy.y, enemy.r * 0.28, '#fff0cb');
+      ctx.fillStyle = '#ffe0b5';
+      ctx.fillRect(enemy.x - enemy.r, enemy.y - enemy.r - 8, 2 * enemy.r * enemy.hp / enemy.maxHp, 3);
+    } else ctx.fillRect(enemy.x - 8, enemy.y - 8, 16, 16);
   }
   for (const bullet of state.bullets) {
-    if (bullet.type.visual === 'saw') {
+    const { visual, color } = bullet.type;
+    if (visual === 'tracer' || visual === 'rocket') {
+      ctx.strokeStyle = color ?? '#ffad48';
+      ctx.lineWidth = visual === 'rocket' ? 9 : 4;
       ctx.beginPath();
-      for (let point = 0; point < 20; point++) {
-        const angle = point * Math.PI / 10 + state.elapsed * 16;
-        const radius = point % 2 ? 7 : 11;
-        ctx.lineTo(bullet.x + Math.cos(angle) * radius, bullet.y + Math.sin(angle) * radius);
-      }
-      ctx.closePath();
-      ctx.fillStyle = '#d6dddf';
-      ctx.fill();
-      dot(ctx, bullet.x, bullet.y, 3, '#455b57');
-    } else if (bullet.type.visual === 'fireball') {
-      dot(ctx, bullet.x, bullet.y, 9, '#f6753d');
-      dot(ctx, bullet.x, bullet.y, 5, '#ffc16f');
+      ctx.moveTo(bullet.x - bullet.vx * 0.026, bullet.y - bullet.vy * 0.026);
+      ctx.lineTo(bullet.x, bullet.y);
+      ctx.stroke();
+      dot(ctx, bullet.x, bullet.y, 3, '#fff5ca');
+    } else if (visual === 'dice') {
+      ctx.fillStyle = bullet.type.roll === 6 ? '#ffd353' : '#f1f3d1';
+      ctx.fillRect(bullet.x - 8, bullet.y - 8, 16, 16);
+      ctx.fillStyle = '#101a17';
+      ctx.font = 'bold 13px sans-serif';
+      ctx.fillText(bullet.type.roll, bullet.x - 4, bullet.y + 5);
+    } else if (visual === 'crystal') {
+      dot(ctx, bullet.x, bullet.y, 8, color);
+      dot(ctx, bullet.x, bullet.y, 3, '#ffffff');
     } else {
       dot(ctx, bullet.x, bullet.y, 4, '#ffe69e');
     }
   }
-  for (const [key, weapon] of Object.entries(state.weapons)) {
-    const type = weaponTypes[key];
-    if (type.behavior !== 'orbit') continue;
-    const count = attackCount(weapon);
+  for (const key of ['satellites', 'drones']) {
+    const count = state.effects[key] ?? 0;
+    const drone = key === 'drones';
     for (let i = 0; i < count; i++) {
-      const orb = orbitalPosition(state, i, count, type);
-      dot(ctx, orb.x, orb.y, 8, '#ef9661');
-      dot(ctx, orb.x, orb.y, 4, '#ffdfa4');
+      const point = companionPosition(state, i, count, drone);
+      dot(ctx, point.x, point.y, drone ? 5 : 9, drone ? '#fff7ae' : '#9dbdfb');
     }
-  }
-  for (const bomb of state.bombs) {
-    const fraction = bomb.age / bomb.type.fuse;
-    const color = bomb.type.marker;
-    ctx.strokeStyle = color;
-    ctx.lineWidth = 1;
-    ctx.beginPath();
-    ctx.arc(bomb.tx, bomb.ty, 13, 0, Math.PI * 2);
-    ctx.stroke();
-    dot(ctx, bomb.x + (bomb.tx - bomb.x) * fraction,
-      bomb.y + (bomb.ty - bomb.y) * fraction - Math.sin(fraction * Math.PI) * 24, 6, color);
   }
   for (const ring of state.rings) {
     const progress = ring.age / 0.34;
     ctx.strokeStyle = `rgba(${ring.color}, ${1 - progress})`;
+    if (ring.width) {
+      ctx.beginPath();
+      ctx.lineWidth = ring.width * (1 - progress);
+      ctx.moveTo(ring.x, ring.y);
+      ctx.lineTo(ring.x + Math.cos(ring.angle) * ring.radius, ring.y + Math.sin(ring.angle) * ring.radius);
+      ctx.stroke();
+      continue;
+    }
     ctx.lineWidth = 5 - 3 * progress;
     ctx.beginPath();
-    ctx.arc(ring.x, ring.y, ring.radius * (0.55 + 0.45 * progress), 0, Math.PI * 2);
+    const start = ring.arc ? ring.angle - ring.arc / 2 : 0;
+    const end = ring.arc ? ring.angle + ring.arc / 2 : Math.PI * 2;
+    if (ring.arc) ctx.moveTo(ring.x, ring.y);
+    ctx.arc(ring.x, ring.y, ring.radius * (0.55 + 0.45 * progress), start, end);
+    if (ring.arc) {
+      ctx.fillStyle = `rgba(${ring.color}, ${0.2 * (1 - progress)})`;
+      ctx.fill();
+    }
     ctx.stroke();
   }
+  drawDanger(ctx, state);
   dot(ctx, player.x, player.y, player.r + 4, state.character.outline);
   dot(ctx, player.x, player.y, player.r, player.invulnerable && Math.floor(player.invulnerable * 20) % 2 ? '#ffffff' : state.character.color);
   ctx.restore();
+  drawRadar(ctx, state);
 }
