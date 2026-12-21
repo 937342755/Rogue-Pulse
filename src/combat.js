@@ -98,10 +98,20 @@ export function update(state, progress, keys, delta) {
   const rest = state.phase === 'rest';
   const left = rest ? width / 2 - 310 : player.r;
   const top = rest ? height / 2 - 175 : player.r;
+  const { x, y } = player;
   player.x = clamp(player.x + dx * movement, left, width - left);
   player.y = clamp(player.y + dy * movement, top, height - top);
+  if (!rest) resolveCover(state.terrain, player);
+  // 按碰撞修正后的实际位移换步，休息区也能走动，顶墙时停止跑步。
+  const sprite = state.scout;
+  if (sprite) {
+    sprite.time += delta;
+    const travel = Math.hypot(player.x - x, player.y - y);
+    sprite.moving = travel > 0.01;
+    sprite.stride = sprite.moving ? (sprite.stride + travel) % 72 : 0;
+    if (player.x !== x) sprite.facing = Math.sign(player.x - x);
+  }
   if (rest) return;
-  resolveCover(state.terrain, player);
   const aftermath = state.phase === 'cleared';
   state.elapsed += delta;
   state.cycleTime += delta * (aftermath ? campaign.aftermath.dangerRate : 1);

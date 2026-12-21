@@ -1,4 +1,6 @@
 import { advanceDanger } from '../src/danger.js';
+import { scoutPose } from '../src/scout.js';
+import { parts, palette } from '../src/data/scout.js';
 import { printItem, recycle } from '../src/machines.js';
 import { aimOffset, manualTarget, resetAim } from '../src/aim.js';
 import { cast, skillPlan, updateSkills } from '../src/skills.js';
@@ -24,6 +26,40 @@ import { createWeapon, updateWeapons } from '../src/weapons.js';
 const progress = { health: 0, damage: 0, speed: 0, points: 0, best: 0 };
 const step = 1 / 60;
 const noKeys = new Set();
+test('scout poses follow movement, actual fire and repeated skill waves', () => {
+  const state = createRound(progress);
+  state.terrain = [];
+  const sprite = state.scout;
+  update(state, progress, new Set(['KeyA']), 0.05);
+  assert.equal(scoutPose(sprite).facing, -1);
+  assert.ok(sprite.stride > 0);
+  assert.equal(cast(state, 'e'), false);
+  assert.equal(sprite.pierce, -Infinity);
+  state.aim = { x: 80, y: 0 };
+  update(state, progress, noKeys, step);
+  assert.equal(sprite.shot, sprite.time);
+  assert.equal(sprite.stride, 0);
+  assert.equal(cast(state, 'e'), true);
+  assert.equal(scoutPose(sprite, { x: -10, y: 0 }).angle, 0);
+  assert.equal(cast(state, 'r'), true);
+  sprite.time += 0.41;
+  updateSkills(state, 0.41);
+  assert.equal(sprite.storm, sprite.time);
+  enterFloor(state, true);
+  assert.equal(state.scout.storm, -Infinity);
+  update(state, progress, new Set(['KeyW']), step);
+  assert.ok(state.scout.moving);
+  assert.equal(createRound(progress, 'engineer').scout, null);
+});
+
+test('scout pixel layers use rectangular rows and known colors', () => {
+  for (const rows of Object.values(parts)) {
+    for (const row of rows) {
+      assert.equal(row.length, rows[0].length);
+      for (const pixel of row) assert.ok(pixel === '.' || palette[pixel]);
+    }
+  }
+});
 const enemyAt = (x, y, hp = 25) => ({ x, y, hp, r: 10, speed: 0, hitIn: 0, slowIn: 0 });
 
 function approach(state, kind) {

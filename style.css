@@ -2,6 +2,10 @@
 * { box-sizing: border-box; }
 body { margin: 0; min-height: 100vh; padding: 24px 16px; display: grid; place-items: center; background: #0b0f12; color: #e7eae4; }
 main { width: min(100%, 960px); }
+.poses { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; margin: 24px 0; }
+.poses figure { margin: 0; padding-bottom: 18px; text-align: center; background: #191b2b; border-radius: 10px; color: #ffc4da; }
+.poses canvas { display: block; width: 100%; height: auto; min-height: 0; image-rendering: pixelated; }
+header a { color: #9ee6d6; }
 header, footer, .hud { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 h1 { font-size: 24px; margin: 0; letter-spacing: .18em; }
 header { flex-wrap: wrap; }

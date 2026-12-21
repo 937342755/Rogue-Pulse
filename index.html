@@ -64,6 +64,9 @@
     <footer><span id="controls"></span><span id="weapons">自动普攻 · E 技能 · R 大招</span><span id="relics">遗物：无</span></footer>
   </main>
 
-  <script type="module" src="./src/main.js"></script>
+  <script type="module">
+    if (location.search === '?scout') await import('./src/preview.js');
+    else await import('./src/main.js');
+  </script>
 </body>
 </html>

@@ -1,4 +1,5 @@
 import { manualTarget } from './aim.js';
+import { drawScout } from './scout.js';
 import { droneCount, skillPlan } from './skills.js';
 import { viewport } from './data/balance.js';
 import { drawTerrain, drawObjects, drawDanger, drawRadar } from './field.js';
@@ -97,8 +98,16 @@ export function draw(ctx, state) {
   }
   drawAim(ctx, state);
   drawDanger(ctx, state);
-  dot(ctx, player.x, player.y, player.r + 4, state.character.outline);
-  dot(ctx, player.x, player.y, player.r, player.invulnerable && Math.floor(player.invulnerable * 20) % 2 ? '#ffffff' : state.character.color);
+  const flash = player.invulnerable && Math.floor(player.invulnerable * 20) % 2;
+  if (state.scout) {
+    ctx.save();
+    ctx.translate(player.x, player.y);
+    drawScout(ctx, state.scout, state.aim, flash);
+    ctx.restore();
+  } else {
+    dot(ctx, player.x, player.y, player.r + 4, state.character.outline);
+    dot(ctx, player.x, player.y, player.r, flash ? '#ffffff' : state.character.color);
+  }
   ctx.restore();
   drawRadar(ctx, state);
 }
@@ -131,7 +140,7 @@ function drawAim(ctx, state) {
     ctx.textAlign = 'center';
     ctx.font = 'bold 14px sans-serif';
     ctx.fillStyle = color;
-    ctx.fillText(plan.valid ? '松开施放 · 右键取消' : '无目标 · 按住左键瞄准', player.x, player.y - 43);
+    ctx.fillText(plan.valid ? '松开施放 · 右键取消' : '无目标 · 按住左键瞄准', player.x, player.y - (state.scout ? 56 : 43));
   }
   if (point) {
     const angle = Math.atan2(point.y - player.y, point.x - player.x);

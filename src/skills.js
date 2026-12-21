@@ -84,6 +84,13 @@ export function cast(state, key) {
 // 地面轰炸锁定坐标，追踪与自身范围技能在每次脉冲时重新定位。
 function strike(state, wave) {
   const { skill, angle, radius, width } = wave;
+  // 记录实际命中的波次，兼容追加施放和多段大招。
+  if (state.scout) {
+    if (wave.key === 'e') {
+      state.scout.pierce = state.scout.time;
+      state.scout.pierceAngle = angle;
+    } else state.scout.storm = state.scout.time;
+  }
   const fx = state.effects;
   const origin = skill.track && !wave.manual ? nearest(state) ?? wave : skill.target ? wave : state.player;
   const bonus = skill.roll ? fx.loaded ? skill.roll : Math.floor(Math.random() * (skill.roll + 1)) : 0;

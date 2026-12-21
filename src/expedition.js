@@ -14,6 +14,10 @@ const center = { x: world.width / 2, y: world.height / 2 };
 // 每层独立布置资源。切换场景只清理战场实体，保留本局装备和属性。
 export function enterFloor(state, rest = false) {
   resetAim(state);
+  state.scout = state.character.attack === 'rifle' ? {
+    time: 0, stride: 0, moving: false, facing: 1, angle: 0,
+    shot: -Infinity, pierce: -Infinity, storm: -Infinity, pierceAngle: 0
+  } : null;
   Object.assign(state, {
     danger: dangerLevel(state.cycleTime), entryDanger: dangerLevel(state.cycleTime), eliteKills: 0,
     coreStock: rest ? coreStock(state) : [], refreshCost: 1, purchases: { chest: 0, shop: 0 },
