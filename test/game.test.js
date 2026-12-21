@@ -1,4 +1,5 @@
-import { cast, updateSkills } from '../src/skills.js';
+import { aimOffset, manualTarget, resetAim } from '../src/aim.js';
+import { cast, skillPlan, updateSkills } from '../src/skills.js';
 import { kits } from '../src/data/skills.js';
 import { exchange, showExchange } from '../src/exchange.js';
 import assert from 'node:assert/strict';
@@ -721,4 +722,46 @@ test('skill forge, cooldown relics and direct damage lifesteal work together', (
   assert.ok(state.cooldowns.e < 3.1);
   assert.ok(state.player.hp > 60);
   assert.ok(state.enemies[0].hp < 71);
+});
+
+test('manual basic attacks use canvas scale, track the camera and revert between shots', () => {
+  const s = createRound(progress);
+  s.aim = aimOffset({ left: 80, top: 10, width: 480, height: 270 }, 440, 145);
+  assert.deepEqual(s.aim, { x: 240, y: 0 });
+  s.player.x += 50;
+  assert.equal(manualTarget(s).x, s.player.x + 240);
+  s.enemies = [enemyAt(s.player.x - 50, s.player.y)];
+  updateWeapons(s, progress, step);
+  assert.ok(s.bullets[0].vx > 0);
+  resetAim(s);
+  updateWeapons(s, progress, 0.1);
+  assert.ok(s.bullets[1].vx < 0);
+});
+
+test('manual melee aims independently of cursor distance and skill lines ignore enemies behind', () => {
+  for (const id of ['berserker', 'scout']) {
+    const state = createRound(progress, id);
+    const { x, y } = state.player;
+    state.aim = { x: 450, y: 0 };
+    state.enemies = [enemyAt(x - 40, y), enemyAt(x + 100, y)];
+    if (id === 'scout') cast(state, 'e');
+    else updateWeapons(state, progress, step);
+    assert.equal(state.enemies[0].hp, 25);
+    assert.ok(state.enemies[1].hp < 25);
+  }
+});
+
+test('manual ground skills use the clamped preview, self effects stay centered', () => {
+  const state = createRound(progress, 'bomber');
+  state.aim = { x: 450, y: 0 };
+  const plan = skillPlan(state, 'e');
+  assert.equal(plan.x, state.player.x + 360);
+  assert.equal(skillPlan(state, 'r').x, state.player.x);
+  assert.ok(cast(state, 'e'));
+  assert.equal(state.rings[0].x, plan.x);
+  assert.equal(state.rings[0].radius, plan.radius);
+  state.preview = 'r';
+  enterFloor(state, true);
+  assert.equal(state.preview, null);
+  assert.equal(state.aim, null);
 });

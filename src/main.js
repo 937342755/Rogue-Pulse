@@ -1,3 +1,4 @@
+import { bindAim, resetAim } from './aim.js';
 import { kits } from './data/skills.js';
 import { cast } from './skills.js';
 import { showExchange } from './exchange.js';
@@ -27,6 +28,7 @@ let mode = 'menu';
 let selectedCharacter = defaultCharacter;
 
 function enterPanel(nextMode, title, description, options) {
+  resetAim(state);
   mode = nextMode;
   document.getElementById('actions').dataset.mode = mode;
   document.getElementById('catalog').hidden = mode !== 'catalog';
@@ -52,7 +54,7 @@ function pause() {
 }
 
 function showMenu() {
-  enterPanel('menu', '三层远征', '自动普攻，E 释放技能，R 释放大招，空格互动。击杀达标后到红点召唤首领，击败后可安全搜图。',
+  enterPanel('menu', '三层远征', '左键按住瞄准，松开自动。按住 E / R 预览，松开释放，右键取消。击杀达标后到红点召唤首领，击败后可安全搜图。',
     [{ label: '开始游戏', select: showCharacters }, { label: '局外成长', select: showTalents }, { label: '道具图鉴', select: showCatalog }]);
 }
 
@@ -220,7 +222,9 @@ window.addEventListener('keydown', event => {
     return;
   }
   if (event.code === 'KeyE' || event.code === 'KeyR') {
-    if (!event.repeat && !event.ctrlKey && !event.metaKey && !event.altKey) cast(state, event.code === 'KeyE' ? 'e' : 'r');
+    const key = event.code === 'KeyE' ? 'e' : 'r';
+    if (!event.repeat && !event.ctrlKey && !event.metaKey && !event.altKey &&
+        canAim() && !state.preview && !state.cooldowns[key]) state.preview = key;
     return;
   }
   if (event.code === 'Space') {
@@ -237,10 +241,25 @@ window.addEventListener('keydown', event => {
     keys.add(event.code);
   }
 });
-window.addEventListener('keyup', event => keys.delete(event.code));
-window.addEventListener('blur', () => keys.clear());
+function canAim() {
+  return mode === 'playing' && document.getElementById('inventory').hidden &&
+    (state.phase === 'explore' || state.phase === 'boss');
+}
+
+window.addEventListener('keyup', event => {
+  keys.delete(event.code);
+  const key = state.preview;
+  if (!key || event.code !== 'Key' + key.toUpperCase()) return;
+  state.preview = null;
+  if (canAim()) cast(state, key);
+});
+window.addEventListener('blur', () => {
+  keys.clear();
+  resetAim(state);
+});
+bindAim(ctx.canvas, () => state, canAim);
 onPause(pause);
-setupBag();
+setupBag(() => resetAim(state));
 
 let previousTime = null;
 function frame(now) {

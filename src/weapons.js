@@ -1,3 +1,4 @@
+import { manualTarget } from './aim.js';
 import { shorten } from './skills.js';
 import { combatBalance, viewport } from './data/balance.js';
 import { relics, experience } from './data/progression.js';
@@ -149,6 +150,9 @@ export function updateWeapons(state, progress, delta) {
     if (enemy.hp <= 0) continue;
     if (!target || distance(player, enemy) < distance(player, target)) target = enemy;
   }
+  const manual = manualTarget(state);
+  const hasEnemy = !!target;
+  if (manual) target = manual;
   updateCompanions(state, target, delta);
   const haste = 1 + (state.overdrive > 0 ? fx.afterCast ?? 0 : 0) + (fx.haste ?? 0) + state.relicCount * (fx.relicHaste ?? 0)
     + (fx.rage ?? 0) * (1 - player.hp / player.maxHp);
@@ -166,7 +170,7 @@ export function updateWeapons(state, progress, delta) {
     weapon.burstIn -= delta;
     // readyIn 管整轮冷却，burstIn 管轮内连发，count 只影响每批的弹量。
     if (!weapon.pending && !weapon.readyIn && target) {
-      if (type.behavior === 'cleave' && distance(player, target) > type.radius * (1 + (fx.pulseArea ?? 0)) + target.r) continue;
+      if (!manual && type.behavior === 'cleave' && distance(player, target) > type.radius * (1 + (fx.pulseArea ?? 0)) + target.r) continue;
       const heavy = heavyStrike(weapon, ++weapon.rounds);
       weapon.strength = heavy ? (weapon.level === 5 ? 3 : 2.5) : 1;
       weapon.roundType = roundType(type, weapon.rounds);
@@ -176,7 +180,7 @@ export function updateWeapons(state, progress, delta) {
       if (fx.repeat && Math.random() < fx.repeat) weapon.batchCount++;
       weapon.pending = weapon.batchCount;
       weapon.readyIn = interval;
-      if (fx.chargeR) shorten(state, 'r', fx.chargeR);
+      if (hasEnemy && fx.chargeR) shorten(state, 'r', fx.chargeR);
       weapon.burstIn = 0;
     }
     if (weapon.pending && weapon.burstIn <= 0) {

@@ -1,3 +1,5 @@
+import { manualTarget } from './aim.js';
+import { skillPlan } from './skills.js';
 import { viewport } from './data/balance.js';
 import { drawTerrain, drawObjects, drawDanger, drawRadar } from './field.js';
 import { companionPosition } from './weapons.js';
@@ -102,9 +104,58 @@ export function draw(ctx, state) {
     }
     ctx.stroke();
   }
+  drawAim(ctx, state);
   drawDanger(ctx, state);
   dot(ctx, player.x, player.y, player.r + 4, state.character.outline);
   dot(ctx, player.x, player.y, player.r, player.invulnerable && Math.floor(player.invulnerable * 20) % 2 ? '#ffffff' : state.character.color);
   ctx.restore();
   drawRadar(ctx, state);
+}
+
+function drawAim(ctx, state) {
+  const point = manualTarget(state);
+  if (!state.preview && !point) return;
+  ctx.save();
+  const player = state.player;
+  if (state.preview) {
+    const plan = skillPlan(state, state.preview);
+    const color = !plan.valid ? '#ff937f' : state.preview === 'e' ? '#66e3ff' : '#ffca59';
+    ctx.strokeStyle = color;
+    ctx.fillStyle = color + '22';
+    ctx.lineWidth = 2;
+    ctx.setLineDash([7, 5]);
+    ctx.beginPath();
+    if (plan.width) {
+      ctx.save();
+      ctx.translate(plan.x, plan.y);
+      ctx.rotate(plan.angle);
+      ctx.rect(0, -plan.width / 2, plan.radius, plan.width);
+      ctx.restore();
+    } else {
+      ctx.arc(plan.x, plan.y, plan.radius, 0, 2 * Math.PI);
+    }
+    ctx.fill();
+    ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.textAlign = 'center';
+    ctx.font = 'bold 14px sans-serif';
+    ctx.fillStyle = color;
+    ctx.fillText(plan.valid ? '松开施放 · 右键取消' : '无目标 · 按住左键瞄准', player.x, player.y - 43);
+  }
+  if (point) {
+    const angle = Math.atan2(point.y - player.y, point.x - player.x);
+    ctx.strokeStyle = '#cefff3';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.arc(point.x, point.y, 10, 0, 2 * Math.PI);
+    ctx.stroke();
+    ctx.translate(player.x, player.y);
+    ctx.rotate(angle);
+    ctx.beginPath();
+    ctx.moveTo(21, -6);
+    ctx.lineTo(30, 0);
+    ctx.lineTo(21, 6);
+    ctx.stroke();
+  }
+  ctx.restore();
 }

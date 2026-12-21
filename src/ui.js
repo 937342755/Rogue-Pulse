@@ -108,14 +108,14 @@ function updateBag(state) {
   }
 }
 
-export function setupBag() {
+export function setupBag(cancelAim) {
   // 鼠标点击不移动游戏的键盘焦点，背包也不切换战斗模式。
   for (const element of [ui['bag-toggle'], ui.inventory]) {
     element.addEventListener('mousedown', event => {
       if (event.target.closest('button')) event.preventDefault();
     });
   }
-  ui['bag-toggle'].onclick = () => { ui.inventory.hidden = !ui.inventory.hidden; };
+  ui['bag-toggle'].onclick = () => { cancelAim(); ui.inventory.hidden = !ui.inventory.hidden; };
   ui['close-bag'].onclick = () => { ui.inventory.hidden = true; };
 }
 
@@ -196,7 +196,7 @@ export function handleChoiceKey(event) {
 }
 
 export function hidePanel() {
-  ui.controls.textContent = 'WASD 移动 · E 技能 · R 大招 · 空格互动 · Esc 暂停';
+  ui.controls.textContent = 'WASD 移动 · 左键瞄准 · E / R 松开施放 · 右键取消 · 空格互动 · Esc 暂停';
   ui['bag-toggle'].hidden = ui.objective.hidden = false;
   ui.overlay.hidden = true;
   ui.pause.hidden = false;

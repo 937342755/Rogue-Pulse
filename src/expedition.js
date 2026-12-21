@@ -1,3 +1,4 @@
+import { resetAim } from './aim.js';
 import { stockExchange } from './exchange.js';
 import { changeRelic, drawRelic, stockShop, refreshShop, remainingStock, purchase } from './economy.js';
 import { createTerrain, resolveCover } from './terrain.js';
@@ -10,6 +11,7 @@ const pick = array => array[Math.floor(Math.random() * array.length)];
 
 // 每层独立布置资源。切换场景只清理战场实体，保留本局装备和属性。
 export function enterFloor(state, rest = false) {
+  resetAim(state);
   if (!rest) state.recycled = 0;
   Object.assign(state, {
     phase: rest ? 'rest' : 'explore', floorTime: 0, floorKills: 0, objects: [], terrain: [], gate: null, enemies: [], hostile: [],
@@ -78,6 +80,7 @@ function populateMap(state) {
 }
 
 export function clearFloor(state) {
+  resetAim(state);
   // 保留原地图、掉落和经验，原召唤点变成单向休息区入口。
   Object.assign(state, {
     phase: 'cleared', lightning: null, boss: null, trap: null, enemies: [], hostile: [], bullets: [],

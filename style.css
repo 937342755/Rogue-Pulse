@@ -48,7 +48,7 @@ progress::-webkit-progress-bar { background: #26302b; }
 progress::-webkit-progress-value { background: var(--fill); }
 progress::-moz-progress-bar { background: var(--fill); }
 .arena { position: relative; margin-top: 10px; overflow: hidden; border: 1px solid #34443b; border-radius: 6px; background: #101a17; }
-canvas { display: block; width: 100%; height: auto; }
+canvas { cursor: crosshair; display: block; width: 100%; height: auto; }
 .overlay { position: absolute; inset: 0; display: grid; place-items: center; overflow: auto; padding: 12px; background: #080e0cbd; }
 [hidden] { display: none !important; }
 .panel { width: min(100%, 480px); padding: clamp(10px, 3vw, 28px); text-align: center; background: #111c18; border: 1px solid #415746; border-radius: 8px; }

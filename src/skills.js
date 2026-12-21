@@ -1,3 +1,4 @@
+import { manualTarget } from './aim.js';
 import { distance } from './math.js';
 import { hit } from './effects.js';
 import { experience } from './data/progression.js';
@@ -30,20 +31,37 @@ export function cooldown(state, key) {
   return state.kit[key].cd / speed;
 }
 
+// 预览和释放共用同一落点。左键只接管指向型攻击，自身技能仍以玩家为中心。
+export function skillPlan(state, key) {
+  const skill = state.kit[key];
+  const player = state.player;
+  const radius = reach(skill, state.effects);
+  const manual = manualTarget(state);
+  const target = manual ?? nearest(state);
+  const gap = target ? distance(player, target) : 0;
+  const angle = target ? Math.atan2(target.y - player.y, target.x - player.x) : 0;
+  const valid = !(skill.target || skill.line) || !!target && (!skill.line || !!manual || gap <= radius);
+  let origin = player;
+  if (skill.target && manual) {
+    const scale = Math.min(1, 360 / gap);
+    origin = { x: player.x + state.aim.x * scale, y: player.y + state.aim.y * scale };
+  } else if (skill.target && target) origin = target;
+  return { x: origin.x, y: origin.y, angle, radius, valid, manual: !!manual,
+    width: (skill.line ?? 0) * (1 + (state.effects.wide ?? 0)) };
+}
+
 export function cast(state, key) {
   const skill = state.kit?.[key];
   if (!skill || state.cooldowns[key] > 0 || !['boss', 'explore'].includes(state.phase)) return false;
-  const target = nearest(state);
-  if ((skill.line || skill.target) && (!target || (skill.line && distance(state.player, target) > reach(skill, state.effects)))) {
+  const plan = skillPlan(state, key);
+  if (!plan.valid) {
     state.notice = '附近没有目标';
     state.noticeTime = 1;
     return false;
   }
   const fx = state.effects;
-  const origin = skill.target ? target : state.player;
-  const angle = target ? Math.atan2(target.y - state.player.y, target.x - state.player.x) : 0;
   const remaining = (skill.waves ?? 1) * (1 + (key === 'e' ? fx.doubleE ?? 0 : 0));
-  const wave = { skill, key, angle, x: origin.x, y: origin.y, remaining, timer: 0 };
+  const wave = { ...plan, skill, key, remaining, timer: 0 };
   state.cooldowns[key] = fx.refund && Math.random() < fx.refund ? 0 : cooldown(state, key);
   if (key === 'e') shorten(state, 'r', fx.linkR ?? 0);
   if (fx.afterCast) state.overdrive = 4;
@@ -55,11 +73,9 @@ export function cast(state, key) {
 
 // 地面轰炸锁定坐标，追踪与自身范围技能在每次脉冲时重新定位。
 function strike(state, wave) {
-  const { skill, angle } = wave;
+  const { skill, angle, radius, width } = wave;
   const fx = state.effects;
-  const origin = skill.track ? nearest(state) ?? wave : skill.target ? wave : state.player;
-  const radius = reach(skill, fx);
-  const width = (skill.line ?? 0) * (1 + (fx.wide ?? 0));
+  const origin = skill.track && !wave.manual ? nearest(state) ?? wave : skill.target ? wave : state.player;
   const bonus = skill.roll ? fx.loaded ? skill.roll : Math.floor(Math.random() * (skill.roll + 1)) : 0;
   const training = 1 + (state.skillLevels[wave.key] - 1) * 0.3;
   const damage = (skill.damage + bonus) * training * (1 + (state.level - 1) * experience.damage)
