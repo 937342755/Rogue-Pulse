@@ -21,6 +21,7 @@ export function resetAim(state) {
 
 export function bindAim(canvas, getState, enabled) {
   const move = event => {
+    if (event.pointerType === 'touch') return;
     const state = getState();
     if (!enabled() || !(event.buttons & 1)) {
       state.aim = null;
@@ -29,7 +30,7 @@ export function bindAim(canvas, getState, enabled) {
     state.aim = aimOffset(canvas.getBoundingClientRect(), event.clientX, event.clientY);
   };
   canvas.addEventListener('pointerdown', event => {
-    if (!enabled()) return;
+    if (event.pointerType === 'touch' || !enabled()) return;
     if (event.button === 2) {
       getState().preview = null;
     } else if (event.button === 0) {
@@ -43,8 +44,12 @@ export function bindAim(canvas, getState, enabled) {
   canvas.addEventListener('contextmenu', event => {
     if (enabled()) event.preventDefault();
   });
-  canvas.addEventListener('pointercancel', () => resetAim(getState()));
-  canvas.addEventListener('lostpointercapture', () => { getState().aim = null; });
+  canvas.addEventListener('pointercancel', event => {
+    if (event.pointerType !== 'touch') resetAim(getState());
+  });
+  canvas.addEventListener('lostpointercapture', event => {
+    if (event.pointerType !== 'touch') getState().aim = null;
+  });
   // 鼠标同时按住左右键时浏览器不一定再次发送 pointerdown。
   canvas.addEventListener('mousedown', event => {
     if (event.button === 2) getState().preview = null;

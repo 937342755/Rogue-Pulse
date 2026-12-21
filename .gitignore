@@ -1,2 +1,4 @@
 test/*
 !test/game.test.js
+.vscode/*
+.vscode/settings.json

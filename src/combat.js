@@ -86,15 +86,15 @@ function moveEnemies(state, delta) {
   }
 }
 
-export function update(state, progress, keys, delta) {
+export function update(state, progress, keys, delta, joystick) {
   const player = state.player;
   state.noticeTime -= delta;
 
-  const dx = Number(keys.has('KeyD') || keys.has('ArrowRight')) - Number(keys.has('KeyA') || keys.has('ArrowLeft'));
-  const dy = Number(keys.has('KeyS') || keys.has('ArrowDown')) - Number(keys.has('KeyW') || keys.has('ArrowUp'));
+  const dx = Number(keys.has('KeyD') || keys.has('ArrowRight')) - Number(keys.has('KeyA') || keys.has('ArrowLeft')) + (joystick?.x ?? 0);
+  const dy = Number(keys.has('KeyS') || keys.has('ArrowDown')) - Number(keys.has('KeyW') || keys.has('ArrowUp')) + (joystick?.y ?? 0);
   const relicSpeed = (state.relics.get('boots') ?? 0) * relics.boots.speedBonus;
   const speed = state.character.speed * (1 + state.effects.speed + relicSpeed);
-  const movement = speed * delta / (Math.hypot(dx, dy) || 1);
+  const movement = speed * delta / Math.max(1, Math.hypot(dx, dy));
   const rest = state.phase === 'rest';
   const left = rest ? width / 2 - 310 : player.r;
   const top = rest ? height / 2 - 175 : player.r;

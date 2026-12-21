@@ -150,3 +150,78 @@ footer { flex-wrap: wrap; margin-top: 10px; color: #a6b2a9; font-size: 13px; }
 .actions[data-mode="upgrade"] button { flex: 1 1 42%; max-width: none; }
 .panel:has([data-mode="machine"]), .panel:has([data-mode="cores"]) { width: min(100%, 820px); padding: 16px; }
 .actions[data-mode="machine"] button, .actions[data-mode="cores"] button { flex-basis: 165px; }
+
+#touch-controls {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  margin-top: 10px;
+}
+#joystick {
+  display: grid;
+  place-items: center;
+  width: 100px;
+  height: 100px;
+  flex: none;
+  border: 1px solid #48615b;
+  border-radius: 50%;
+  background: #172622;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+#joystick span {
+  width: 42px;
+  height: 42px;
+  border: 1px solid #75a69a;
+  border-radius: 50%;
+  background: #3c6258;
+  pointer-events: none;
+}
+.touch-actions { display: flex; align-items: stretch; gap: 6px; }
+.touch-actions button { min-width: 48px; min-height: 52px; padding: 5px 7px; touch-action: manipulation; }
+.touch-actions b, .touch-actions span { display: block; }
+.touch-actions span { font-size: 11px; white-space: nowrap; }
+#touch-e { border-color: #70e8dd; }
+#touch-r { border-color: #ffcd78; }
+
+@media (any-pointer: coarse) {
+  body { padding: 10px; place-items: start center; }
+  h1 { font-size: 20px; }
+  main > header { gap: 6px; }
+  main > header button, #inventory button { min-height: 44px; touch-action: manipulation; }
+  #stage { font-size: 12px; }
+  .hud { gap: 4px 10px; margin-top: 7px; font-size: 12px; justify-content: flex-start; }
+  .arena { min-height: 0; margin-top: 6px; }
+  #game { min-height: 0; }
+  .arena:has(.overlay:not([hidden])) > #game,
+  .arena:has(.overlay:not([hidden])) > .meters,
+  main:has(.overlay:not([hidden])) > :is(.hud, footer) { display: none; }
+  .overlay { position: relative; padding: 8px; }
+  .actions button { min-height: 44px; touch-action: manipulation; }
+  #catalog { max-height: min(48dvh, 380px); }
+  #inventory { inset: 4px; width: auto; }
+  #inventory header { z-index: 1; }
+  #mission { top: 4px; left: 4px; max-width: 69%; padding: 4px 6px; font-size: 11px; }
+  #danger { font-size: 10px; min-width: 0; }
+  #danger-info { display: none; }
+  #prompt { bottom: 4px; padding: 3px 6px; font-size: 11px; line-height: 1.4; }
+  #controls { display: none; }
+}
+
+@media (any-pointer: coarse) and (orientation: landscape) and (max-height: 600px) {
+  main:has(.overlay[hidden]) {
+    width: min(100%, calc((100dvh - 88px) * 1.7778 + 214px));
+    display: grid;
+    grid-template-columns: 100px minmax(0, 1fr) 100px;
+    column-gap: 7px;
+  }
+  main:has(.overlay[hidden]) > :is(header, .hud) { grid-column: 1 / -1; }
+  main:has(.overlay[hidden]) > .arena { grid-area: 3 / 2; }
+  main:has(.overlay[hidden]) > footer { grid-column: 2; margin-top: 4px; }
+  #touch-controls:not([hidden]) { display: contents; }
+  #joystick { grid-area: 3 / 1; align-self: end; }
+  .touch-actions { grid-area: 3 / 3; align-self: end; flex-wrap: wrap; gap: 4px; }
+  #touch-interact { flex-basis: 100%; }
+}
