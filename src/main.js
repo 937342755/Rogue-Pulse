@@ -7,7 +7,7 @@ import { showExchange } from './exchange.js';
 import { campaign, difficulties, viewport } from './data/balance.js';
 import { categories, renderCatalog } from './catalog.js';
 import { interact } from './expedition.js';
-import { characters, defaultCharacter } from './data/characters.js';
+import { characters, defaultCharacter, playableCharacters } from './data/characters.js';
 import { rarities, relics, talentRules, talents } from './data/progression.js';
 import { weaponTypes } from './data/weapons.js';
 import { createRound, update } from './combat.js';
@@ -56,7 +56,7 @@ function pause() {
 }
 
 function showMenu() {
-  enterPanel('menu', '三层远征', '左键按住瞄准，松开自动。按住 E / R 预览，松开释放，右键取消。绿点回收、紫点打印。随时到红点挑战首领。',
+  enterPanel('menu', '三层远征', '左键按住瞄准，松开自动。按住 E / R 预览，松开释放，右键取消。绿点回收、紫点打印。到红点开启信标，击败首领并完成充能。',
     [{ label: '开始游戏', select: showCharacters }, { label: '局外成长', select: showTalents }, { label: '道具图鉴', select: showCatalog }]);
 }
 
@@ -96,7 +96,7 @@ function showDifficulty(nextCycle = false) {
 }
 
 function showCharacters() {
-  const options = Object.entries(characters).map(([id, character]) => ({
+  const options = playableCharacters.map(id => [id, characters[id]]).map(([id, character]) => ({
     label: character.name,
     color: character.color,
     detail: [
@@ -108,12 +108,12 @@ function showCharacters() {
       showDifficulty();
     }
   }));
-  enterPanel('characters', '选择角色', '每级生命 +3、伤害 +2% · 5、15、30 级选择天赋',
+  enterPanel('characters', '选择角色', campaign.relicBuild ? '通过宝箱、商店与打印机改变普攻和技能' : '5、15、30 级从随机出现的两项天赋中选一项',
     [...options, { label: '返回', select: showMenu }]);
 }
 
 function showTalents() {
-  const options = Object.entries(characters).map(([id, hero]) => ({
+  const options = playableCharacters.map(id => [id, characters[id]]).map(([id, hero]) => ({
     label: hero.name, color: hero.color,
     detail: kits[id].traits[progress.heroes[id].active]?.[0] ?? '未装备觉醒',
     select: () => showGrowth(id)
@@ -213,7 +213,7 @@ function checkUpgrade() {
       checkUpgrade();
     }
   }));
-  enterPanel('upgrade', state.character.name + ' · ' + state.level + ' 级天赋', '四选一 · 触发 12 秒爆发，伤害 +50%，攻速 +30%。', choices);
+  enterPanel('upgrade', state.character.name + ' · ' + state.level + ' 级天赋', '随机二选一 · 触发 12 秒爆发，伤害 +50%，攻速 +30%。', choices);
 }
 
 window.addEventListener('keydown', event => {
@@ -258,7 +258,7 @@ window.addEventListener('keydown', event => {
 });
 function canAim() {
   return mode === 'playing' && document.getElementById('inventory').hidden &&
-    (state.phase === 'explore' || state.phase === 'boss');
+    state.phase !== 'rest';
 }
 
 window.addEventListener('keyup', event => {

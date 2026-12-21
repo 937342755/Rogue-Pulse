@@ -1,9 +1,9 @@
 import { manualTarget } from './aim.js';
-import { shorten } from './skills.js';
+import { droneCount, shorten } from './skills.js';
 import { combatBalance, viewport } from './data/balance.js';
-import { relics, experience } from './data/progression.js';
+import { relics } from './data/progression.js';
 import { weaponTypes } from './data/weapons.js';
-import { distance } from './math.js';
+import { distance, extraTriggers } from './math.js';
 import { hit, areaHit } from './effects.js';
 
 const projectileRange = Math.hypot(viewport.width, viewport.height);
@@ -59,17 +59,18 @@ export function orbitalPosition(state, index, count, type) {
 
 function fireProjectiles(state, type, target, damage, count) {
   const player = state.player;
-  count += state.effects.extraShots ?? 0;
+  const fullCount = count + (state.effects.extraShots ?? 0);
+  const totalCount = fullCount + (state.effects.relicShots ?? 0);
   if (type.piercing) damage *= 1 + (state.effects.railPower ?? 0);
   const direction = Math.atan2(target.y - player.y, target.x - player.x);
-  for (let i = 0; i < count; i++) {
+  for (let i = 0; i < totalCount; i++) {
     // 主弹始终对准目标，追加弹从中心向两侧交替展开。
     const offset = Math.ceil(i / 2) * (i % 2 ? -1 : 1);
     const angle = direction + offset * combatBalance.projectileSpread;
     state.bullets.push({
       type, x: player.x - Math.sin(direction) * offset * 7, y: player.y + Math.cos(direction) * offset * 7,
       vx: type.speed * Math.cos(angle), vy: type.speed * Math.sin(angle),
-      rangeLeft: projectileRange * (1 + (state.effects.range ?? 0)), damage: unitDamage(type, damage, i),
+      rangeLeft: projectileRange * (1 + (state.effects.range ?? 0)), damage: i < fullCount ? unitDamage(type, damage, i) : damage * 0.25,
       hits: type.piercing || state.effects.pierce ? new Set() : null
     });
   }
@@ -126,9 +127,10 @@ function updateCompanions(state, target, delta) {
     }
   }
   state.droneIn -= delta;
-  if (target && fx.drones && state.droneIn <= 0) {
-    for (let i = 0; i < fx.drones; i++) {
-      const origin = companionPosition(state, i, fx.drones, true);
+  const drones = droneCount(state);
+  if (target && drones && state.droneIn <= 0) {
+    for (let i = 0; i < drones; i++) {
+      const origin = companionPosition(state, i, drones, true);
       state.bullets.push(basicShot(origin, Math.atan2(target.y - origin.y, target.x - origin.x), 2));
     }
     state.droneIn = 1 / (1 + (fx.droneSpeed ?? 0));
@@ -163,7 +165,7 @@ export function updateWeapons(state, progress, delta) {
     const interval = type.interval / (haste * (surge?.haste ?? 1));
     const count = attackCount(weapon);
     const relicDamage = (state.relics.get('ember') ?? 0) * relics.ember.damage;
-    const damageMultiplier = (weapon.level >= 2 ? 1.25 : 1) * (1 + (state.level - 1) * experience.damage);
+    const damageMultiplier = weapon.level >= 2 ? 1.25 : 1;
     const damage = (type.damage + relicDamage) * damageMultiplier * power;
 
     weapon.readyIn = Math.max(0, weapon.readyIn - delta);
@@ -177,7 +179,7 @@ export function updateWeapons(state, progress, delta) {
       if (heavy && weapon.level === 5) weapon.roundType = { ...weapon.roundType, shock: true };
       weapon.batchCount = (type.baseBursts ?? 1) + (fx.bursts ?? 0);
       if (fx.rapid && weapon.rounds % 5 === 0) weapon.batchCount += fx.rapid;
-      if (fx.repeat && Math.random() < fx.repeat) weapon.batchCount++;
+      weapon.batchCount += extraTriggers(fx.repeat);
       weapon.pending = weapon.batchCount;
       weapon.readyIn = interval;
       if (hasEnemy && fx.chargeR) shorten(state, 'r', fx.chargeR);
@@ -227,6 +229,7 @@ export function updateProjectiles(state, delta) {
       }
       if (!bullet.hits) return false;
       bullet.hits.add(enemy);
+      if (!type.piercing && bullet.hits.size > (fx.pierce ?? 0)) return false;
     }
     // 子弹可穿越地图边界，按实际飞行距离回收。
     bullet.rangeLeft -= type.speed * delta;

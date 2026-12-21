@@ -1,3 +1,4 @@
+import { creditReward } from './economy.js';
 import { advanceDanger } from './danger.js';
 import { kits } from './data/skills.js';
 import { shorten, updateSkills } from './skills.js';
@@ -52,7 +53,7 @@ export function spawnPosition(player, radius, random = Math.random) {
 }
 
 function spawnEnemy(state) {
-  const elite = state.eliteIn <= 0;
+  const elite = state.phase !== 'cleared' && state.eliteIn <= 0;
   if (elite) state.eliteIn = campaign.eliteEvery * (state.danger >= 1 ? 0.6 : 1);
   const ranged = state.floorTime > 5 && Math.random() < 0.15 + 0.04 * state.floor;
   const kind = elite ? 'elite' : ranged ? 'ranged' : 'grunt';
@@ -75,7 +76,8 @@ function moveEnemies(state, delta) {
     const gap = distance(player, enemy) || 1;
     const speed = enemy.slowIn > 0 ? enemy.speed * enemies.slowedSpeedMultiplier : enemy.speed;
     const stop = enemy.kind === 'ranged' ? 210 : 0;
-    const step = enemy.frozen > 0 ? 0 : Math.min(Math.max(0, gap - stop), speed * delta);
+    const moveRate = state.phase === 'cleared' ? campaign.aftermath.moveRate : 1;
+    const step = enemy.frozen > 0 ? 0 : Math.min(Math.max(0, gap - stop), speed * moveRate * delta);
     enemy.x += (player.x - enemy.x) * step / gap;
     enemy.y += (player.y - enemy.y) * step / gap;
     resolveCover(state.terrain, enemy, step, player);
@@ -100,9 +102,9 @@ export function update(state, progress, keys, delta) {
   player.y = clamp(player.y + dy * movement, top, height - top);
   if (rest) return;
   resolveCover(state.terrain, player);
-  if (state.phase === 'cleared') return;
+  const aftermath = state.phase === 'cleared';
   state.elapsed += delta;
-  state.cycleTime += delta;
+  state.cycleTime += delta * (aftermath ? campaign.aftermath.dangerRate : 1);
   state.floorTime += delta;
   state.eliteIn -= delta;
   advanceDanger(state);
@@ -113,7 +115,8 @@ export function update(state, progress, keys, delta) {
 
   state.spawnIn -= delta;
   if (state.spawnIn <= 0) {
-    state.spawnIn += (state.boss ? 2.2 : enemies.minSpawnInterval + enemies.initialSpawnExtra / (1 + state.cycleTime / enemies.spawnRampSeconds)) / (state.danger >= 5 ? 1.25 : 1);
+    if (aftermath) state.spawnIn += campaign.aftermath.spawnInterval;
+    else state.spawnIn += (state.relay ? 1.25 : state.boss ? 2.2 : enemies.minSpawnInterval + enemies.initialSpawnExtra / (1 + state.cycleTime / enemies.spawnRampSeconds)) / (state.danger >= 5 ? 1.25 : 1);
     if (state.enemies.length < enemies.maxOnScreen) spawnEnemy(state);
   }
 
@@ -131,7 +134,8 @@ export function update(state, progress, keys, delta) {
     if (enemy.hp > 0) return true;
     deaths.push(enemy);
     state.kills += 1;
-    state.xp += experience.perKill;
+    const xpRate = aftermath ? campaign.aftermath.xpRate : 100;
+    creditReward(state, 'xp', experience.perKill * xpRate);
     if (effects.killE) shorten(state, 'e', effects.killE);
     dropLoot(state, enemy);
     if (effects.drain && state.kills % 6 === 0) player.hp = Math.min(player.maxHp, player.hp + effects.drain);
@@ -152,7 +156,9 @@ export function update(state, progress, keys, delta) {
     }
   }
 
-  if (state.boss && state.boss.hp <= 0) {
+  const relay = state.relay;
+  if (relay && distance(relay, player) <= relay.radius) relay.time = Math.min(relay.needed, relay.time + delta);
+  if (state.boss && state.boss.hp <= 0 && (!relay || relay.time >= relay.needed)) {
     clearFloor(state);
     return;
   }

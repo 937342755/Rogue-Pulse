@@ -93,7 +93,7 @@ export function enemyActions(state, enemy, delta) {
       enemy.slam.time -= delta;
       if (enemy.slam.time <= 0) {
         const slam = enemy.slam;
-        if (distance(player, slam) <= slam.radius + player.r) state.incoming = 40 + state.floor * 5;
+        if (distance(player, slam) <= slam.radius + player.r) state.incoming = Math.max(state.incoming, 40 + state.floor * 5);
         state.rings.push({ ...slam, color: '255, 79, 83', age: 0 });
         enemy.slam = null;
       }

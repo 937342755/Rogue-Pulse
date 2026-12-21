@@ -1,5 +1,5 @@
 import { manualTarget } from './aim.js';
-import { skillPlan } from './skills.js';
+import { droneCount, skillPlan } from './skills.js';
 import { viewport } from './data/balance.js';
 import { drawTerrain, drawObjects, drawDanger, drawRadar } from './field.js';
 import { companionPosition } from './weapons.js';
@@ -65,8 +65,8 @@ export function draw(ctx, state) {
     }
   }
   for (const key of ['satellites', 'drones']) {
-    const count = state.effects[key] ?? 0;
     const drone = key === 'drones';
+    const count = drone ? droneCount(state) : state.effects[key] ?? 0;
     for (let i = 0; i < count; i++) {
       const point = companionPosition(state, i, count, drone);
       dot(ctx, point.x, point.y, drone ? 5 : 9, drone ? '#fff7ae' : '#9dbdfb');

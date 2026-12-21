@@ -7,7 +7,7 @@ import { exchange, showExchange } from '../src/exchange.js';
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { createRound, spawnPosition, update } from '../src/combat.js';
-import { buyWithCores, changeRelic, drawRelic, refreshShop, settleCores } from '../src/economy.js';
+import { buyWithCores, changeRelic, drawRelic, refreshShop, settleCores, supplyBudget } from '../src/economy.js';
 import { dropLoot, enterFloor, interact } from '../src/expedition.js';
 import { relics } from '../src/data/progression.js';
 import { enemyActions, makeEnemy, updateHostile } from '../src/threats.js';
@@ -34,8 +34,8 @@ function approach(state, kind) {
 }
 
 test('catalog covers all relics, attacks and active skills and printer exchange ratios', () => {
-  assert.equal(catalogEntries('signature').length, 6);
-  assert.equal(catalogEntries('skills').length, 12);
+  assert.equal(catalogEntries('signature').length, 3);
+  assert.equal(catalogEntries('skills').length, 6);
   const names = new Set();
   for (const category of ['common','rare','epic','legendary']) {
     const items = catalogEntries(category);
@@ -77,14 +77,24 @@ test('three bosses, safe rest areas and a player-selected second cycle', () => {
     assert.ok(state.hostile.length > 0);
     state.boss.hp = 0;
     update(state, progress, noKeys, step);
+    assert.equal(state.phase, 'boss');
+    const charge = state.relay.time;
+    state.player.x = gate.x < world.width / 2 ? world.width - 100 : 100;
+    update(state, progress, noKeys, step);
+    assert.equal(state.relay.time, charge);
+    state.player.x = gate.x;
+    state.player.y = gate.y;
+    state.relay.time = state.relay.needed - step / 2;
+    update(state, progress, noKeys, step);
     assert.equal(state.phase, 'cleared');
     assert.equal(state.hostile.length, 0);
     const time = state.cycleTime;
     const xp = state.xp;
-    update(state, progress, noKeys, 90);
+    assert.ok(state.floorGold >= supplyBudget(state));
+    update(state, progress, noKeys, 2);
     assert.equal(state.xp, xp);
-    assert.equal(state.cycleTime, time);
-    assert.equal(state.enemies.length, 0);
+    assert.ok(Math.abs(state.cycleTime - time - 0.8) < 1e-8);
+    assert.ok(state.enemies.length > 0);
     assert.deepEqual(state.objects.filter(item => ['chest', 'shop'].includes(item.kind)), fixtures);
     const camp = approach(state, 'camp');
     assert.equal(camp.x, gate.x);
@@ -134,7 +144,7 @@ test('free recycler and reusable printer preserve tier, prioritize scrap and req
   assert.ok(printItem(state, printer, true));
   assert.equal(printItem(state, printer, true), false);
   assert.equal(state.effects.haste, 0.15);
-  assert.equal(state.effects.power, 0.3);
+  assert.equal(state.effects.power, 0.15);
   assert.equal(state.shards.legendary, 1);
   assert.equal(state.cores, 0);
   assert.equal(state.gold, 0);
@@ -178,17 +188,22 @@ test('trap warns before spawning and elites drop loot', () => {
   assert.equal(state.enemies.filter(enemy => enemy.kind === 'ring').length, 23);
 });
 
-test('each character can mix all three talent rows alongside automatic growth', () => {
+test('each character draws two distinct choices and can mix talents across levels', () => {
   for (const id of Object.keys(characters)) {
-    for (let combination = 0; combination < 64; combination++) {
+    for (let combination = 0; combination < 8; combination++) {
       const state = createRound(progress, id);
       assert.equal(characterOffer(state), undefined);
       for (const [row, level] of [5, 15, 30].entries()) {
         state.level = level - 1;
         state.xp = state.xpNeeded;
-        const talent = advanceLevels(state);
-        assert.equal(talent.choices.length, 4);
-        talent.choices[Math.floor(combination / 4 ** row) % 4].apply();
+        const talent = advanceLevels(state, { relicBuild: false });
+        assert.equal(talent.choices.length, 2);
+        assert.notEqual(talent.choices[0].label, talent.choices[1].label);
+        assert.equal(characterOffer(state), talent);
+        assert.equal(advanceLevels(state), talent);
+        const choice = talent.choices[Math.floor(combination / 2 ** row) % 2];
+        choice.apply();
+        choice.apply();
         assert.equal(characterOffer(state), undefined);
         assert.equal(state.relicCount, 0);
         assert.equal(state.xp, 0);
@@ -233,7 +248,7 @@ test('starter weapons apply their signature attacks', t => {
     update(engineer, progress, noKeys, step);
   }
   assert.equal(bomber.echoes.length, 1);
-  assert.ok(engineer.enemies[1].hp < engineer.enemies[0].hp);
+  assert.ok(engineer.enemies[1].hp < 25);
   const mage = attack('mage');
   assert.equal(mage.bullets[0].type.slowDuration, 2);
   mage.weapons.prism.readyIn = 0;
@@ -248,11 +263,12 @@ test('starter weapons apply their signature attacks', t => {
   assert.ok(gambler.bullets[0].type.blastRadius > 0);
 });
 
-test('shooter can combine rapid fire, splitting and critical volley', () => {
+test('shooter can combine rapid fire, splitting and critical volley when all three talents appear', t => {
   const state = createRound(progress);
   for (const [index, level] of [5, 15, 30].entries()) {
     state.level = level;
-    characterOffer(state).choices[index].apply();
+    t.mock.method(Math, 'random', () => index / 4);
+    characterOffer(state).choices[0].apply();
   }
   assert.equal(state.effects.crit, 0.25);
   assert.equal(state.effects.split, 0.4);
@@ -263,7 +279,7 @@ test('shooter can combine rapid fire, splitting and critical volley', () => {
   assert.equal(createRound(progress).effects.bursts, undefined);
 });
 
-test('kills grant immediate experience and automatic growth without opening a weapon or relic offer', () => {
+test('ordinary levels advance without raising health or healing', () => {
   const state = createRound(progress);
   const { x, y } = state.player;
   assert.deepEqual(Object.keys(state.weapons), ['rifle']);
@@ -275,12 +291,13 @@ test('kills grant immediate experience and automatic growth without opening a we
   assert.equal(state.kills, 1);
 
   assert.equal(state.xp, 1);
+  state.player.hp = 60;
   state.enemies = Array.from({ length: 9 }, () => enemyAt(x + 400, y, 0));
   update(state, progress, noKeys, step);
   assert.equal(advanceLevels(state), undefined);
   assert.equal(state.level, 2);
-  assert.equal(state.player.maxHp, 103);
-  assert.equal(state.player.hp, 103);
+  assert.equal(state.player.maxHp, 101);
+  assert.equal(state.player.hp, 60);
   assert.equal(state.weapons.rifle.level, 1);
   assert.equal(state.relicCount, 0);
 });
@@ -289,7 +306,7 @@ test('a large experience award stops exactly at each talent level', () => {
   const state = createRound(progress);
   state.xp = 1200;
   for (const level of [5, 15, 30]) {
-    const talent = advanceLevels(state);
+    const talent = advanceLevels(state, { relicBuild: false });
     assert.equal(state.level, level);
     talent.choices[0].apply();
   }
@@ -305,8 +322,7 @@ test('forge charges once per level, requires rest and locks the selected evoluti
   state.gold = 125;
   assert.equal(upgradeWeapon(state, 'rifle', null), false);
   enterFloor(state, true);
-  approach(state, 'forge');
-  assert.equal(interact(state), 'forge');
+  assert.ok(!state.objects.some(item => item.kind === 'forge'));
   assert.ok(upgradeWeapon(state, 'rifle', null));
   assert.equal(forgeOptions(weapon).length, 2);
   assert.ok(upgradeWeapon(state, 'rifle', 'spread'));
@@ -338,18 +354,19 @@ test('awakened heavy attacks hit harder every other round and shock nearby enemi
   assert.ok(state.enemies[1].hp < 25);
 });
 
-test('level damage, extra projectiles and extra batches stack independently', () => {
+test('basic attack damage comes from the build rather than character level', t => {
   const state = createRound(progress);
   state.level = 11;
   state.weapons = { rifle: createWeapon() };
   changeRelic(state, 'barrel');
-  changeRelic(state, 'repeater');
+  changeRelic(state, 'repeater', 4);
+  t.mock.method(Math, 'random', () => 0.99);
   state.enemies = [enemyAt(state.player.x + 120, state.player.y)];
   updateWeapons(state, progress, step);
-  assert.deepEqual(state.bullets.map(bullet => bullet.damage), [1.2, 0.6]);
+  assert.deepEqual(state.bullets.map(bullet => bullet.damage), [1, 0.25]);
   for (let i = 0; i < 3; i++) updateWeapons(state, progress, 0.1);
   assert.equal(state.bullets.length, 8);
-  assert.equal(state.bullets[6].damage, 0.84);
+  assert.equal(state.bullets[6].damage, 0.7);
 });
 
 test('camera stays centered at the corner and all four spawn directions remain open', () => {
@@ -627,7 +644,8 @@ test('all twelve active abilities deal damage and enforce phase and cooldown che
       enterFloor(state, true);
       assert.equal(cast(state, key), false);
       state.phase = 'cleared';
-      assert.equal(cast(state, key), false);
+      state.enemies = [enemyAt(state.player.x + 60, state.player.y, 500)];
+      assert.equal(cast(state, key), true);
     }
   }
 });
@@ -672,7 +690,7 @@ test('skill forge, cooldown relics and direct damage lifesteal work together', (
   state.enemies = [enemyAt(state.player.x + 60, state.player.y, 100)];
   state.player.hp = 60;
   cast(state, 'e');
-  assert.ok(state.cooldowns.e < 3.1);
+  assert.equal(state.cooldowns.e, 5 / (1 + 0.1 + 3 * 0.15));
   assert.ok(state.player.hp > 60);
   assert.ok(state.enemies[0].hp < 71);
 });
@@ -734,7 +752,7 @@ test('danger advances from spawn across floors without forced boss or diminishin
   state.enemies = Array.from({length: 10}, () => enemyAt(state.player.x + 100, state.player.y, 0));
   state.kills = 2000;
   update(state, progress, noKeys, step);
-  assert.equal(state.gold, 10);
+  assert.equal(state.gold, 12);
   assert.equal(state.xp, 10);
   assert.equal(state.phase, 'explore');
   assert.equal(state.danger, 6);
@@ -794,4 +812,97 @@ test('five-item core store doubles rerolls, leaves sold slots alone and settles 
   assert.equal(settleCores(state, save), 5);
   assert.equal(settleCores(state, save), 0);
   assert.equal(save.points, 15);
+});
+
+test('relic chance stacks add up to a guaranteed E echo and removing one restores the odds', t => {
+  const state = createRound(progress, 'scout');
+  state.level = 29;
+  state.enemies = [enemyAt(state.player.x + 50, state.player.y, 100)];
+  t.mock.method(Math, 'random', () => 0.99);
+  changeRelic(state, 'relay', 4);
+  assert.ok(cast(state, 'e'));
+  assert.equal(state.waves.length, 1);
+  updateSkills(state, 6);
+  assert.equal(state.enemies[0].hp, 80);
+  changeRelic(state, 'relay', -1);
+  assert.ok(cast(state, 'e'));
+  assert.equal(state.waves.length, 0);
+  assert.equal(state.enemies[0].hp, 70);
+});
+
+test('converted talents are tradeable relics with lower stackable effects', () => {
+  const state = createRound(progress, 'scout');
+  const effects = [
+    ['linkage', 'linkR', 1], ['aftershock', 'echo', 0.18],
+    ['satellite', 'satellites', 1], ['surprise', 'surprise', 0.05]
+  ];
+  for (const [key, stat, value] of effects) {
+    const item = relics[key];
+    assert.ok(catalogEntries(item.tier).some(entry => entry.name === item.name));
+    changeRelic(state, key, 2);
+    assert.equal(state.effects[stat], value * 2);
+    changeRelic(state, key, -1);
+    assert.equal(state.effects[stat], value);
+  }
+  assert.ok(cast(state, 'r'));
+  const oldCooldown = state.cooldowns.r;
+  state.enemies = [enemyAt(state.player.x + 100, state.player.y)];
+  assert.ok(cast(state, 'e'));
+  assert.equal(state.cooldowns.r, oldCooldown - 1);
+});
+
+test('summoner starts with a drone and temporary squads stack then expire', () => {
+  const state = createRound(progress, 'engineer');
+  assert.equal(state.effects.drones, 1);
+  const enemy = enemyAt(state.player.x + 100, state.player.y, 100);
+  state.enemies = [enemy];
+  assert.ok(cast(state, 'e'));
+  assert.ok(cast(state, 'r'));
+  updateWeapons(state, progress, step);
+  assert.equal(state.bullets.length, 8);
+  updateSkills(state, 7);
+  assert.deepEqual(state.summons.map(squad => squad.key), ['r']);
+  updateSkills(state, 4);
+  assert.equal(state.summons.length, 0);
+});
+
+test('local prices rise only after a sale and the funded budget buys 15 chests and five shops', () => {
+  const state = createRound(progress);
+  const startingChest = approach(state, 'chest').price;
+  const startingShop = state.objects.find(obj => obj.kind === 'shop').price;
+  interact(state);
+  assert.equal(state.purchases.chest, 0);
+  state.gold = supplyBudget(state);
+  for (let i = 0; i < 15; i++) {
+    const item = approach(state, 'chest');
+    assert.equal(item.price, Math.min(startingChest + 2 * i, Math.floor(1.5 * startingChest)));
+    interact(state);
+  }
+  assert.equal(state.objects.find(obj => obj.kind === 'shop').price, startingShop);
+  for (let i = 0; i < 5; i++) {
+    assert.equal(approach(state, 'shop').price, startingShop + 3 * i);
+    interact(state);
+  }
+  assert.equal(state.gold, 0);
+  assert.deepEqual(state.purchases, { chest: 15, shop: 5 });
+  enterFloor(state);
+  assert.deepEqual(state.purchases, { chest: 0, shop: 0 });
+});
+
+test('aftermath enemies use the slower movement and pay reduced rewards', () => {
+  const state = createRound(progress);
+  state.phase = 'cleared';
+  state.terrain = [];
+  state.spawnIn = 10;
+  state.weapons = {};
+  const target = enemyAt(state.player.x + 100, state.player.y, 100);
+  target.speed = 60;
+  state.enemies = [target];
+  update(state, progress, noKeys, 1);
+  assert.equal(target.x - state.player.x, 61);
+  state.enemies = Array.from({ length: 10 }, () => enemyAt(state.player.x + 100, state.player.y, 0));
+  update(state, progress, noKeys, step);
+  assert.equal(state.gold, 4);
+  assert.equal(state.xp, 4);
+  assert.equal(state.cores, 0);
 });

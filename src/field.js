@@ -80,6 +80,20 @@ export function drawObjects(ctx, state) {
 
 export function drawDanger(ctx, state) {
   ctx.save();
+  const relay = state.relay;
+  if (relay) {
+    ctx.lineWidth = 3;
+    ctx.strokeStyle = '#70a5b7';
+    ctx.setLineDash([9, 7]);
+    ctx.beginPath();
+    ctx.arc(relay.x, relay.y, relay.radius, 0, 2 * Math.PI);
+    ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.strokeStyle = '#70eddf';
+    ctx.beginPath();
+    ctx.arc(relay.x, relay.y, relay.radius, -Math.PI / 2, -Math.PI / 2 + 2 * Math.PI * relay.time / relay.needed);
+    ctx.stroke();
+  }
   const trap = state.trap;
   if (trap) {
     ctx.strokeStyle = '#ff9a6d';
@@ -107,7 +121,7 @@ export function drawDanger(ctx, state) {
     ctx.font = 'bold 15px sans-serif';
     ctx.fillText('落雷 · 离开橙圈', bolt.x, bolt.y - bolt.radius - 10);
   }
-  const slam = state.boss?.slam;
+  const slam = state.boss?.hp > 0 ? state.boss.slam : null;
   if (slam) {
     ctx.setLineDash([]);
     ctx.beginPath();
@@ -161,7 +175,8 @@ export function drawRadar(ctx, state) {
     const size = ['gate', 'camp'].includes(obj.kind) ? 7 : ['scrapper', 'printer'].includes(obj.kind) ? 5 : obj.kind === 'chest' ? 4 : 3;
     mark(obj, colors[obj.kind], size);
   }
-  if (state.boss) mark(state.boss, colors.gate, 7);
+  if (state.relay) mark(state.relay, colors.camp, 7);
+  if (state.boss?.hp > 0) mark(state.boss, colors.gate, 7);
   mark(state.player, '#fff', 5);
   ctx.restore();
 }

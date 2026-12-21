@@ -19,8 +19,10 @@ export const kits = {
     ]
   },
   engineer: {
-    e: { name: '电磁脉冲', cd: 7, detail: '清除附近敌弹，造成 8 点伤害并定身 2 秒', damage: 8, radius: 235, freeze: 2, clear: true },
-    r: { name: '轨道炮', cd: 28, detail: '锁定最近目标所在位置，轰击 5 次，每次 12 点伤害', damage: 12, radius: 180, target: true, waves: 5, delay: 0.45 },
+    e: { name: '部署僚机', cd: 8, detail: '召唤两架僚机，持续 6 秒。部署时对近身敌人造成 3 点伤害',
+      damage: 3, radius: 110, summon: { count: 2, seconds: 6 } },
+    r: { name: '空中编队', cd: 29, detail: '召唤四架僚机，持续 10 秒。展开时对周围造成 8 点伤害',
+      damage: 8, radius: 220, summon: { count: 4, seconds: 10 } },
     traits: [
       ['伴飞', '开局携带两架自动射击的僚机', { drones: 2 }],
       ['电弧', 'E 连续释放两次，对受控目标增伤 50%', { doubleE: 1, shatter: 0.5 }],

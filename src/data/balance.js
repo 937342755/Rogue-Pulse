@@ -36,9 +36,14 @@ export const campaign = {
   ],
   // 每个区域都有独立的商店和宝箱，防止随机点位扎堆。
   sectors: { columns: 3, rows: 2, chests: 3 },
+  market: { priceStep: { chest: 2, shop: 3 }, priceCap: 0.5, coverage: 0.8, goldRate: 120 },
+  aftermath: { spawnInterval: 1.5, moveRate: 0.65, dangerRate: 0.4, goldRate: 40, xpRate: 40, lootRate: 0.4 },
   chestPrice: 28, potionCount: 10,
+  // 原型中由遗物决定输出路线，保留旧规则方便对照试玩。
+  relicBuild: true,
   dangerStep: 60, priceGrowth: 0.12, goldPerXp: 2,
   cores: { elite: 1, eliteLimit: 5, boss: 5, price: 2, slots: 5 },
+  relayRadius: 300, relaySeconds: [18, 23, 28],
   bossHealth: [115, 360, 850],
   shopPrice: 42, healPrice: 10, healAmount: 25,
   purchaseLimits: { common: 6, rare: 4, epic: 4, legendary: 2 },

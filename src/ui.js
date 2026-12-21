@@ -1,5 +1,6 @@
+import { pathLevels } from './data/paths.js';
 import { cooldown } from './skills.js';
-import { rarities, relics, experience } from './data/progression.js';
+import { rarities, relics } from './data/progression.js';
 import { campaign } from './data/balance.js';
 import { dangerNames } from './danger.js';
 import { interactionHint, nearestObject } from './expedition.js';
@@ -11,7 +12,7 @@ const ui = { controls: document.getElementById('controls') };
 for (const id of ['cores','abilities','danger','danger-bar','danger-label','danger-next','danger-info','stage','gold','objective','prompt','bag-toggle','inventory','close-bag','contents']) {
   ui[id] = document.getElementById(id);
 }
-for (const id of ['pause', 'clock', 'health', 'level', 'experience', 'kills', 'health-bar', 'xp-bar', 'overlay', 'headline', 'description', 'actions', 'weapons', 'relics']) {
+for (const id of ['pause', 'clock', 'health', 'level', 'next-talent', 'experience', 'kills', 'health-bar', 'xp-bar', 'overlay', 'headline', 'description', 'actions', 'weapons', 'relics']) {
   ui[id] = document.getElementById(id);
 }
 
@@ -21,7 +22,7 @@ const abilities = ['e', 'r'].map(key => ({
 }));
 
 function syncCombatHud(state) {
-  const safe = state.phase === 'rest' || state.phase === 'cleared';
+  const safe = state.phase === 'rest';
   ui.abilities.hidden = ui.danger.hidden = safe;
   if (safe) return;
   for (const { key, card, name, time, bar } of abilities) {
@@ -38,8 +39,9 @@ function syncCombatHud(state) {
   ui['danger-label'].textContent = `危险 ${level} · ${dangerNames[stage]}`;
   ui['danger-bar'].max = campaign.dangerStep;
   ui['danger-bar'].value = Math.max(0, campaign.dangerStep - remaining);
-  ui['danger-next'].textContent = Math.ceil(remaining) + ' 秒后 · ' + (dangerNames[level + 1] ?? '危险升级');
-  ui['danger-info'].textContent = '黄箱 · 蓝店 · 绿点回收 · 紫点打印';
+  const dangerRate = state.phase === 'cleared' ? campaign.aftermath.dangerRate : 1;
+  ui['danger-next'].textContent = Math.ceil(remaining / dangerRate) + ' 秒后 · ' + (dangerNames[level + 1] ?? '危险升级');
+  ui['danger-info'].textContent = state.phase === 'cleared' ? '金币、经验收益 40% · 危险增长放缓' : '黄箱 · 蓝店 · 绿点回收 · 紫点打印';
 }
 
 export function formatTime(seconds) {
@@ -55,10 +57,16 @@ export function syncHud(state) {
   if (ui.overlay.hidden) {
     syncCombatHud(state);
     let objective = '自由探索 · 在红点按空格召唤首领';
-    if (state.phase === 'cleared') objective = '安全探索 · 到青色营地按空格离开';
+    if (state.phase === 'cleared') objective = '首领已击败 · 仍有敌人 · 到青色营地离开';
     if (rest) objective = '休息区 · 上方星核商店 · 下方升阶 · 离开时金币转经验';
     if (state.trap) objective = '包围圈即将收拢，寻找缺口！';
     if (state.boss) objective = `${campaign.bosses[state.floor - 1]} · ${Math.ceil(state.boss.hp)} / ${state.boss.maxHp}　躲避红圈`;
+    if (state.relay) {
+      const charge = Math.floor(state.relay.time / state.relay.needed * 100);
+      if (state.boss.hp <= 0) objective = '首领已击败';
+      const outside = Math.hypot(state.player.x - state.relay.x, state.player.y - state.relay.y) > state.relay.radius;
+      objective += ` · 信标 ${charge}%${outside && charge < 100 ? ' · 回圈内充能' : ''}`;
+    }
     if (state.surge > 0) objective += ` · 爆发 ${Math.ceil(state.surge)} 秒`;
     ui.objective.textContent = objective;
     const hint = interactionHint(state, nearestObject(state));
@@ -69,6 +77,8 @@ export function syncHud(state) {
   ui.clock.textContent = formatTime(Math.floor(state.elapsed));
   ui.health.textContent = `${Math.ceil(state.player.hp)} / ${state.player.maxHp}`;
   ui.level.textContent = state.level;
+  const nextTalent = pathLevels.find(level => level > state.level);
+  ui['next-talent'].textContent = campaign.relicBuild ? '' : nextTalent ? `下次天赋 Lv.${nextTalent}` : '天赋已选完';
   ui.experience.textContent = `${state.xp} / ${state.xpNeeded}`;
   ui.kills.textContent = state.kills;
   ui['health-bar'].max = state.player.maxHp;
@@ -105,7 +115,7 @@ function updateBag(state) {
     line.textContent = `${rarities[key].name}　${state.shards[key]}`;
     ui.contents.append(line);
   }
-  row('自动普攻', `等级伤害加成 +${Math.round((state.level - 1) * experience.damage * 100)}%`);
+  row('自动普攻', campaign.relicBuild ? '由持有的遗物强化' : '在休息区工坊强化');
   for (const [key, weapon] of Object.entries(state.weapons)) {
     const branch = branchNames[weapon.branch] ?? '';
     row(weaponTypes[key].name + ' Lv.' + weapon.level + ' ' + branch, weaponTypes[key].detail);

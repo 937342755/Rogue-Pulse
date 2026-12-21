@@ -1,5 +1,5 @@
 import { kits } from './data/skills.js';
-import { characters } from './data/characters.js';
+import { characters, playableCharacters } from './data/characters.js';
 import { campaign } from './data/balance.js';
 import { rarities, relics } from './data/progression.js';
 import { weaponTypes } from './data/weapons.js';
@@ -24,15 +24,16 @@ export function catalogEntries(category) {
     ];
   }
   if (category === 'signature') {
-    return Object.values(characters).map(hero => {
+    return playableCharacters.map(id => {
+      const hero = characters[id];
       const type = weaponTypes[hero.attack];
       return { ...type, source: `${hero.name} · 伤害 ${type.damage} · 间隔 ${type.interval} 秒`, color: hero.color };
     });
   }
   if (category === 'skills') {
-    return Object.entries(kits).flatMap(([id, kit]) => ['e', 'r'].map(key => ({
-      ...kit[key], color: characters[id].color,
-      source: `${characters[id].name} · ${key.toUpperCase()} · 冷却 ${kit[key].cd} 秒`
+    return playableCharacters.flatMap(id => ['e', 'r'].map(key => ({
+      ...kits[id][key], color: characters[id].color,
+      source: `${characters[id].name} · ${key.toUpperCase()} · 冷却 ${kits[id][key].cd} 秒`
     })));
   }
   return Object.values(relics)

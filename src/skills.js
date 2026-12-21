@@ -1,8 +1,11 @@
 import { manualTarget } from './aim.js';
-import { distance } from './math.js';
+import { distance, extraTriggers } from './math.js';
 import { hit } from './effects.js';
-import { experience } from './data/progression.js';
 import { combatBalance } from './data/balance.js';
+
+export function droneCount(state) {
+  return (state.effects.drones ?? 0) + state.summons.reduce((count, squad) => count + squad.count, 0);
+}
 
 export function shorten(state, key, seconds) {
   state.cooldowns[key] = Math.max(0, state.cooldowns[key] - seconds);
@@ -52,7 +55,7 @@ export function skillPlan(state, key) {
 
 export function cast(state, key) {
   const skill = state.kit?.[key];
-  if (!skill || state.cooldowns[key] > 0 || !['boss', 'explore'].includes(state.phase)) return false;
+  if (!skill || state.cooldowns[key] > 0 || !['boss', 'explore', 'cleared'].includes(state.phase)) return false;
   const plan = skillPlan(state, key);
   if (!plan.valid) {
     state.notice = '附近没有目标';
@@ -60,9 +63,16 @@ export function cast(state, key) {
     return false;
   }
   const fx = state.effects;
-  const remaining = (skill.waves ?? 1) * (1 + (key === 'e' ? fx.doubleE ?? 0 : 0));
+  const repeats = key === 'e' ? (fx.doubleE ?? 0) + extraTriggers(fx.echoE) : 0;
+  const remaining = (skill.waves ?? 1) * (1 + repeats);
   const wave = { ...plan, skill, key, remaining, timer: 0 };
   state.cooldowns[key] = fx.refund && Math.random() < fx.refund ? 0 : cooldown(state, key);
+  if (skill.summon) {
+    // 同一个技能重复施放刷新编队，E 与 R 的编队可以同时存在。
+    state.summons = state.summons.filter(squad => squad.key !== key);
+    state.summons.push({ ...skill.summon, key });
+    state.droneIn = 0;
+  }
   if (key === 'e') shorten(state, 'r', fx.linkR ?? 0);
   if (fx.afterCast) state.overdrive = 4;
   if (skill.invulnerable) state.player.invulnerable = Math.max(state.player.invulnerable, skill.invulnerable);
@@ -78,7 +88,7 @@ function strike(state, wave) {
   const origin = skill.track && !wave.manual ? nearest(state) ?? wave : skill.target ? wave : state.player;
   const bonus = skill.roll ? fx.loaded ? skill.roll : Math.floor(Math.random() * (skill.roll + 1)) : 0;
   const training = 1 + (state.skillLevels[wave.key] - 1) * 0.3;
-  const damage = (skill.damage + bonus) * training * (1 + (state.level - 1) * experience.damage)
+  const damage = (skill.damage + bonus) * training
     * (1 + (fx.skillPower ?? 0) + (fx.attack ?? 0)) * (state.surge > 0 ? combatBalance.surge.damage : 1);
   let hits = 0;
   for (const enemy of state.enemies) {
@@ -106,6 +116,7 @@ function strike(state, wave) {
 export function updateSkills(state, delta) {
   shorten(state, 'e', delta);
   shorten(state, 'r', delta);
+  state.summons = state.summons.filter(squad => (squad.seconds -= delta) > 0);
   state.overdrive = Math.max(0, state.overdrive - delta);
   state.waves = state.waves.filter(wave => {
     wave.timer -= delta;

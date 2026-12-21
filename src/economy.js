@@ -96,3 +96,37 @@ export function settleCores(state, progress) {
   progress.points += reward;
   return reward;
 }
+
+export function mapPrice(state, kind, count = state.purchases[kind]) {
+  const base = stagePrice(state, kind === 'chest' ? campaign.chestPrice : campaign.shopPrice);
+  return base + Math.min(count * campaign.market.priceStep[kind], Math.floor(base * campaign.market.priceCap));
+}
+
+export function raiseMapPrices(state, kind) {
+  state.purchases[kind]++;
+  const price = mapPrice(state, kind);
+  for (const item of state.objects) {
+    if (item.kind === kind) item.price = price;
+  }
+}
+
+// 按实际成交阶梯估算补给线，各类购买点都取至少八成。商店以整组三选一计数。
+export function supplyBudget(state) {
+  const { columns, rows, chests } = campaign.sectors;
+  const shops = columns * rows;
+  let budget = 0;
+  for (const [kind, count] of [['chest', shops * chests], ['shop', shops]]) {
+    const target = Math.ceil(count * campaign.market.coverage);
+    for (let i = 0; i < target; i++) budget += mapPrice(state, kind, i);
+  }
+  return budget;
+}
+
+// 保留不足一金币或经验的零头，让低收益阶段的击杀逐步入账。
+export function creditReward(state, currency, hundredths) {
+  const total = state.rewardRemainder[currency] + hundredths;
+  const earned = Math.floor(total / 100);
+  state.rewardRemainder[currency] = total % 100;
+  state[currency] += earned;
+  if (currency === 'gold') state.floorGold += earned;
+}

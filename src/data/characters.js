@@ -12,8 +12,8 @@ export const characters = {
     color: '#ffc453', outline: '#755128', attack: 'rocket'
   },
   engineer: {
-    name: '机械师', maxHp: 100, speed: 202.5, radius: 12,
-    passive: '飞行射程 +30%，移速 −10%', effects: { range: 0.3 },
+    name: '召唤师', maxHp: 100, speed: 202.5, radius: 12,
+    passive: '常驻一架自动射击的僚机，移速 −10%', effects: { drones: 1 },
     paths: ['环绕', '穿透', '召唤'],
     color: '#adcbff', outline: '#394e74', attack: 'rail'
   },
@@ -24,7 +24,7 @@ export const characters = {
     color: '#d099ff', outline: '#643e80', attack: 'prism'
   },
   berserker: {
-    name: '狂战士', maxHp: 150, speed: 225, radius: 12,
+    name: '近战', maxHp: 150, speed: 225, radius: 12,
     passive: '生命 +50%，远距伤害 −20%', effects: { rangedPenalty: 0.2 },
     paths: ['近战', '吸血', '反伤'],
     color: '#ff9279', outline: '#843e37', attack: 'axe'
@@ -38,3 +38,6 @@ export const characters = {
 };
 
 export const defaultCharacter = 'scout';
+
+// 首版开放三种战斗定位，暂存角色的存档仍按原标识读取。
+export const playableCharacters = ['scout', 'berserker', 'engineer'];

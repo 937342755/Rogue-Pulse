@@ -3,7 +3,7 @@ import { populateMap } from './map.js';
 import { printerInputs, printItem } from './machines.js';
 import { resetAim } from './aim.js';
 import { stockExchange } from './exchange.js';
-import { changeRelic, coreStock, drawRelic, convertGold, remainingStock } from './economy.js';
+import { changeRelic, coreStock, drawRelic, convertGold, remainingStock, creditReward, supplyBudget, raiseMapPrices } from './economy.js';
 import { createTerrain, resolveCover } from './terrain.js';
 import { campaign, world, enemies, enemyGrowth } from './data/balance.js';
 import { rarities, relics } from './data/progression.js';
@@ -16,9 +16,10 @@ export function enterFloor(state, rest = false) {
   resetAim(state);
   Object.assign(state, {
     danger: dangerLevel(state.cycleTime), entryDanger: dangerLevel(state.cycleTime), eliteKills: 0,
-    coreStock: rest ? coreStock(state) : [], refreshCost: 1,
-    phase: rest ? 'rest' : 'explore', floorTime: 0, objects: [], terrain: [], gate: null, enemies: [], hostile: [],
-    bullets: [], rings: [], waves: [], overdrive: 0, echoes: [], trap: null, boss: null,
+    coreStock: rest ? coreStock(state) : [], refreshCost: 1, purchases: { chest: 0, shop: 0 },
+    floorGold: 0, rewardRemainder: { gold: 0, xp: 0 },
+    relay: null, phase: rest ? 'rest' : 'explore', floorTime: 0, objects: [], terrain: [], gate: null, enemies: [], hostile: [],
+    bullets: [], rings: [], waves: [], summons: [], overdrive: 0, echoes: [], trap: null, boss: null,
     stationary: { ...center, time: 0 }, lightning: null,
     eliteIn: campaign.eliteEvery, ringIn: campaign.ringEvery, spawnIn: enemies.firstSpawn,
     notice: '', noticeTime: 0, volleyReady: false
@@ -32,8 +33,9 @@ export function enterFloor(state, rest = false) {
   if (rest) {
     stockExchange(state, x, y);
     state.objects.push({ kind: 'cores', x, y: y - 105 },
-      { kind: 'forge', x: x + 230, y }, { kind: 'heal', x: x - 245, y: y + 120, price: campaign.healPrice },
+      { kind: 'heal', x: x - 245, y: y + 120, price: campaign.healPrice },
       { kind: 'exit', x: x + 245, y: y + 120 }, { kind: 'relic', key: drawRelic(state), x: x - 130, y: y + 38 });
+    if (!campaign.relicBuild) state.objects.push({ kind: 'forge', x: x + 230, y });
     return;
   }
   populateMap(state, center);
@@ -50,6 +52,10 @@ export function summonBoss(state) {
   const hp = Math.ceil(campaign.bossHealth[state.floor - 1] * enemyGrowth(state.cycleTime, enemies.damageDoublingSeconds) * state.difficulty.health);
   state.phase = 'boss';
   state.gate = gate;
+  if (campaign.relicBuild) {
+    state.relay = { x: gate.x, y: gate.y, radius: campaign.relayRadius, time: 0,
+      needed: campaign.relaySeconds[state.floor - 1] };
+  }
   state.lightning = state.trap = null;
   state.boss = {
     kind: 'boss', x: player.x + (player.x > center.x ? -275 : 275), y: player.y,
@@ -63,13 +69,15 @@ export function summonBoss(state) {
 
 export function clearFloor(state) {
   if (state.phase !== 'boss') return;
-  state.gold += 30;
+  const bossGold = Math.max(30, supplyBudget(state) - state.floorGold);
+  state.gold += bossGold;
+  state.floorGold += bossGold;
   state.cores += campaign.cores.boss;
   resetAim(state);
-  // 保留原地图和地面掉落，原召唤点变成单向休息区入口。
+  // 结束首领战的弹幕和特殊事件，小怪与地面物资继续留在战场。
   Object.assign(state, {
-    phase: 'cleared', lightning: null, boss: null, trap: null, enemies: [], hostile: [], bullets: [],
-    rings: [], waves: [], overdrive: 0, echoes: [], incoming: 0, notice: `首领已击败 · +30 金币 · +${campaign.cores.boss} 星核`, noticeTime: 3
+    phase: 'cleared', relay: null, lightning: null, boss: null, trap: null, hostile: [], bullets: [], spawnIn: campaign.aftermath.spawnInterval,
+    rings: [], waves: [], summons: [], overdrive: 0, echoes: [], incoming: 0, notice: `首领已击败 · +${bossGold} 金币 · +${campaign.cores.boss} 星核`, noticeTime: 3
   });
   state.player.invulnerable = 0;
   state.objects.push({ ...state.gate, kind: 'camp' });
@@ -78,8 +86,10 @@ export function clearFloor(state) {
 export function dropLoot(state, enemy) {
   if (enemy.kind === 'boss') return; // 首领奖励由清场逻辑统一结算。
   const elite = enemy.kind === 'elite';
-  state.gold += elite ? 12 : 1;
-  if (elite) {
+  const aftermath = state.phase === 'cleared';
+  const rate = aftermath ? campaign.aftermath.goldRate : campaign.market.goldRate;
+  creditReward(state, 'gold', (elite ? 12 : 1) * rate);
+  if (elite && !aftermath) {
     state.eliteKills++;
     // 限制每层精英星核总量，避免高危险等级的增援成为拖延首领的最优解。
     if (state.eliteKills <= campaign.cores.eliteLimit) {
@@ -87,7 +97,9 @@ export function dropLoot(state, enemy) {
       state.notice = `精英击败 · +${campaign.cores.elite} 星核 · 本层 ${state.eliteKills}/${campaign.cores.eliteLimit}`;
       state.noticeTime = 1.4;
     }
-  } else if (Math.random() >= 0.036) return;
+  }
+  const lootChance = (elite ? 1 : 0.036) * (aftermath ? campaign.aftermath.lootRate : 1);
+  if (lootChance < 1 && Math.random() >= lootChance) return;
   const kind = elite || Math.random() < 0.35 ? 'relic' : 'potion';
   state.objects.push({ kind, key: drawRelic(state), x: clamp(enemy.x, 20, world.width - 20), y: clamp(enemy.y, 20, world.height - 20) });
 }
@@ -124,6 +136,7 @@ export function objectName(state, obj) {
 export function interactionHint(state, obj) {
   if (!obj) return '';
   const name = objectName(state, obj);
+  if (obj.kind === 'gate' && campaign.relicBuild) return '空格 · 启动信标。留在圈内充能并击败首领';
   if (obj.kind === 'cores') return `空格 · 星核商店 · 持有 ${state.cores} 枚 · 结算时余额等额转为成长点`;
   if (obj.kind === 'scrapper') return state.relicCount ? '空格 · 选择遗物免费分解为同品质碎片' : '回收机 · 暂无遗物';
   if (obj.kind === 'printer') {
@@ -211,6 +224,7 @@ export function interact(state, { nextDifficulty } = {}) {
   state.gold -= obj.price ?? 0;
   if (obj.group) state.objects = state.objects.filter(item => item.group !== obj.group);
   else if (obj.kind !== 'heal') state.objects.splice(state.objects.indexOf(obj), 1);
+  if (obj.kind === 'chest' || obj.kind === 'shop') raiseMapPrices(state, obj.kind);
   state.notice = message;
   state.noticeTime = 1.4;
 }
