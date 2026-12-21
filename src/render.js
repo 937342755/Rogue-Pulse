@@ -1,4 +1,5 @@
 import { manualTarget } from './aim.js';
+import { drawMeiyan, drawCharm } from './meiyan.js';
 import { drawScout } from './scout.js';
 import { droneCount, skillPlan } from './skills.js';
 import { viewport } from './data/balance.js';
@@ -44,7 +45,9 @@ export function draw(ctx, state) {
   }
   for (const bullet of state.bullets) {
     const { visual, color } = bullet.type;
-    if (visual === 'tracer' || visual === 'rocket') {
+    if (state.meiyan && visual === 'tracer') {
+      drawCharm(ctx, bullet.x, bullet.y, false, state.meiyan.time);
+    } else if (visual === 'tracer' || visual === 'rocket') {
       ctx.strokeStyle = color ?? '#ffad48';
       ctx.lineWidth = visual === 'rocket' ? 9 : 4;
       ctx.beginPath();
@@ -65,11 +68,16 @@ export function draw(ctx, state) {
       dot(ctx, bullet.x, bullet.y, 4, '#ffe69e');
     }
   }
+  const jadeCount = state.summons.find(squad => squad.key === 'r')?.count ?? 0;
   for (const key of ['satellites', 'drones']) {
     const drone = key === 'drones';
     const count = drone ? droneCount(state) : state.effects[key] ?? 0;
     for (let i = 0; i < count; i++) {
       const point = companionPosition(state, i, count, drone);
+      if (drone && state.meiyan) {
+        drawCharm(ctx, point.x, point.y, i >= count - jadeCount, state.meiyan.time + i);
+        continue;
+      }
       dot(ctx, point.x, point.y, drone ? 5 : 9, drone ? '#fff7ae' : '#9dbdfb');
     }
   }
@@ -99,10 +107,11 @@ export function draw(ctx, state) {
   drawAim(ctx, state);
   drawDanger(ctx, state);
   const flash = player.invulnerable && Math.floor(player.invulnerable * 20) % 2;
-  if (state.scout) {
+  if (state.scout || state.meiyan) {
     ctx.save();
     ctx.translate(player.x, player.y);
-    drawScout(ctx, state.scout, state.aim, flash);
+    if (state.meiyan) drawMeiyan(ctx, state.meiyan, state.aim, flash);
+    else drawScout(ctx, state.scout, state.aim, flash);
     ctx.restore();
   } else {
     dot(ctx, player.x, player.y, player.r + 4, state.character.outline);
@@ -143,7 +152,7 @@ function drawAim(ctx, state) {
     const hint = state.touchPreview
       ? (plan.valid ? '松手施放' : '拖动瞄准')
       : (plan.valid ? '松开施放 · 右键取消' : '无目标 · 按住左键瞄准');
-    ctx.fillText(hint, player.x, player.y - (state.scout ? 56 : 43));
+    ctx.fillText(hint, player.x, player.y - (state.scout || state.meiyan ? 56 : 43));
   }
   if (point) {
     const angle = Math.atan2(point.y - player.y, point.x - player.x);

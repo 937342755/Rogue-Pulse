@@ -14,6 +14,10 @@ const center = { x: world.width / 2, y: world.height / 2 };
 // 每层独立布置资源。切换场景只清理战场实体，保留本局装备和属性。
 export function enterFloor(state, rest = false) {
   resetAim(state);
+  state.meiyan = state.character.sprite === 'meiyan' ? {
+    time: 0, stride: 0, moving: false, facing: 1, angle: 0,
+    shot: -Infinity, castAt: -Infinity, skill: null
+  } : null;
   state.scout = state.character.attack === 'rifle' ? {
     time: 0, stride: 0, moving: false, facing: 1, angle: 0,
     shot: -Infinity, pierce: -Infinity, storm: -Infinity, pierceAngle: 0

@@ -103,7 +103,7 @@ export function update(state, progress, keys, delta, joystick) {
   player.y = clamp(player.y + dy * movement, top, height - top);
   if (!rest) resolveCover(state.terrain, player);
   // 按碰撞修正后的实际位移换步，休息区也能走动，顶墙时停止跑步。
-  const sprite = state.scout;
+  const sprite = state.scout ?? state.meiyan;
   if (sprite) {
     sprite.time += delta;
     const travel = Math.hypot(player.x - x, player.y - y);

@@ -19,12 +19,12 @@ export const kits = {
     ]
   },
   engineer: {
-    e: { name: '部署僚机', cd: 8, detail: '召唤两架僚机，持续 6 秒。部署时对近身敌人造成 3 点伤害',
+    e: { name: '双符令', cd: 8, detail: '召唤两张符纸，持续 6 秒。部署时对近身敌人造成 3 点伤害',
       damage: 3, radius: 110, summon: { count: 2, seconds: 6 } },
-    r: { name: '空中编队', cd: 29, detail: '召唤四架僚机，持续 10 秒。展开时对周围造成 8 点伤害',
+    r: { name: '四方玉阵', cd: 29, detail: '召唤四枚青玉法器，持续 10 秒。展开时对周围造成 8 点伤害',
       damage: 8, radius: 220, summon: { count: 4, seconds: 10 } },
     traits: [
-      ['伴飞', '开局携带两架自动射击的僚机', { drones: 2 }],
+      ['伴飞', '额外携带两张自动攻击的符纸', { drones: 2 }],
       ['电弧', 'E 连续释放两次，对受控目标增伤 50%', { doubleE: 1, shatter: 0.5 }],
       ['超频', '施放技能后普攻加速 70%，持续 4 秒', { afterCast: 0.7 }]
     ]

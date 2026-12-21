@@ -11,8 +11,8 @@ export const weaponTypes = {
     interval: 1.08, damage: 3, speed: 425, hitRadius: 9, aftershock: 0.6
   },
   rail: {
-    name: '磁轨钉枪', detail: '高速钢钉贯穿整排敌人，越穿越强',
-    behavior: 'projectile', visual: 'tracer', color: '#9abfff', piercing: true, cutting: 0.2,
+    name: '穿云符', detail: '飞符贯穿整排敌人，越穿越强',
+    behavior: 'projectile', visual: 'tracer', color: '#9af2dc', piercing: true, cutting: 0.2,
     interval: 0.62, damage: 2, speed: 840, hitRadius: 6
   },
   prism: {

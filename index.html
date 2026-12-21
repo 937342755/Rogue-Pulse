@@ -73,7 +73,7 @@
   </main>
 
   <script type="module">
-    if (location.search === '?scout') await import('./src/preview.js');
+    if (['?scout', '?meiyan'].includes(location.search)) await import('./src/preview.js');
     else await import('./src/main.js');
   </script>
 </body>

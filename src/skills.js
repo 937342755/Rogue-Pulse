@@ -86,6 +86,10 @@ export function cast(state, key) {
 function strike(state, wave) {
   const { skill, angle, radius, width } = wave;
   // 记录实际命中的波次，兼容追加施放和多段大招。
+  if (state.meiyan) {
+    state.meiyan.castAt = state.meiyan.time;
+    state.meiyan.skill = wave.key;
+  }
   if (state.scout) {
     if (wave.key === 'e') {
       state.scout.pierce = state.scout.time;

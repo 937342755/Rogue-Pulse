@@ -12,8 +12,8 @@ export const characters = {
     color: '#ffc453', outline: '#755128', attack: 'rocket'
   },
   engineer: {
-    name: '召唤师', maxHp: 100, speed: 202.5, radius: 12,
-    passive: '常驻一架自动射击的僚机，移速 −10%', effects: { drones: 1 },
+    name: '召唤师', sprite: 'meiyan', maxHp: 100, speed: 202.5, radius: 12,
+    passive: '常驻一张自动攻击的符纸，移速 −10%', effects: { drones: 1 },
     paths: ['环绕', '穿透', '召唤'],
     color: '#adcbff', outline: '#394e74', attack: 'rail'
   },
