@@ -1,3 +1,4 @@
+import { stagePrice } from './danger.js';
 import { campaign } from './data/balance.js';
 import { relics } from './data/progression.js';
 
@@ -14,19 +15,6 @@ export function changeRelic(state, key, amount = 1) {
   }
 }
 
-export function recyclePrice(state) {
-  return campaign.recycleBase + state.recycled * campaign.recycleStep;
-}
-
-export function recycle(state, key) {
-  const price = recyclePrice(state);
-  if (state.phase !== 'rest' || !state.relics.has(key) || state.gold < price) return;
-  state.gold -= price;
-  changeRelic(state, key, -1);
-  state.shards[relics[key].tier] += campaign.shardYield;
-  state.recycled++;
-}
-
 // 所有遗物来源共用品质曲线，商店抽走商品后跳过已售空的品质。
 export function drawRelic(state, pool = relicKeys) {
   const weights = campaign.relicWeights[state.floor - 1];
@@ -41,7 +29,7 @@ export function drawRelic(state, pool = relicKeys) {
   return options[Math.floor(Math.random() * options.length)];
 }
 
-// 每个商品位独立记录购买次数，购入过的商品不会被刷新替换。
+// 同组共用标识，地图购买一件后仅清空这一组。
 export function stockShop(state, x, y) {
   const pool = [...relicKeys];
   const group = {};
@@ -49,8 +37,8 @@ export function stockShop(state, x, y) {
     const key = drawRelic(state, pool);
     pool.splice(pool.indexOf(key), 1);
     state.objects.push({
-      kind: 'shop', key, group, x: x + dx, y: y + dy, bought: 0,
-      price: state.phase === 'rest' ? 0 : campaign.shopPrice
+      kind: 'shop', key, group, x: x + dx, y: y + dy,
+      price: stagePrice(state, campaign.shopPrice)
     });
   }
 }
@@ -59,29 +47,52 @@ export function remainingStock(item) {
   return campaign.purchaseLimits[relics[item.key].tier] - item.bought;
 }
 
-export function refreshShop(state) {
-  if (state.phase !== 'rest' || state.gold < campaign.refreshPrice) return;
-  const items = state.objects.filter(obj => obj.kind === 'shop');
-  const slots = items.filter(item => !item.bought);
-  if (!slots.length) return;
-  // 排除整排旧商品，保证未锁定位置实际换货，且同一批不重复。
-  const pool = relicKeys.filter(key => !items.some(item => item.key === key));
-  if (pool.length < slots.length) return;
-  state.gold -= campaign.refreshPrice;
-  for (const slot of slots) {
-    slot.key = drawRelic(state, pool);
-    pool.splice(pool.indexOf(slot.key), 1);
-  }
-  state.notice = `已刷新 ${slots.length} 件商品`;
-  state.noticeTime = 1.5;
+// 星核商店只刷新未购买的位置，避免同一批货重复出现。
+function coreProducts(state, count, excluded = []) {
+  const pool = relicKeys.filter(key => !excluded.includes(key));
+  if (pool.length < count) return [];
+  return Array.from({ length: count }, () => {
+    const key = drawRelic(state, pool);
+    pool.splice(pool.indexOf(key), 1);
+    return { key, tier: relics[key].tier, cost: campaign.cores.price, sold: false };
+  });
 }
 
-export function purchase(state, item) {
-  if (state.phase !== 'rest' || item.kind !== 'shop' || !state.objects.includes(item) || remainingStock(item) <= 0) return;
-  const tier = relics[item.key].tier;
-  const cost = campaign.shardCost[tier];
-  if (state.shards[tier] < cost) return;
-  state.shards[tier] -= cost;
-  item.bought++;
+export function coreStock(state) {
+  return coreProducts(state, campaign.cores.slots);
+}
+
+export function refreshShop(state) {
+  if (state.phase !== 'rest' || state.cores < state.refreshCost) return false;
+  const slots = state.coreStock.filter(item => !item.sold);
+  if (!slots.length) return false;
+  const fresh = coreProducts(state, slots.length, state.coreStock.map(item => item.key));
+  if (!fresh.length) return false;
+  state.cores -= state.refreshCost;
+  state.refreshCost *= 2;
+  state.coreStock = state.coreStock.map(item => item.sold ? item : fresh.shift());
+  return true;
+}
+
+export function convertGold(state) {
+  const xp = Math.floor(state.gold / campaign.goldPerXp);
+  state.gold = 0;
+  state.xp += xp;
+  return xp;
+}
+
+export function buyWithCores(state, item) {
+  if (state.phase !== 'rest' || !state.coreStock.includes(item) || item.sold || state.cores < item.cost) return false;
+  state.cores -= item.cost;
+  item.sold = true;
   changeRelic(state, item.key);
+  return true;
+}
+
+// 只在整局结束时兑换，跨层、跨周目均保留余额。
+export function settleCores(state, progress) {
+  const reward = state.cores;
+  state.cores = 0;
+  progress.points += reward;
+  return reward;
 }

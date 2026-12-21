@@ -1,4 +1,4 @@
-export const experience = { start: 10, increase: 2, limit: 32, health: 3, damage: 0.02 };
+export const experience = { perKill: 1, start: 10, increase: 2, limit: 32, health: 3, damage: 0.02 };
 
 export const rarities = {
   common: { name: '普通', color: '#d5dce1' },
@@ -16,7 +16,7 @@ export const relics = {
   penetrator: { tier: 'rare', name: '穿甲弹芯', detail: '投射物穿透敌人，每穿过一名敌人增伤 10%，最多四层', effects: { pierce: 1, cutting: 0.1 } },
   lens: { tier: 'rare', name: '扩散透镜', detail: '技能范围和战斧半径 +20%', effects: { skillArea: 0.2, pulseArea: 0.2 } },
   boots: { tier: 'common', name: '疾行靴', detail: '移动速度提高 18%', speedBonus: 0.18 },
-  magnet: { tier: 'common', name: '牵引石', detail: '经验晶体的吸引范围扩大 70%', rangeMultiplier: 1.7 },
+  padding: { tier: 'common', name: '缓冲衬垫', detail: '受到的伤害降低 5%', damageMultiplier: 0.95 },
   armor: { tier: 'rare', name: '复合护甲', detail: '受到的伤害降低 25%', damageMultiplier: 0.75 },
   heart: { tier: 'rare', name: '余烬之心', detail: '每击倒 8 个敌人回复 5 点生命', everyKills: 8, heal: 5 },
   ember: { tier: 'epic', name: '燃火印记', detail: '普攻基础伤害 +1', damage: 1 },
@@ -42,4 +42,4 @@ export const talents = {
   speed: { name: '移速', detail: '开局移动速度 +5%', value: 0.05 }
 };
 
-export const talentRules = { maxLevel: 5, awakeningCost: 12, baseCost: 3, costPerLevel: 2, secondsPerPoint: 20, killsPerPoint: 12 };
+export const talentRules = { maxLevel: 5, awakeningCost: 12, baseCost: 3, costPerLevel: 2 };

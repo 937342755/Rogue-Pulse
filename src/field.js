@@ -4,10 +4,10 @@ import { rarities, relics } from './data/progression.js';
 import { nearestObject, objectName } from './expedition.js';
 
 const colors = {
-  refresh: '#ffcf70', camp: '#55f6d4', chest: '#ffe581', forge: '#86cfff', gate: '#ff9b86', exit: '#9be8da', shop: '#5bbaff', relic: '#ceabff',
+  cores: '#89f2ff', scrapper: '#78ffb2', printer: '#db91ff', camp: '#55f6d4', chest: '#ffe581', forge: '#86cfff', gate: '#ff9b86', exit: '#9be8da', shop: '#5bbaff', relic: '#ceabff',
   potion: '#95eda8', heal: '#95eda8'
 };
-const symbols = { exchange: '升', refresh: '换', camp: '营', chest: '箱', forge: '锻', gate: '首', exit: '出', shop: '店', relic: '◆', potion: '+', heal: '+' };
+const symbols = { cores: '核', exchange: '升', scrapper: '收', printer: '印', camp: '营', chest: '箱', forge: '锻', gate: '首', exit: '出', shop: '店', relic: '◆', potion: '+', heal: '+' };
 const grids = ['#101a17', '#201815', '#101928'];
 
 export function drawTerrain(ctx, state) {
@@ -50,7 +50,7 @@ export function drawObjects(ctx, state) {
   ctx.textAlign = 'center';
   for (const obj of state.objects) {
     if (Math.abs(obj.x - state.player.x) > viewport.width / 2 + 120 || Math.abs(obj.y - state.player.y) > viewport.height / 2 + 50) continue;
-    const color = ['exchange', 'shop', 'relic'].includes(obj.kind) ? rarities[relics[obj.key].tier].color : colors[obj.kind];
+    const color = ['exchange', 'shop', 'relic', 'printer'].includes(obj.kind) ? rarities[relics[obj.key].tier].color : colors[obj.kind];
     const active = obj === selected;
     ctx.fillStyle = active ? color : '#0c1214';
     ctx.strokeStyle = color;
@@ -64,14 +64,9 @@ export function drawObjects(ctx, state) {
     ctx.fillText(symbols[obj.kind], obj.x, obj.y + 5);
     if (!active && ['potion', 'relic'].includes(obj.kind)) continue;
     let label = objectName(state, obj) + (obj.price ? ' · ' + obj.price + ' 金' : '');
-    if (obj.kind === 'shop' && state.phase === 'rest') {
-      const tier = relics[obj.key].tier;
-      const stock = remainingStock(obj);
-      label += stock ? ` · ${campaign.shardCost[tier]} 碎片 · 余${stock}${obj.bought ? ' 🔒' : ''}` : ' · 售罄';
-    }
     if (obj.kind === 'exchange') {
       const stock = remainingStock(obj);
-      label += stock ? ` · ${rarities[obj.lower].name}×${campaign.upgradeCost}` : ' · 售罄';
+      label += stock ? ` · ${rarities[obj.lower].name}×${campaign.upgradeCost[obj.lower]}` : ' · 售罄';
     }
     ctx.font = 'bold 13px sans-serif';
     const width = ctx.measureText(label).width + 12;
@@ -163,7 +158,7 @@ export function drawRadar(ctx, state) {
       mark(obj, colors.shop, 6);
       continue;
     }
-    const size = ['gate', 'camp'].includes(obj.kind) ? 7 : obj.kind === 'chest' ? 4 : 3;
+    const size = ['gate', 'camp'].includes(obj.kind) ? 7 : ['scrapper', 'printer'].includes(obj.kind) ? 5 : obj.kind === 'chest' ? 4 : 3;
     mark(obj, colors[obj.kind], size);
   }
   if (state.boss) mark(state.boss, colors.gate, 7);

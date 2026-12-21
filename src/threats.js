@@ -4,14 +4,15 @@ import { distance } from './math.js';
 
 export function makeEnemy(state, position, kind) {
   const elite = kind === 'elite';
+  const enhanced = elite && state.danger >= 3;
   const scale = 1 + (state.floor - 1) * 0.35;
-  const baseHealth = elite ? 20 : kind === 'ranged' ? 2 : 1;
+  const baseHealth = enhanced ? 32 : elite ? 20 : kind === 'ranged' ? 2 : 1;
   const life = baseHealth * scale * enemyGrowth(state.cycleTime);
   const bonus = enemies.extraSpeedLimit * state.cycleTime / (state.cycleTime + enemies.speedRampSeconds);
   const hp = Math.max(1, Math.round(life * state.difficulty.health));
   const enemy = {
-    ...position, kind, hp, maxHp: hp, r: elite ? 17 : 10,
-    speed: (enemies.baseSpeed + Math.random() * enemies.speedVariation + bonus) * state.difficulty.speed,
+    ...position, kind, hp, enhanced, maxHp: hp, r: enhanced ? 21 : elite ? 17 : 10,
+    speed: (enemies.baseSpeed + Math.random() * enemies.speedVariation + bonus) * state.difficulty.speed * (enhanced ? 1.2 : 1),
     fireIn: 1, hitIn: 0, slowIn: 0
   };
   resolveCover(state.terrain, enemy);
@@ -109,7 +110,7 @@ export function enemyActions(state, enemy, delta) {
   enemy.fireIn -= delta;
   if (enemy.fireIn > 0 || distance(player, enemy) > 345 || enemy.frozen > 0) return;
   enemy.fireIn = elite ? 1.8 : 2.8;
-  const spread = elite ? 2 : 0;
+  const spread = enemy.enhanced ? 3 : elite ? 2 : state.danger >= 2 ? 1 : 0;
   for (let i = -spread; i <= spread; i++) fire(state, enemy, angle + i * 0.24, 155, elite ? 14 : 9);
 }
 

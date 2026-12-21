@@ -21,15 +21,6 @@ export function draw(ctx, state) {
   drawTerrain(ctx, state);
   drawObjects(ctx, state);
 
-  ctx.fillStyle = '#a8e581';
-  for (const gem of state.gems) {
-    ctx.beginPath();
-    ctx.moveTo(gem.x, gem.y - 5);
-    ctx.lineTo(gem.x + 4, gem.y);
-    ctx.lineTo(gem.x, gem.y + 5);
-    ctx.lineTo(gem.x - 4, gem.y);
-    ctx.fill();
-  }
   for (const enemy of state.enemies) {
     ctx.fillStyle = enemy.hitIn ? '#fff2ca' : enemy.slowIn ? '#90b9f0' : '#ef7767';
     if (enemy.burning > 0) dot(ctx, enemy.x, enemy.y, 12, '#ff8228');
@@ -43,7 +34,7 @@ export function draw(ctx, state) {
       ctx.lineTo(enemy.x + 11, enemy.y + 9);
       ctx.fill();
     } else if (enemy.kind === 'elite' || enemy.kind === 'boss') {
-      dot(ctx, enemy.x, enemy.y, enemy.r, enemy.kind === 'boss' ? '#fa637f' : '#bd80ff');
+      dot(ctx, enemy.x, enemy.y, enemy.r, enemy.kind === 'boss' ? '#fa637f' : enemy.enhanced ? '#ffad46' : '#bd80ff');
       dot(ctx, enemy.x, enemy.y, enemy.r * 0.62, '#2e1533');
       dot(ctx, enemy.x, enemy.y, enemy.r * 0.28, '#fff0cb');
       ctx.fillStyle = '#ffe0b5';

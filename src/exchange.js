@@ -24,7 +24,7 @@ export function exchange(state, item, materials, shards) {
     if (relics[key]?.tier !== item.lower || !Number.isInteger(count) || count <= 0 || count > (state.relics.get(key) ?? 0)) return false;
     total += count;
   }
-  if (total !== campaign.upgradeCost) return false;
+  if (total !== campaign.upgradeCost[item.lower]) return false;
   for (const [key, count] of materials) changeRelic(state, key, -count);
   state.shards[item.lower] -= shards;
   changeRelic(state, item.key);
@@ -37,7 +37,7 @@ export function showExchange(state, item, enterPanel, resume) {
   let shards = 0;
   const target = relics[item.key];
   const tier = rarities[item.lower];
-  const cost = campaign.upgradeCost;
+  const cost = campaign.upgradeCost[item.lower];
 
   function render() {
     const total = [...materials.values()].reduce((sum, value) => sum + value, shards);

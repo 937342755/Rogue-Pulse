@@ -21,6 +21,7 @@
       <span>经验 <strong id="experience">0 / 5</strong></span>
       <span>击倒 <strong id="kills">0</strong></span>
       <span>金币 <strong id="gold">0</strong></span>
+      <span>星核 <strong id="cores">0</strong></span>
     </div>
     <div class="arena">
       <canvas id="game" width="960" height="540" aria-label="生存战场"></canvas>
@@ -28,7 +29,24 @@
         <progress id="health-bar" aria-label="生命" value="100" max="100" style="--fill: #ff8171"></progress>
         <progress id="xp-bar" aria-label="经验" value="0" max="5" style="--fill: #a8e581"></progress>
       </div>
-      <div id="objective" hidden></div>
+      <div id="mission">
+        <div id="objective" hidden></div>
+        <div id="danger" hidden>
+          <div><strong id="danger-label"></strong><span id="danger-next"></span></div>
+          <progress id="danger-bar" max="60" value="0" aria-label="危险进度"></progress>
+          <div id="danger-info"></div>
+        </div>
+      </div>
+      <div id="abilities" hidden>
+        <div class="ability" id="ability-e">
+          <kbd>E</kbd><span id="e-name"></span><strong id="e-time"></strong>
+          <progress id="e-bar" max="1" value="1" aria-label="技能冷却进度"></progress>
+        </div>
+        <div class="ability" id="ability-r">
+          <kbd>R</kbd><span id="r-name"></span><strong id="r-time"></strong>
+          <progress id="r-bar" max="1" value="1" aria-label="大招冷却进度"></progress>
+        </div>
+      </div>
       <div id="prompt" hidden></div>
       <aside id="inventory" hidden>
         <header><strong>随身背包</strong><button id="close-bag" tabindex="-1">关闭</button></header>

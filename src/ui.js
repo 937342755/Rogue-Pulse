@@ -1,18 +1,45 @@
 import { cooldown } from './skills.js';
 import { rarities, relics, experience } from './data/progression.js';
 import { campaign } from './data/balance.js';
-import { gateRemaining, interactionHint, nearestObject } from './expedition.js';
-import { recycle, recyclePrice } from './economy.js';
+import { dangerNames } from './danger.js';
+import { interactionHint, nearestObject } from './expedition.js';
 import { weaponTypes } from './data/weapons.js';
 
 import { branchNames } from './forge.js';
 
 const ui = { controls: document.getElementById('controls') };
-for (const id of ['stage','gold','objective','prompt','bag-toggle','inventory','close-bag','contents']) {
+for (const id of ['cores','abilities','danger','danger-bar','danger-label','danger-next','danger-info','stage','gold','objective','prompt','bag-toggle','inventory','close-bag','contents']) {
   ui[id] = document.getElementById(id);
 }
 for (const id of ['pause', 'clock', 'health', 'level', 'experience', 'kills', 'health-bar', 'xp-bar', 'overlay', 'headline', 'description', 'actions', 'weapons', 'relics']) {
   ui[id] = document.getElementById(id);
+}
+
+const abilities = ['e', 'r'].map(key => ({
+  key, card: document.getElementById('ability-' + key), name: document.getElementById(key + '-name'),
+  time: document.getElementById(key + '-time'), bar: document.getElementById(key + '-bar')
+}));
+
+function syncCombatHud(state) {
+  const safe = state.phase === 'rest' || state.phase === 'cleared';
+  ui.abilities.hidden = ui.danger.hidden = safe;
+  if (safe) return;
+  for (const { key, card, name, time, bar } of abilities) {
+    const left = state.cooldowns[key];
+    name.textContent = state.kit[key].name;
+    card.dataset.ready = String(!left);
+    time.textContent = left ? (Math.ceil(left * 10) / 10).toFixed(1) + ' 秒' : state.preview === key ? '瞄准中' : '就绪';
+    bar.value = Math.max(0, 1 - left / cooldown(state, key));
+  }
+  const level = state.danger;
+  const stage = Math.min(level, dangerNames.length - 1);
+  const remaining = (level + 1) * campaign.dangerStep - state.cycleTime;
+  ui.danger.style.setProperty('--fill', ['#93dac2','#d3dc73','#ffc26c','#ff965e','#ff7163','#ff5071'][stage]);
+  ui['danger-label'].textContent = `危险 ${level} · ${dangerNames[stage]}`;
+  ui['danger-bar'].max = campaign.dangerStep;
+  ui['danger-bar'].value = Math.max(0, campaign.dangerStep - remaining);
+  ui['danger-next'].textContent = Math.ceil(remaining) + ' 秒后 · ' + (dangerNames[level + 1] ?? '危险升级');
+  ui['danger-info'].textContent = '黄箱 · 蓝店 · 绿点回收 · 紫点打印';
 }
 
 export function formatTime(seconds) {
@@ -24,18 +51,18 @@ export function syncHud(state) {
   const floorName = rest ? '休息区' : campaign.floors[state.floor - 1];
   ui.stage.textContent = ui.overlay.hidden ? `${state.difficulty.name} · ${state.cycle} 周目 · 第 ${state.floor} 层 · ${floorName}` : '';
   ui.gold.textContent = state.gold;
+  ui.cores.textContent = state.cores;
   if (ui.overlay.hidden) {
-    let objective = gateRemaining(state)
-      ? `击杀 ${state.floorKills}/${campaign.gateKills[state.floor - 1]} 解锁首领 · 黄箱 · 蓝店`
-      : '首领已解锁 · 前往红点按空格召唤';
+    syncCombatHud(state);
+    let objective = '自由探索 · 在红点按空格召唤首领';
     if (state.phase === 'cleared') objective = '安全探索 · 到青色营地按空格离开';
-    if (rest) objective = '休息区 · 上方碎片商店 · 下方升阶 · 背包回收';
+    if (rest) objective = '休息区 · 上方星核商店 · 下方升阶 · 离开时金币转经验';
     if (state.trap) objective = '包围圈即将收拢，寻找缺口！';
     if (state.boss) objective = `${campaign.bosses[state.floor - 1]} · ${Math.ceil(state.boss.hp)} / ${state.boss.maxHp}　躲避红圈`;
     if (state.surge > 0) objective += ` · 爆发 ${Math.ceil(state.surge)} 秒`;
     ui.objective.textContent = objective;
     const hint = interactionHint(state, nearestObject(state));
-    ui.prompt.textContent = hint || (state.noticeTime > 0 ? state.notice : '');
+    ui.prompt.textContent = state.noticeTime > 0 && nearestObject(state)?.kind === 'printer' ? state.notice : hint || (state.noticeTime > 0 ? state.notice : '');
     ui.prompt.hidden = !ui.prompt.textContent;
     if (!ui.inventory.hidden) updateBag(state);
   }
@@ -49,17 +76,13 @@ export function syncHud(state) {
   ui['xp-bar'].max = state.xpNeeded;
   ui['xp-bar'].value = state.xp;
   const equipped = Object.entries(state.weapons).map(([key, weapon]) => `${weaponTypes[key].name} Lv.${weapon.level}`);
-  const status = ['e', 'r'].map(key => {
-    const cd = state.cooldowns[key];
-    return key.toUpperCase() + ' ' + state.kit[key].name + ' ' + (cd > 0 ? Math.ceil(cd) + 's' : '就绪');
-  });
-  ui.weapons.textContent = equipped[0] + '　' + status.join('　');
+  ui.weapons.textContent = equipped[0];
   ui.relics.textContent = `遗物 × ${state.relicCount}`;
 }
 
 let inventoryKey;
 function updateBag(state) {
-  const signature = JSON.stringify([state.phase, state.phase === 'rest' && state.gold, state.shards, state.recycled, [...state.relics], Object.values(state.weapons).map(w => w.level), state.skillLevels, state.level]);
+  const signature = JSON.stringify([state.phase, state.cores, state.shards, state.eliteKills, [...state.relics], Object.values(state.weapons).map(w => w.level), state.skillLevels, state.level]);
   if (inventoryKey === signature) return;
   inventoryKey = signature;
   ui.contents.replaceChildren();
@@ -72,12 +95,14 @@ function updateBag(state) {
     return section;
   }
   const rest = state.phase === 'rest';
-  const price = recyclePrice(state);
-  row('同级碎片', rest ? `回收每件 +${campaign.shardYield} 碎片，下次 ${price} 金，每次涨 ${campaign.recycleStep} 金` : state.phase === 'cleared' ? '进入休息区后可回收' : '查看背包时战斗继续');
-  for (const [key, cost] of Object.entries(campaign.shardCost)) {
+  const earned = Math.min(state.eliteKills, campaign.cores.eliteLimit);
+  row(`星核 × ${state.cores}`, rest ? '购买特殊商品或刷新，余额等额转为成长点'
+    : `本层精英奖励 ${earned}/${campaign.cores.eliteLimit} · 首领 +${campaign.cores.boss} 枚`);
+  row('同级碎片', '地图回收机免费分解，打印机优先使用同品质碎片');
+  for (const key of Object.keys(rarities)) {
     const line = document.createElement('div');
     line.style.color = rarities[key].color;
-    line.textContent = `${rarities[key].name}　${state.shards[key]} / ${cost}`;
+    line.textContent = `${rarities[key].name}　${state.shards[key]}`;
     ui.contents.append(line);
   }
   row('自动普攻', `等级伤害加成 +${Math.round((state.level - 1) * experience.damage * 100)}%`);
@@ -95,16 +120,6 @@ function updateBag(state) {
     const tier = rarities[relics[key].tier];
     const section = row(`${tier.name} · ${relics[key].name} × ${count}`, relics[key].detail);
     section.style.color = tier.color;
-    if (!rest) continue;
-    const sell = document.createElement('button');
-    sell.tabIndex = -1;
-    sell.disabled = state.gold < price;
-    sell.textContent = `回收 · ${price} 金`;
-    sell.onclick = () => {
-      recycle(state, key);
-      updateBag(state);
-    };
-    section.prepend(sell);
   }
 }
 
@@ -120,6 +135,7 @@ export function setupBag(cancelAim) {
 }
 
 export function showPanel(title, description, options) {
+  ui.abilities.hidden = ui.danger.hidden = true;
   ui.inventory.hidden = ui['bag-toggle'].hidden = ui.objective.hidden = ui.prompt.hidden = true;
   inventoryKey = null;
   ui.pause.hidden = true;

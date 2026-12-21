@@ -37,18 +37,19 @@ export const campaign = {
   // 每个区域都有独立的商店和宝箱，防止随机点位扎堆。
   sectors: { columns: 3, rows: 2, chests: 3 },
   chestPrice: 28, potionCount: 10,
-  gateKills: [210, 330, 450], bossHealth: [115, 360, 850],
+  dangerStep: 60, priceGrowth: 0.12, goldPerXp: 2,
+  cores: { elite: 1, eliteLimit: 5, boss: 5, price: 2, slots: 5 },
+  bossHealth: [115, 360, 850],
   shopPrice: 42, healPrice: 10, healAmount: 25,
   purchaseLimits: { common: 6, rare: 4, epic: 4, legendary: 2 },
-  refreshPrice: 5, upgradeCost: 6,
-  recycleBase: 2, recycleStep: 2, shardYield: 2, shardCost: { common: 6, rare: 6, epic: 4, legendary: 2 },
+  upgradeCost: { common: 3, rare: 4, epic: 5 },
   lightning: { dwell: 6, roamRadius: 72, warning: 1.4, radius: 82, damage: 25 },
   eliteEvery: 19, ringEvery: 29, ringWarning: 1.6, interactionRange: 46
 };
 
 export const combatBalance = {
   surge: { seconds: 12, damage: 1.5, haste: 1.3 },
-  hitProtection: 0.65, pickupRadius: 18, magnetRadius: 85, magnetSpeed: 340,
+  hitProtection: 0.65,
   burstSpacing: 0.18, projectileSpread: 0.17
 };
 

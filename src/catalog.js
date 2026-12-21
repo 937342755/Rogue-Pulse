@@ -13,12 +13,14 @@ export const categories = {
 export function catalogEntries(category) {
   if (category === 'supply') {
     return [
-      { name: '遗物宝箱', detail: `每层 ${campaign.sectors.columns * campaign.sectors.rows * campaign.sectors.chests} 个，${campaign.chestPrice} 金币开箱，精英掉落的遗物可免费拾取` },
+      { name: '星核', detail: `每层前 ${campaign.cores.eliteLimit} 只精英各 +${campaign.cores.elite}，首领 +${campaign.cores.boss}。星核商店每件 ${campaign.cores.price} 枚，刷新从 1 枚起逐次翻倍，余额等额转为成长点` },
+      { name: '遗物宝箱', detail: `每层 ${campaign.sectors.columns * campaign.sectors.rows * campaign.sectors.chests} 个，${campaign.chestPrice} 金币起，按进图时危险等级定价，精英掉落的遗物可免费拾取` },
       { name: '回血药', detail: `地面拾取 · 回复 ${campaign.healAmount} 点生命` },
       { name: '治疗站', detail: `休息区 · ${campaign.healPrice} 金币回复 ${campaign.healAmount} 点生命` },
-      { name: '经验晶体', detail: '击杀掉落 · 靠近自动拾取，提升本局等级' },
-      { name: '越级兑换', detail: `休息区「升」 · 任意混搭 ${campaign.upgradeCost} 件低一级遗物或同档碎片，换一件高一级商品` },
-      { name: '同级碎片', detail: `休息区每件回收得 ${campaign.shardYield} 枚同品质碎片，${campaign.recycleBase} 金起，每次涨 ${campaign.recycleStep} 金` }
+      { name: '战斗经验', detail: '击杀直接获得经验，离开休息区时剩余金币也会转成经验' },
+      { name: '越级兑换', detail: `休息区「升」 · 任意混搭 低一级遗物与碎片，白升蓝 3 份、蓝升紫 4 份、紫升金 5 份，换一件高一级商品` },
+      { name: '回收机', detail: '地图绿点 · 免费将一件遗物分解为一枚同品质碎片' },
+      { name: '打印机', detail: '地图紫点 · 固定产出一种遗物，优先消耗同品质碎片，否则可确认随机置换一件同品质遗物' }
     ];
   }
   if (category === 'signature') {
@@ -37,7 +39,7 @@ export function catalogEntries(category) {
     .filter(item => category === 'all' || item.tier === category)
     .map(item => ({
       ...item, color: rarities[item.tier].color,
-      source: `${rarities[item.tier].name} · ${campaign.shopPrice} 金或 ${campaign.shardCost[item.tier]} 枚同级碎片 · 休息区限购 ${campaign.purchaseLimits[item.tier]} 次`
+      source: `${rarities[item.tier].name} · 打印机同品质 1:1 置换`
     }));
 }
 

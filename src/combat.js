@@ -1,3 +1,4 @@
+import { advanceDanger } from './danger.js';
 import { kits } from './data/skills.js';
 import { shorten, updateSkills } from './skills.js';
 import { resolveCover } from './terrain.js';
@@ -6,7 +7,7 @@ import { clearFloor, dropLoot, enterFloor } from './expedition.js';
 import { enemyActions, makeEnemy, updateHostile, updateLightning, updateTrap } from './threats.js';
 import { characters, defaultCharacter } from './data/characters.js';
 import { areaHit, updateEffects } from './effects.js';
-import { experience, relics, talents } from './data/progression.js';
+import { experience, rarities, relics, talents } from './data/progression.js';
 import { clamp, distance } from './math.js';
 import { createWeapon, updateWeapons, updateProjectiles } from './weapons.js';
 
@@ -25,8 +26,8 @@ export function createRound(progress, characterId = defaultCharacter, difficulty
   for (const [key, value] of Object.entries(trait?.[2] ?? {})) effects[key] = (effects[key] ?? 0) + value;
   const weapons = { [character.attack]: createWeapon() };
   const state = {
-    floor: 1, cycle: 1, difficulty, cycleTime: 0, gold: 0, relicCount: 0,
-    shards: Object.fromEntries(Object.keys(campaign.shardCost).map(tier => [tier, 0])),
+    floor: 1, cycle: 1, difficulty, cycleTime: 0, gold: 0, cores: 0, relicCount: 0,
+    shards: Object.fromEntries(Object.keys(rarities).map(tier => [tier, 0])),
     character, effects, kit, trait, skillLevels: { e: 1, r: 1 }, cooldowns: { e: 0, r: 0 }, waves: [], overdrive: 0,
     picks: [], crits: 0, droneIn: 0, echoes: [],
     player: { x: width / 2, y: height / 2, r: character.radius, hp: maxHp, maxHp, invulnerable: 0 },
@@ -52,10 +53,13 @@ export function spawnPosition(player, radius, random = Math.random) {
 
 function spawnEnemy(state) {
   const elite = state.eliteIn <= 0;
-  if (elite) state.eliteIn = campaign.eliteEvery;
+  if (elite) state.eliteIn = campaign.eliteEvery * (state.danger >= 1 ? 0.6 : 1);
   const ranged = state.floorTime > 5 && Math.random() < 0.15 + 0.04 * state.floor;
   const kind = elite ? 'elite' : ranged ? 'ranged' : 'grunt';
-  state.enemies.push(makeEnemy(state, spawnPosition(state.player, elite ? 17 : 10), kind));
+  const count = elite && state.danger >= 4 ? 2 : 1;
+  for (let i = 0; i < count && state.enemies.length < enemies.maxOnScreen; i++) {
+    state.enemies.push(makeEnemy(state, spawnPosition(state.player, elite ? 21 : 10), kind));
+  }
 }
 
 function moveEnemies(state, delta) {
@@ -80,24 +84,6 @@ function moveEnemies(state, delta) {
   }
 }
 
-function collectExperience(state, delta) {
-  const player = state.player;
-  const pullRange = combatBalance.magnetRadius * (1 + (state.relics.get('magnet') ?? 0) * (relics.magnet.rangeMultiplier - 1));
-  state.gems = state.gems.filter(gem => {
-    const gap = distance(player, gem);
-    if (gap <= combatBalance.pickupRadius) {
-      state.xp += 1;
-      return false;
-    }
-    if (gap < pullRange) {
-      const pull = Math.min(gap, combatBalance.magnetSpeed * delta) / gap;
-      gem.x += (player.x - gem.x) * pull;
-      gem.y += (player.y - gem.y) * pull;
-    }
-    return true;
-  });
-}
-
 export function update(state, progress, keys, delta) {
   const player = state.player;
   state.noticeTime -= delta;
@@ -114,14 +100,12 @@ export function update(state, progress, keys, delta) {
   player.y = clamp(player.y + dy * movement, top, height - top);
   if (rest) return;
   resolveCover(state.terrain, player);
-  if (state.phase === 'cleared') {
-    collectExperience(state, delta);
-    return;
-  }
+  if (state.phase === 'cleared') return;
   state.elapsed += delta;
   state.cycleTime += delta;
   state.floorTime += delta;
   state.eliteIn -= delta;
+  advanceDanger(state);
   state.incoming = 0;
   updateTrap(state, delta);
   updateLightning(state, delta);
@@ -129,7 +113,7 @@ export function update(state, progress, keys, delta) {
 
   state.spawnIn -= delta;
   if (state.spawnIn <= 0) {
-    state.spawnIn += state.boss ? 2.2 : enemies.minSpawnInterval + enemies.initialSpawnExtra / (1 + state.cycleTime / enemies.spawnRampSeconds);
+    state.spawnIn += (state.boss ? 2.2 : enemies.minSpawnInterval + enemies.initialSpawnExtra / (1 + state.cycleTime / enemies.spawnRampSeconds)) / (state.danger >= 5 ? 1.25 : 1);
     if (state.enemies.length < enemies.maxOnScreen) spawnEnemy(state);
   }
 
@@ -146,10 +130,8 @@ export function update(state, progress, keys, delta) {
   state.enemies = state.enemies.filter(enemy => {
     if (enemy.hp > 0) return true;
     deaths.push(enemy);
-    // 墙外击杀的经验落在最近的可达位置。
-    state.gems.push({ x: clamp(enemy.x, 8, width - 8), y: clamp(enemy.y, 8, height - 8) });
     state.kills += 1;
-    state.floorKills++;
+    state.xp += experience.perKill;
     if (effects.killE) shorten(state, 'e', effects.killE);
     dropLoot(state, enemy);
     if (effects.drain && state.kills % 6 === 0) player.hp = Math.min(player.maxHp, player.hp + effects.drain);
@@ -171,7 +153,6 @@ export function update(state, progress, keys, delta) {
   }
 
   if (state.boss && state.boss.hp <= 0) {
-    state.gold += 30;
     clearFloor(state);
     return;
   }
@@ -181,7 +162,8 @@ export function update(state, progress, keys, delta) {
     state.incoming = Math.max(state.incoming, base);
   }
   if (!player.invulnerable && state.incoming) {
-    const armor = relics.armor.damageMultiplier ** (state.relics.get('armor') ?? 0);
+    const armor = relics.armor.damageMultiplier ** (state.relics.get('armor') ?? 0)
+      * relics.padding.damageMultiplier ** (state.relics.get('padding') ?? 0);
     const pressure = enemyGrowth(state.cycleTime, enemies.damageDoublingSeconds);
     const damage = Math.max(1, Math.round(state.incoming * pressure * state.difficulty.damage * armor * (1 - effects.defense) * (1 - (effects.guard ?? 0))));
     player.hp = Math.max(0, player.hp - damage);
@@ -193,7 +175,4 @@ export function update(state, progress, keys, delta) {
     }
     player.invulnerable = combatBalance.hitProtection;
   }
-  if (!player.hp) return;
-
-  collectExperience(state, delta);
 }

@@ -1,3 +1,5 @@
+import { advanceDanger } from '../src/danger.js';
+import { printItem, recycle } from '../src/machines.js';
 import { aimOffset, manualTarget, resetAim } from '../src/aim.js';
 import { cast, skillPlan, updateSkills } from '../src/skills.js';
 import { kits } from '../src/data/skills.js';
@@ -5,10 +7,10 @@ import { exchange, showExchange } from '../src/exchange.js';
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { createRound, spawnPosition, update } from '../src/combat.js';
-import { changeRelic, drawRelic, recycle } from '../src/economy.js';
-import { enterFloor, interact } from '../src/expedition.js';
+import { buyWithCores, changeRelic, drawRelic, refreshShop, settleCores } from '../src/economy.js';
+import { dropLoot, enterFloor, interact } from '../src/expedition.js';
 import { relics } from '../src/data/progression.js';
-import { makeEnemy, updateHostile } from '../src/threats.js';
+import { enemyActions, makeEnemy, updateHostile } from '../src/threats.js';
 import { catalogEntries } from '../src/catalog.js';
 import { campaign, difficulties, viewport, world } from '../src/data/balance.js';
 import { draw } from '../src/render.js';
@@ -31,16 +33,16 @@ function approach(state, kind) {
   return obj;
 }
 
-test('catalog covers all relics, attacks and active skills and current shard prices', () => {
+test('catalog covers all relics, attacks and active skills and printer exchange ratios', () => {
   assert.equal(catalogEntries('signature').length, 6);
   assert.equal(catalogEntries('skills').length, 12);
   const names = new Set();
-  for (const [category, cost] of Object.entries({ common: 6, rare: 6, epic: 4, legendary: 2 })) {
+  for (const category of ['common','rare','epic','legendary']) {
     const items = catalogEntries(category);
     assert.ok(items.length);
     for (const entry of items) {
       assert.equal(entry.tier, category);
-      assert.ok(entry.source.includes(String(cost)));
+      assert.ok(entry.source.includes('1:1'));
       names.add(entry.name);
     }
   }
@@ -69,9 +71,6 @@ test('three bosses, safe rest areas and a player-selected second cycle', () => {
     const fixtures = state.objects.filter(item => ['chest', 'shop'].includes(item.kind));
     const gate = approach(state, 'gate');
     interact(state);
-    assert.equal(state.phase, 'explore');
-    state.floorKills = campaign.gateKills[floor - 1];
-    interact(state);
     assert.equal(state.phase, 'boss');
     state.boss.fireIn = 0;
     update(state, progress, noKeys, step);
@@ -81,9 +80,9 @@ test('three bosses, safe rest areas and a player-selected second cycle', () => {
     assert.equal(state.phase, 'cleared');
     assert.equal(state.hostile.length, 0);
     const time = state.cycleTime;
-    state.gems.push({ x: gate.x, y: gate.y });
+    const xp = state.xp;
     update(state, progress, noKeys, 90);
-    assert.equal(state.gems.some(gem => gem.x === gate.x && gem.y === gate.y), false);
+    assert.equal(state.xp, xp);
     assert.equal(state.cycleTime, time);
     assert.equal(state.enemies.length, 0);
     assert.deepEqual(state.objects.filter(item => ['chest', 'shop'].includes(item.kind)), fixtures);
@@ -114,53 +113,31 @@ test('three bosses, safe rest areas and a player-selected second cycle', () => {
   assert.ok(makeEnemy(state, state.player, 'grunt').hp > 1);
 });
 
-test('recycling costs rising gold, resets next floor and permits more than six', () => {
+test('free recycler and reusable printer preserve tier, prioritize scrap and require consent for random input', () => {
   const state = createRound(progress);
-  changeRelic(state, 'gear', 8);
-  state.gold = 56;
-  recycle(state, 'gear');
-  assert.equal(state.relicCount, 8);
-  enterFloor(state, true);
-  for (let i = 0; i < 8; i++) recycle(state, 'gear');
-  assert.equal(state.gold, 0);
-  assert.equal(state.relicCount, 1);
-  assert.equal(state.effects.haste, 0.23);
-  assert.equal(state.shards.common, 14);
-  approach(state, 'exit');
+  const machine = approach(state, 'scrapper');
+  changeRelic(state, 'gear', 3);
+  changeRelic(state, 'barrel');
+  assert.ok(recycle(state, machine, 'gear'));
+  assert.ok(recycle(state, machine, 'barrel'));
+  assert.equal(state.shards.legendary, 1);
+  assert.equal(state.shards.common, 1);
+  const printer = approach(state, 'printer');
+  printer.key = 'ammo';
+  assert.equal(recycle(state, machine, 'gear'), false);
   interact(state);
-  assert.equal(state.recycled, 0);
-  assert.equal(state.shards.common, 14);
-});
-
-test('rest stock limits depend on the item and bought slots survive refreshes', () => {
-  for (const [tier, key, cost, limit] of [
-    ['common', 'gear', 6, 6], ['rare', 'armor', 6, 4], ['epic', 'charge', 4, 4], ['legendary', 'barrel', 2, 2]
-  ]) {
-    const state = createRound(progress);
-    enterFloor(state, true);
-    const product = approach(state, 'shop');
-    product.key = key;
-    state.gold = 99;
-    interact(state);
-    assert.equal(state.relicCount, 0);
-    state.shards[tier] = cost * (limit + 1);
-    interact(state);
-    assert.equal(state.gold, 99);
-    const items = state.objects.filter(o => o.kind === 'shop');
-    const oldKeys = items.map(o => o.key);
-    approach(state, 'refresh');
-    interact(state);
-    assert.equal(state.gold, 94);
-    assert.equal(product.key, key);
-    assert.equal(product.bought, 1);
-    assert.ok(items.slice(1).every(item => !oldKeys.includes(item.key)));
-    approach(state, 'shop');
-    for (let i = 0; i < limit; i++) interact(state);
-    assert.equal(state.shards[tier], cost);
-    assert.equal(state.relics.get(key), limit);
-    assert.equal(product.bought, limit);
-    assert.equal(state.objects.filter(o => o.kind === 'shop').length, 3);
-  }
+  assert.equal(state.shards.common, 0);
+  assert.equal(state.relics.get('gear'), 2);
+  assert.equal(interact(state), printer);
+  assert.equal(printItem(state, printer), false);
+  assert.ok(printItem(state, printer, true));
+  assert.ok(printItem(state, printer, true));
+  assert.equal(printItem(state, printer, true), false);
+  assert.equal(state.effects.haste, 0.15);
+  assert.equal(state.effects.power, 0.3);
+  assert.equal(state.shards.legendary, 1);
+  assert.equal(state.cores, 0);
+  assert.equal(state.gold, 0);
 });
 
 test('ground pickup requires interaction and gold purchase consumes one group', () => {
@@ -286,7 +263,7 @@ test('shooter can combine rapid fire, splitting and critical volley', () => {
   assert.equal(createRound(progress).effects.bursts, undefined);
 });
 
-test('crystals grant automatic growth without opening a weapon or relic offer', () => {
+test('kills grant immediate experience and automatic growth without opening a weapon or relic offer', () => {
   const state = createRound(progress);
   const { x, y } = state.player;
   assert.deepEqual(Object.keys(state.weapons), ['rifle']);
@@ -297,7 +274,8 @@ test('crystals grant automatic growth without opening a weapon or relic offer', 
   for (let i = 0; i < 15; i++) update(state, progress, noKeys, step);
   assert.equal(state.kills, 1);
 
-  state.gems = Array.from({ length: 10 }, () => ({ ...state.player }));
+  assert.equal(state.xp, 1);
+  state.enemies = Array.from({ length: 9 }, () => enemyAt(x + 400, y, 0));
   update(state, progress, noKeys, step);
   assert.equal(advanceLevels(state), undefined);
   assert.equal(state.level, 2);
@@ -307,7 +285,7 @@ test('crystals grant automatic growth without opening a weapon or relic offer', 
   assert.equal(state.relicCount, 0);
 });
 
-test('a large experience pickup stops exactly at each talent level', () => {
+test('a large experience award stops exactly at each talent level', () => {
   const state = createRound(progress);
   state.xp = 1200;
   for (const level of [5, 15, 30]) {
@@ -415,7 +393,7 @@ test('enemies can attack through the boundary and bullets can kill outside it', 
   state.weapons.rifle = createWeapon();
   for (let i = 0; i < 30; i++) update(state, progress, noKeys, step);
   assert.equal(state.kills, 1);
-  assert.ok(state.gems[0].x >= 0);
+  assert.equal(state.xp, 1);
 });
 
 test('continues to spawn stronger enemies beyond three minutes', () => {
@@ -482,7 +460,7 @@ test('restores permanent upgrades on a fresh round and tolerates invalid saves',
   }
 });
 
-test('map fixtures stay put, chests cost gold once and both shops use triangles', () => {
+test('map fixtures stay put, chests cost gold once and map shops use triangles', () => {
   const state = createRound(progress);
   const chests = state.objects.filter(item => item.kind === 'chest');
   assert.equal(chests.length, 18);
@@ -498,10 +476,9 @@ test('map fixtures stay put, chests cost gold once and both shops use triangles'
   assert.equal(state.relics.get(chest.key), 1);
   for (let n = 0; n < 600; n++) update(state, progress, noKeys, step);
   assert.deepEqual(state.objects.filter(item => item.kind === 'chest'), chests.slice(1));
-  for (const rest of [false, true]) {
-    if (rest) enterFloor(state, true);
+  {
     const shops = state.objects.filter(item => item.kind === 'shop');
-    assert.equal(shops.length, rest ? 3 : 18);
+    assert.equal(shops.length, 18);
     const group = shops.filter(item => item.group === shops[0].group);
     assert.equal(group.length, 3);
     assert.equal(new Set(group.map(o => o.key)).size, 3);
@@ -551,22 +528,23 @@ test('lightning locks onto the old position and leaves enough time to walk away'
   }
 });
 
-test('upgrade stalls accept only six matching materials in any mix', () => {
+test('upgrade stalls use tiered costs and any mix of matching materials', () => {
   for (const [lower, key, tier] of [['common', 'gear', 'rare'], ['rare', 'armor', 'epic'], ['epic', 'charge', 'legendary']]) {
-    for (let count = 0; count <= 6; count++) {
+    const cost = campaign.upgradeCost[lower];
+    for (let count = 0; count <= cost; count++) {
       const state = createRound(progress);
       enterFloor(state, true);
       const item = state.objects.find(obj => obj.kind === 'exchange' && obj.lower === lower);
       assert.equal(relics[item.key].tier, tier);
-      state.shards[lower] = 6 - count;
+      state.shards[lower] = cost - count;
       changeRelic(state, key, count);
       changeRelic(state, 'barrel', 6);
       assert.equal(exchange(state, item, new Map([['barrel', 6]]), 0), false);
       assert.equal(exchange(state, item, new Map([[key, 7]]), 0), false);
-      assert.equal(exchange(state, item, new Map(), 5), false);
+      assert.equal(exchange(state, item, new Map(), cost - 1), false);
       assert.equal(state.relicCount, count + 6);
       const selection = new Map(count ? [[key, count]] : []);
-      assert.ok(exchange(state, item, selection, 6 - count));
+      assert.ok(exchange(state, item, selection, cost - count));
       assert.equal(item.bought, 1);
       assert.equal(state.shards[lower], 0);
       assert.equal(state.relics.has(key), false);
@@ -576,51 +554,24 @@ test('upgrade stalls accept only six matching materials in any mix', () => {
   }
 });
 
-test('exchange menu changes nothing until confirmation and gold relics yield gold shards', () => {
+test('exchange menu changes nothing until confirmation', () => {
   const state = createRound(progress);
   enterFloor(state, true);
   const item = approach(state, 'exchange');
   assert.equal(interact(state), item);
-  changeRelic(state, 'gear', 2);
-  changeRelic(state, 'ammo', 2);
-  state.shards.common = 2;
+  changeRelic(state, 'gear');
+  changeRelic(state, 'ammo');
+  state.shards.common = 1;
   let options;
   showExchange(state, item, (mode, title, description, entries) => { options = entries; }, () => {});
-  for (const i of [0, 0, 1, 1, 2, 2]) options[i].select();
-  assert.equal(state.relicCount, 4);
-  assert.equal(state.shards.common, 2);
+  for (const i of [0, 1, 2]) options[i].select();
+  assert.equal(state.relicCount, 2);
+  assert.equal(state.shards.common, 1);
   options.find(o => o.label === '确认兑换').select();
   assert.equal(state.shards.common, 0);
   assert.equal(state.relicCount, 1);
   assert.equal(state.effects.haste, 0.15);
   assert.equal(state.effects.power, 0);
-  changeRelic(state, 'barrel');
-  state.gold = 2;
-  recycle(state, 'barrel');
-  assert.equal(state.shards.legendary, 2);
-});
-
-test('refresh costs nothing with no unlocked slots or insufficient gold', () => {
-  const state = createRound(progress);
-  enterFloor(state, true);
-  const items = state.objects.filter(o => o.kind === 'shop');
-  const keys = items.map(o => o.key);
-  approach(state, 'refresh');
-  state.gold = 4;
-  interact(state);
-  assert.equal(state.gold, 4);
-  for (const item of items) {
-    state.player.x = item.x;
-    state.player.y = item.y;
-    state.shards[relics[item.key].tier] = 6;
-    interact(state);
-    assert.equal(item.bought, 1);
-  }
-  approach(state, 'refresh');
-  state.gold = 5;
-  interact(state);
-  assert.equal(state.gold, 5);
-  assert.deepEqual(items.map(o => o.key), keys);
 });
 
 test('each sector has one independent shop and three chests, with early loot near spawn', () => {
@@ -629,6 +580,8 @@ test('each sector has one independent shop and three chests, with early loot nea
     const nearby = state.objects.filter(obj => Math.hypot(obj.x - state.player.x, obj.y - state.player.y) <= 480);
     assert.ok(!state.objects.some(obj => obj.kind === 'weapon'));
     assert.ok(nearby.some(obj => obj.kind === 'chest'));
+    assert.equal(state.objects.filter(obj => obj.kind === 'scrapper').length, 3);
+    assert.equal(new Set(state.objects.filter(obj => obj.kind === 'printer').map(obj => obj.key)).size, 6);
     for (let row = 0; row < 2; row++) {
       for (let col = 0; col < 3; col++) {
         const objects = state.objects.filter(o => Math.floor(o.x * 3 / world.width) === col && Math.floor(o.y * 2 / world.height) === row);
@@ -764,4 +717,81 @@ test('manual ground skills use the clamped preview, self effects stay centered',
   enterFloor(state, true);
   assert.equal(state.preview, null);
   assert.equal(state.aim, null);
+});
+
+test('danger advances from spawn across floors without forced boss or diminishing payouts', () => {
+  const state = createRound(progress);
+  state.cycleTime = 59.99;
+  update(state, progress, noKeys, step);
+  assert.equal(state.danger, 1);
+  state.cycleTime = 360;
+  advanceDanger(state);
+  const shooter = makeEnemy(state, state.player, 'ranged');
+  shooter.fireIn = 0;
+  enemyActions(state, shooter, step);
+  assert.equal(state.hostile.length, 3);
+  assert.ok(makeEnemy(state, state.player, 'elite').enhanced);
+  state.enemies = Array.from({length: 10}, () => enemyAt(state.player.x + 100, state.player.y, 0));
+  state.kills = 2000;
+  update(state, progress, noKeys, step);
+  assert.equal(state.gold, 10);
+  assert.equal(state.xp, 10);
+  assert.equal(state.phase, 'explore');
+  assert.equal(state.danger, 6);
+  assert.equal(approach(state, 'chest').price, campaign.chestPrice);
+  enterFloor(state, true);
+  state.gold = 41;
+  approach(state, 'exit');
+  interact(state);
+  assert.equal(state.gold, 0);
+  assert.equal(state.xp, 30);
+  assert.equal(state.danger, 6);
+  assert.ok(approach(state, 'chest').price > campaign.chestPrice);
+});
+
+test('elite core cap resets across floors and does not reduce loot', t => {
+  const state = createRound(progress);
+  const elite = makeEnemy(state, state.player, 'elite');
+  t.mock.method(Math, 'random', () => 0.99);
+  const before = state.objects.length;
+  for (let i = 0; i < 12; i++) dropLoot(state, elite);
+  assert.equal(state.objects.length, before + 12);
+  assert.equal(state.cores, 5);
+  enterFloor(state, true);
+  assert.equal(state.cores, 5);
+  approach(state, 'exit');
+  interact(state);
+  assert.equal(state.danger, 0);
+  assert.equal(state.eliteKills, 0);
+  assert.equal(state.cores, 5);
+});
+
+test('five-item core store doubles rerolls, leaves sold slots alone and settles balance once', () => {
+  const state = createRound(progress);
+  enterFloor(state, true);
+  assert.equal(interactAtShop(), 'cores');
+  function interactAtShop() {
+    approach(state, 'cores');
+    return interact(state);
+  }
+  const [item] = state.coreStock;
+  assert.equal(state.coreStock.length, 5);
+  assert.equal(refreshShop(state), false);
+  assert.equal(buyWithCores(state, item), false);
+  state.cores = 10;
+  assert.ok(buyWithCores(state, item));
+  assert.equal(state.cores, 8);
+  assert.equal(buyWithCores(state, item), false);
+  const old = state.coreStock.map(o => o.key);
+  assert.ok(refreshShop(state));
+  assert.ok(state.coreStock.slice(1).every(o => !old.includes(o.key)));
+  assert.ok(refreshShop(state));
+  assert.equal(state.refreshCost, 4);
+  assert.equal(state.cores, 5);
+  assert.equal(state.coreStock[0], item);
+  assert.equal(item.sold, true);
+  const save = { points: 10 };
+  assert.equal(settleCores(state, save), 5);
+  assert.equal(settleCores(state, save), 0);
+  assert.equal(save.points, 15);
 });

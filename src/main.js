@@ -1,3 +1,5 @@
+import { showMachine } from './machines.js';
+import { buyWithCores, refreshShop, settleCores } from './economy.js';
 import { bindAim, resetAim } from './aim.js';
 import { kits } from './data/skills.js';
 import { cast } from './skills.js';
@@ -6,7 +8,7 @@ import { campaign, difficulties, viewport } from './data/balance.js';
 import { categories, renderCatalog } from './catalog.js';
 import { interact } from './expedition.js';
 import { characters, defaultCharacter } from './data/characters.js';
-import { talentRules, talents } from './data/progression.js';
+import { rarities, relics, talentRules, talents } from './data/progression.js';
 import { weaponTypes } from './data/weapons.js';
 import { createRound, update } from './combat.js';
 import { advanceLevels } from './progression.js';
@@ -54,7 +56,7 @@ function pause() {
 }
 
 function showMenu() {
-  enterPanel('menu', '三层远征', '左键按住瞄准，松开自动。按住 E / R 预览，松开释放，右键取消。击杀达标后到红点召唤首领，击败后可安全搜图。',
+  enterPanel('menu', '三层远征', '左键按住瞄准，松开自动。按住 E / R 预览，松开释放，右键取消。绿点回收、紫点打印。随时到红点挑战首领。',
     [{ label: '开始游戏', select: showCharacters }, { label: '局外成长', select: showTalents }, { label: '道具图鉴', select: showCatalog }]);
 }
 
@@ -72,7 +74,7 @@ function filterCatalog(category) {
   const buttons = document.getElementById('actions').children;
   Object.keys(categories).forEach((key, index) => buttons[index].setAttribute('aria-pressed', String(key === category)));
   const source = category === 'all' || ['common', 'rare', 'epic', 'legendary'].includes(category)
-    ? '探索、击杀或商店获得 · 可叠加' : '显示基础数值';
+    ? '探索、击杀、商店或打印获得 · 可叠加' : '显示基础数值';
   document.getElementById('description').textContent = `${categories[category]} · ${count} 项 · ${source}`;
 }
 
@@ -154,13 +156,24 @@ function showGrowth(id) {
 
 function finish(won = false) {
   const seconds = Math.floor(state.elapsed);
-  const reward = Math.floor(seconds / talentRules.secondsPerPoint) + Math.floor(state.kills / talentRules.killsPerPoint);
+  const reward = settleCores(state, progress);
   progress.best = Math.max(progress.best, seconds);
-  progress.points += reward;
   saveAvailable = saveProgress(progress);
-  enterPanel('finished', won ? '远征通关' : '本轮结束', `存活 ${formatTime(seconds)} · 击倒 ${state.kills} · 获得 ${reward} 成长点`,
+  enterPanel('finished', won ? '远征通关' : '本轮结束', `存活 ${formatTime(seconds)} · 击倒 ${state.kills} · 剩余 ${reward} 星核 → ${reward} 成长点`,
     [{ label: '再来一局', select: () => showDifficulty() }, { label: '更换角色', select: showCharacters },
       { label: '局外成长', select: showTalents }, { label: '主菜单', select: showMenu }]);
+}
+
+function showCoreShop() {
+  const products = state.coreStock.map(item => ({
+    label: relics[item.key].name,
+    tier: rarities[item.tier],
+    detail: relics[item.key].detail + '\n' + (item.sold ? '已售罄' : item.cost + ' 星核'),
+    disabled: item.sold || state.cores < item.cost,
+    select: () => { if (buyWithCores(state, item)) showCoreShop(); }
+  }));
+  enterPanel('cores', '星核商店', `持有 ${state.cores} 星核 · 每件限购一次 · 结算时每枚剩余星核换 1 成长点`,
+    [...products, { label: '离开', select: resume }]);
 }
 
 function showForge() {
@@ -176,7 +189,7 @@ function tick(step) {
   update(state, progress, keys, step);
   if (state.phase === 'rest' && state.floor === campaign.floors.length && state.cleared !== state.cycle) {
     state.cleared = state.cycle;
-    enterPanel('victory', `第 ${state.cycle} 周目通关`, '可以就此结算，也可以在休息区补给后携带当前装备，自选下一周目难度。', [
+    enterPanel('victory', `第 ${state.cycle} 周目通关`, `现在结算可获得 ${state.cores} 成长点。继续挑战则保留星核和装备，进入休息区。`, [
       { label: '结算远征', select: () => finish(true) },
       { label: '继续挑战', select: resume }
     ]);
@@ -206,7 +219,7 @@ function checkUpgrade() {
 window.addEventListener('keydown', event => {
   if (event.code === 'Escape' && !event.repeat) {
     if (mode === 'playing') pause();
-    else if (mode === 'paused' || mode === 'forge' || mode === 'exchange') resume();
+    else if (mode === 'machine' || mode === 'cores' || mode === 'paused' || mode === 'forge' || mode === 'exchange') resume();
     else if (mode === 'growth') showTalents();
     else if (mode === 'catalog') showMenu();
     return;
@@ -231,8 +244,10 @@ window.addEventListener('keydown', event => {
     event.preventDefault();
     if (event.repeat) return;
     const action = interact(state);
+    if (action?.kind === 'scrapper' || action?.kind === 'printer') showMachine(state, action, enterPanel, resume);
     if (action?.kind === 'exchange') showExchange(state, action, enterPanel, resume);
     if (action === 'chooseDifficulty') showDifficulty(true);
+    if (action === 'cores') showCoreShop();
     if (action === 'forge') showForge();
     return;
   }

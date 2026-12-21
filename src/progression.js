@@ -21,7 +21,7 @@ export function characterOffer(state) {
   return { kind: 'character', choices };
 }
 
-// 批量吸取晶体时逐级结算，遇到天赋先等玩家选择，再继续处理剩余经验。
+// 同时获得多笔经验时逐级结算，遇到天赋先等玩家选择，再继续处理剩余经验。
 export function advanceLevels(state) {
   while (state.xp >= state.xpNeeded) {
     state.xp -= state.xpNeeded;
