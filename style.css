@@ -555,3 +555,10 @@ main:has(.overlay[hidden]) > header { padding: 0 2px; }
   .hud { padding: 4px 8px; }
   .vitals, .loadout { display: flex; align-items: center; gap: 8px; }
 }
+
+/* 游戏按可用窗口等比放大，像素角色保持清晰。 */
+body { padding: 8px; }
+#game { image-rendering: pixelated; }
+:root:fullscreen { background: #040818; }
+#fullscreen { white-space: nowrap; }
+

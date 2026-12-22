@@ -1,6 +1,7 @@
 import { manualSkillRange } from './aim.js';
 
-export const touchInput = window.matchMedia('(any-pointer: coarse)');
+// 触屏笔记本优先按主输入设备判断，避免鼠标玩家也出现整套摇杆。
+export const touchInput = window.matchMedia('(pointer: coarse)');
 
 export function bindJoystick(joystick) {
   const thumb = joystick.firstElementChild;

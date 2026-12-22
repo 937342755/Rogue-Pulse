@@ -1,4 +1,5 @@
 import { showMachine } from './machines.js';
+import { setupDisplay } from './display.js';
 import { buyWithCores, refreshShop, settleCores } from './economy.js';
 import { bindAim, resetAim } from './aim.js';
 import { kits } from './data/skills.js';
@@ -22,6 +23,7 @@ import { bindAimButtons, bindJoystick, touchInput } from './touch.js';
 import { formatTime, handleChoiceKey, hidePanel, onPause, setupBag, showPanel, syncHud } from './ui.js';
 
 const ctx = document.querySelector('#game').getContext('2d');
+setupDisplay();
 ctx.canvas.width = viewport.width;
 ctx.canvas.height = viewport.height;
 const keys = new Set();
