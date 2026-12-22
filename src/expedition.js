@@ -1,13 +1,15 @@
-import { dangerLevel } from './danger.js';
+import { dangerHealth } from './danger.js';
 import { populateMap } from './map.js';
 import { printerInputs, printItem } from './machines.js';
 import { resetAim } from './aim.js';
 import { stockExchange } from './exchange.js';
 import { changeRelic, coreStock, drawRelic, convertGold, remainingStock, creditReward, supplyBudget, raiseMapPrices } from './economy.js';
 import { createTerrain, resolveCover } from './terrain.js';
-import { campaign, world, enemies, enemyGrowth } from './data/balance.js';
+import { campaign, world, earlyMob, earlySkirmish, enemies } from './data/balance.js';
 import { rarities, relics } from './data/progression.js';
 import { clamp, distance } from './math.js';
+import { createShooter } from './shooter.js';
+import { healingMultiplier, restoreHealth } from './stats.js';
 
 const center = { x: world.width / 2, y: world.height / 2 };
 
@@ -20,19 +22,20 @@ export function enterFloor(state, rest = false) {
   } : null;
   state.scout = state.character.attack === 'rifle' ? {
     time: 0, stride: 0, moving: false, facing: 1, angle: 0,
-    shot: -Infinity, pierce: -Infinity, storm: -Infinity, pierceAngle: 0
+    shot: -Infinity, rollAt: -Infinity, storm: -Infinity
   } : null;
+  state.shooter = state.characterId === 'scout' ? createShooter() : null;
   Object.assign(state, {
-    danger: dangerLevel(state.cycleTime), entryDanger: dangerLevel(state.cycleTime), eliteKills: 0,
+    danger: 0, dangerTime: 0, floorKills: 0, hasBossKey: false, bossDefeated: false, safeUntil: 0, eliteKills: 0,
     coreStock: rest ? coreStock(state) : [], refreshCost: 1, purchases: { chest: 0, shop: 0 },
     floorGold: 0, rewardRemainder: { gold: 0, xp: 0 },
-    relay: null, phase: rest ? 'rest' : 'explore', floorTime: 0, objects: [], terrain: [], gate: null, enemies: [], hostile: [],
+    relay: null, relaySettledAt: null, phase: rest ? 'rest' : 'explore', floorTime: 0, objects: [], terrain: [], gate: null, enemies: [], hostile: [],
     bullets: [], rings: [], waves: [], summons: [], overdrive: 0, echoes: [], trap: null, boss: null,
     stationary: { ...center, time: 0 }, lightning: null,
     eliteIn: campaign.eliteEvery, ringIn: campaign.ringEvery, spawnIn: enemies.firstSpawn,
     notice: '', noticeTime: 0, volleyReady: false
   });
-  Object.assign(state.player, center, { invulnerable: 0 });
+  Object.assign(state.player, center, { invulnerable: 0, shield: 0, slowIn: 0, slowAmount: 0 });
   for (const weapon of Object.values(state.weapons)) {
     weapon.burstIn = 0;
     weapon.pending = weapon.readyIn = 0;
@@ -51,13 +54,29 @@ export function enterFloor(state, rest = false) {
 }
 
 // 玩家决定挑战时机，召唤点在清场后变成营地入口。
+export function bossKillsNeeded(state) {
+  return campaign.bossUnlockKills[state.floor - 1];
+}
+
+export function canSummonBoss(state) {
+  return state.hasBossKey && state.floorKills >= bossKillsNeeded(state);
+}
+
+export function bossGuideTarget(state) {
+  if (state.relay && state.relay.time < state.relay.needed) return state.relay;
+  if (state.phase !== 'explore') return;
+  if (state.hasBossKey) return state.objects.find(obj => obj.kind === 'gate');
+  if (state.floorTime >= campaign.keyHintAfter) return state.objects.find(obj => obj.kind === 'bossKey');
+}
+
 export function summonBoss(state) {
   if (state.phase !== 'explore') return;
+  if (!canSummonBoss(state)) return;
   const gate = state.objects.find(obj => obj.kind === 'gate');
   if (!gate) return;
   state.objects.splice(state.objects.indexOf(gate), 1);
   const player = state.player;
-  const hp = Math.ceil(campaign.bossHealth[state.floor - 1] * enemyGrowth(state.cycleTime, enemies.damageDoublingSeconds) * state.difficulty.health);
+  const hp = Math.ceil(campaign.bossHealth[state.floor - 1] * state.difficulty.health * dangerHealth(state.danger));
   state.phase = 'boss';
   state.gate = gate;
   if (campaign.relicBuild) {
@@ -67,7 +86,7 @@ export function summonBoss(state) {
   state.lightning = state.trap = null;
   state.boss = {
     kind: 'boss', x: player.x + (player.x > center.x ? -275 : 275), y: player.y,
-    r: 30, speed: 62, hp, maxHp: hp, age: 0, fireIn: 1.2, slowIn: 0, hitIn: 0, slamIn: 3
+    r: 30, speed: 62, hp, maxHp: hp, attack: 1, armor: 0, age: 0, fireIn: 1.2, slowIn: 0, hitIn: 0, slamIn: 3
   };
   resolveCover(state.terrain, state.boss);
   state.enemies.push(state.boss);
@@ -82,9 +101,10 @@ export function clearFloor(state) {
   state.floorGold += bossGold;
   state.cores += campaign.cores.boss;
   resetAim(state);
-  // 结束首领战的弹幕和特殊事件，小怪与地面物资继续留在战场。
+  // 清理战场，保留地面物资，安全期结束后再开始生成敌人。
   Object.assign(state, {
     phase: 'cleared', relay: null, lightning: null, boss: null, trap: null, hostile: [], bullets: [], spawnIn: campaign.aftermath.spawnInterval,
+    enemies: [], safeUntil: state.elapsed + campaign.aftermath.safeSeconds, relaySettledAt: state.elapsed,
     rings: [], waves: [], summons: [], overdrive: 0, echoes: [], incoming: 0, notice: `首领已击败 · +${bossGold} 金币 · +${campaign.cores.boss} 星核`, noticeTime: 3
   });
   state.player.invulnerable = 0;
@@ -95,7 +115,7 @@ export function dropLoot(state, enemy) {
   if (enemy.kind === 'boss') return; // 首领奖励由清场逻辑统一结算。
   const elite = enemy.kind === 'elite';
   const aftermath = state.phase === 'cleared';
-  const rate = aftermath ? campaign.aftermath.goldRate : campaign.market.goldRate;
+  const rate = aftermath ? campaign.aftermath.goldRate : earlyMob(state, enemy) ? earlySkirmish.goldRate : campaign.market.goldRate;
   creditReward(state, 'gold', (elite ? 12 : 1) * rate);
   if (elite && !aftermath) {
     state.eliteKills++;
@@ -135,6 +155,7 @@ export function objectName(state, obj) {
     case 'chest': return '遗物宝箱';
     case 'forge': return '战斗工坊';
     case 'gate': return '召唤首领';
+    case 'bossKey': return '信标钥匙';
     case 'exit': return state.floor === campaign.floors.length ? '进入下一周目' : '前往下一层';
     case 'heal': return '治疗站';
     case 'potion': return '回血药';
@@ -145,7 +166,11 @@ export function objectName(state, obj) {
 export function interactionHint(state, obj) {
   if (!obj) return '';
   const name = objectName(state, obj);
-  if (obj.kind === 'gate' && campaign.relicBuild) return '空格 · 启动信标。留在圈内充能并击败首领';
+  if (obj.kind === 'gate') {
+    const needed = bossKillsNeeded(state);
+    if (!canSummonBoss(state)) return `${state.hasBossKey ? "已持有钥匙" : "需要信标钥匙"} · 击杀 ${Math.min(state.floorKills, needed)} / ${needed}`;
+    return '空格 · 启动信标。留在圈内充能并击败首领';
+  }
   if (obj.kind === 'cores') return `空格 · 星核商店 · 持有 ${state.cores} 枚 · 结算时余额等额转为成长点`;
   if (obj.kind === 'scrapper') return state.relicCount ? '空格 · 选择遗物免费分解为同品质碎片' : '回收机 · 暂无遗物';
   if (obj.kind === 'printer') {
@@ -155,7 +180,7 @@ export function interactionHint(state, obj) {
       : printerInputs(state, obj).length ? '空格 · 查看可随机置换的同品质遗物' : '缺少同品质碎片或其他同品质遗物';
     return `${rarities[tier].name} · ${name} · ${detail}\n${action}`;
   }
-  if (obj.kind === 'exit') return `空格 · ${name} · ${state.gold} 金币转为 ${Math.floor(state.gold / campaign.goldPerXp)} 经验`;
+  if (obj.kind === 'exit') return `空格 · ${name} · 每 ${campaign.goldPerXp} 金换 1 经验 · ${state.gold} 金 → ${Math.floor(state.gold / campaign.goldPerXp)} 经验`;
   if (obj.kind === 'shop') {
     const { tier, detail } = relics[obj.key];
     const gold = state.gold < obj.price ? '金币不足' : `空格购买 ${obj.price} 金`;
@@ -180,7 +205,25 @@ export function interactionHint(state, obj) {
 }
 
 function healAmount(state) {
-  return Math.round(campaign.healAmount * (1 + (state.effects.healing ?? 0)));
+  return Number((campaign.healAmount * healingMultiplier(state)).toFixed(2));
+}
+
+// 使用与实际互动相同的最近物体，避免提示和按键选中不同的道具。
+export function groundItemInfo(state, obj) {
+  if (obj?.kind === 'relic') {
+    const { tier, name, detail } = relics[obj.key];
+    return {
+      title: `${rarities[tier].name} · ${name}`, color: rarities[tier].color,
+      detail: detail.split('。')[0], action: '空格拾取'
+    };
+  }
+  if (obj?.kind === 'potion') {
+    return {
+      title: '回血药', color: '#82dfa6', detail: `回复 ${healAmount(state)} 点生命`,
+      action: state.player.hp >= state.player.maxHp ? '生命已满' : '空格拾取'
+    };
+  }
+  return null;
 }
 
 export function interact(state, { nextDifficulty } = {}) {
@@ -203,8 +246,8 @@ export function interact(state, { nextDifficulty } = {}) {
       enterFloor(state, true);
       return;
     case 'chest':
-      changeRelic(state, obj.key);
-      message = `获得${rarities[relics[obj.key].tier].name}遗物 · ${relics[obj.key].name} · ${relics[obj.key].detail}`;
+      changeRelic(state, obj.key, 1, '宝箱');
+      message = '';
       break;
     case 'forge': return 'forge';
     case 'exit':
@@ -222,18 +265,25 @@ export function interact(state, { nextDifficulty } = {}) {
       return;
     case 'cores': return 'cores';
     case 'gate': return summonBoss(state);
+    case 'bossKey':
+      state.hasBossKey = true;
+      message = '已取得信标钥匙 · 跟随箭头前往信标';
+      break;
     case 'heal':
     case 'potion':
       if (player.hp >= player.maxHp) return;
-      player.hp = Math.min(player.maxHp, player.hp + healAmount(state));
+      restoreHealth(state, campaign.healAmount);
       break;
     default:
-      changeRelic(state, obj.key);
+      changeRelic(state, obj.key, 1, obj.kind === 'shop' ? '地图商店' : '地面拾取');
+      message = '';
   }
   state.gold -= obj.price ?? 0;
   if (obj.group) state.objects = state.objects.filter(item => item.group !== obj.group);
   else if (obj.kind !== 'heal') state.objects.splice(state.objects.indexOf(obj), 1);
   if (obj.kind === 'chest' || obj.kind === 'shop') raiseMapPrices(state, obj.kind);
-  state.notice = message;
-  state.noticeTime = 1.4;
+  if (message) {
+    state.notice = message;
+    state.noticeTime = 1.4;
+  }
 }

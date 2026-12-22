@@ -8,13 +8,16 @@ import { campaign, difficulties, viewport } from './data/balance.js';
 import { categories, renderCatalog } from './catalog.js';
 import { interact } from './expedition.js';
 import { characters, defaultCharacter, playableCharacters } from './data/characters.js';
-import { rarities, relics, talentRules, talents } from './data/progression.js';
+import { rarities, relics, talentRules, talents, trainingGroups } from './data/progression.js';
+import { shooterRules } from './data/shooter.js';
 import { weaponTypes } from './data/weapons.js';
 import { createRound, update } from './combat.js';
+import { draftRules, runTalents } from './data/runTalents.js';
 import { advanceLevels } from './progression.js';
 import { forgeMenuItem, skillMenuItem } from './forge.js';
 import { draw } from './render.js';
-import { awaken, train, loadProgress, saveProgress } from './save.js';
+import { drawTitle } from './title.js';
+import { awaken, train, refundTraining, loadProgress, saveProgress } from './save.js';
 import { bindAimButtons, bindJoystick, touchInput } from './touch.js';
 import { formatTime, handleChoiceKey, hidePanel, onPause, setupBag, showPanel, syncHud } from './ui.js';
 
@@ -30,6 +33,8 @@ let saveAvailable = true;
 let state = createRound(progress);
 let mode = 'menu';
 let selectedCharacter = defaultCharacter;
+let difficultyBack = showMenu;
+const solo = playableCharacters.length === 1;
 
 function enterPanel(nextMode, title, description, options) {
   resetTouchAim();
@@ -44,7 +49,7 @@ function enterPanel(nextMode, title, description, options) {
 
 function resume() {
   mode = 'playing';
-  hidePanel();
+  hidePanel(state);
 }
 
 function start(difficulty) {
@@ -55,15 +60,15 @@ function start(difficulty) {
 }
 
 function pause() {
-  const summary = [state.character.passive, ...['e', 'r'].map(key => key.toUpperCase() + ' · ' + state.kit[key].name + ' · ' + state.kit[key].detail), state.trait ? state.trait[0] + ' · ' + state.trait[1] : '未装备局外觉醒', ...state.picks.map(pick => `${pick.name} · ${pick.detail}`)];
+  const summary = [state.character.passive, ...['e', 'r'].map(key => key.toUpperCase() + ' · ' + state.kit[key].name + ' · ' + state.kit[key].detail), state.trait ? state.trait[0] + ' · ' + state.trait[1] : '未装备局外觉醒', ...Object.entries(state.talentRanks).map(([key, rank]) => `${runTalents[key].name}  ${rank} 级`)];
   enterPanel('paused', `${state.character.name} · 已暂停`, summary.join('\n'), [{ label: '继续', select: resume }]);
 }
 
 function showMenu() {
-  const controls = touchInput.matches ? '左侧摇杆移动。轻点 E / R 自动施放，拖动瞄准。轻点「互动」拾取，拖动接管普攻。'
-    : '左键按住瞄准，松开自动。按住 E / R 预览，松开释放，右键取消。';
-  enterPanel('menu', '六层远征', controls + '绿点回收、紫点打印。到红点开启信标，击败首领并完成充能。',
-    [{ label: '开始游戏', select: showCharacters }, { label: '局外成长', select: showTalents }, { label: '道具图鉴', select: showCatalog }]);
+  enterPanel('menu', '失序脉冲', touchInput.matches ? '左侧摇杆移动 · 轻点按钮施放技能' : 'W A S D  选择　 /　 空格  确认',
+    [{ label: '开始游戏', select: solo ? () => showDifficulty() : showCharacters },
+      { label: '局外成长', select: solo ? () => showGrowth(defaultCharacter) : showTalents },
+      { label: '道具图鉴', select: showCatalog }]);
 }
 
 function showCatalog() {
@@ -79,12 +84,13 @@ function filterCatalog(category) {
   const count = renderCatalog(category);
   const buttons = document.getElementById('actions').children;
   Object.keys(categories).forEach((key, index) => buttons[index].setAttribute('aria-pressed', String(key === category)));
-  const source = category === 'all' || ['common', 'rare', 'epic', 'legendary'].includes(category)
+  const source = category === 'talents' ? `每 ${draftRules.interval} 级三选一 · 传说限选一项` : category === 'all' || ['common', 'rare', 'epic', 'legendary'].includes(category)
     ? '探索、击杀、商店或打印获得 · 可叠加' : '显示基础数值';
   document.getElementById('description').textContent = `${categories[category]} · ${count} 项 · ${source}`;
 }
 
 function showDifficulty(nextCycle = false) {
+  difficultyBack = nextCycle ? resume : solo ? showMenu : showCharacters;
   const percent = value => Math.round(value * 100) + '%';
   const options = Object.values(difficulties).map(difficulty => ({
     label: difficulty.name,
@@ -97,7 +103,7 @@ function showDifficulty(nextCycle = false) {
   }));
   const title = nextCycle ? `第 ${state.cycle + 1} 周目难度` : '选择难度';
   enterPanel('difficulty', title, '敌人属性倍率 · 每个周目都可以重新选择', [
-    ...options, { label: '返回', select: nextCycle ? resume : showCharacters }
+    ...options, { label: '返回', select: difficultyBack }
   ]);
 }
 
@@ -114,7 +120,7 @@ function showCharacters() {
       showDifficulty();
     }
   }));
-  enterPanel('characters', '选择角色', campaign.relicBuild ? '通过宝箱、商店与打印机改变普攻和技能' : '5、15、30 级从随机出现的两项天赋中选一项',
+  enterPanel('characters', '选择角色', '升级选择天赋，探索搜集遗物',
     [...options, { label: '返回', select: showMenu }]);
 }
 
@@ -128,23 +134,75 @@ function showTalents() {
     [...options, { label: '返回', select: showMenu }]);
 }
 
+let trainingBack = showMenu;
+
+function trainingValue(id, key) {
+  const hero = progress.heroes[id];
+  const character = characters[id];
+  const talent = talents[key];
+  const trait = kits[id].traits[hero.active]?.[2] ?? {};
+  const total = hero[key] * talent.value + (character.effects[talent.effect] ?? 0) + (trait[talent.effect] ?? 0);
+  const number = value => Number(value.toFixed(2));
+  if (key === 'health') return character.maxHp + hero[key] * talent.value;
+  if (['defense', 'armorPenetration', 'skillHaste'].includes(key)) return number(total);
+  if (key === 'speed') return number(character.speed * (1 + total));
+  if (key === 'range' && id === 'scout') return number(shooterRules.range * (1 + total) / 40) + ' 格';
+  if (key === 'critDamage') return number(150 + total * 100) + '%';
+  if (key === 'healing') return number(100 + total * 100) + '%';
+  return number(total * 100) + '%';
+}
+
 function showGrowth(id) {
   const hero = progress.heroes[id];
+  trainingBack = solo ? showMenu : showTalents;
+  const modules = Object.entries(trainingGroups).map(([name, keys]) => ({
+    label: name, detail: keys.map(key => talents[key].name + '  ' + trainingValue(id, key)).join('\n'),
+    select: () => showTrainingGroup(id, name)
+  }));
+  enterPanel('growth', characters[id].name + ' · 局外成长', `可用 ${progress.points} 点 · 每级 ${talentRules.cost} 点`, [
+    ...modules,
+    // { label: '角色觉醒', select: () => showAwakening(id) },
+    { label: '全部洗点', disabled: !Object.keys(talents).some(key => hero[key]), select: () => {
+      for (const key of Object.keys(talents)) while (refundTraining(progress, id, key)) {}
+      saveAvailable = saveProgress(progress);
+      showGrowth(id);
+    } },
+    { label: '返回', select: trainingBack }
+  ]);
+}
+
+function showTrainingGroup(id, name) {
+  trainingBack = () => showGrowth(id);
+  const options = trainingGroups[name].map(key => ({
+    label: `${talents[key].name} · ${trainingValue(id, key)}`,
+    detail: `Lv.${progress.heroes[id][key]}/${talents[key].maxLevel} · 每级 ${talents[key].detail}`,
+    select: () => showTrainingStat(id, name, key)
+  }));
+  enterPanel('training', name, `可用 ${progress.points} 点`, [...options, { label: '返回', select: trainingBack }]);
+}
+
+function showTrainingStat(id, group, key) {
+  const talent = talents[key];
+  const level = progress.heroes[id][key];
+  trainingBack = () => showTrainingGroup(id, group);
+  const change = action => () => {
+    if (action(progress, id, key)) saveAvailable = saveProgress(progress);
+    showTrainingStat(id, group, key);
+  };
+  enterPanel('training', talent.name, `当前 ${trainingValue(id, key)} · Lv.${level}/${talent.maxLevel} · 可用 ${progress.points} 点`, [
+    { label: `升级 · ${talentRules.cost} 点`, disabled: level >= talent.maxLevel || progress.points < talentRules.cost, select: change(train) },
+    { label: '退一级', disabled: !level, select: change(refundTraining) },
+    { label: '返回', select: trainingBack }
+  ]);
+}
+
+function showAwakening(id) {
+  const hero = progress.heroes[id];
+  trainingBack = () => showGrowth(id);
   const save = () => {
     saveAvailable = saveProgress(progress);
-    showGrowth(id);
+    showAwakening(id);
   };
-  const stats = Object.entries(talents).map(([key, talent]) => {
-    const level = hero[key];
-    const cost = talentRules.baseCost + level * talentRules.costPerLevel;
-    const full = level >= talentRules.maxLevel;
-    return {
-      label: `${talent.name} Lv.${level}`,
-      detail: talent.detail + (full ? ' · 已满' : ' · ' + cost + ' 点'),
-      disabled: full || progress.points < cost,
-      select: () => { if (train(progress, id, key)) save(); }
-    };
-  });
   const traits = kits[id].traits.map(([name, detail], index) => {
     const owned = hero.unlocked.includes(index);
     const active = hero.active === index;
@@ -155,9 +213,9 @@ function showGrowth(id) {
       select: () => { if (awaken(progress, id, index)) save(); }
     };
   });
-  const info = `成长点 ${progress.points} · 属性上限 5 级 · 觉醒三选一，已解锁可免费切换`;
-  enterPanel('growth', characters[id].name + ' · 天赋觉醒', info + (saveAvailable ? '' : ' · 暂存于当前页面'),
-    [...stats, ...traits, { label: '返回', select: showTalents }]);
+  const info = `成长点 ${progress.points} · 已解锁的觉醒可免费切换`;
+  enterPanel('training', characters[id].name + ' · 天赋觉醒', info + (saveAvailable ? '' : ' · 暂存于当前页面'),
+    [...traits, { label: '返回', select: trainingBack }]);
 }
 
 function finish(won = false) {
@@ -166,8 +224,9 @@ function finish(won = false) {
   progress.best = Math.max(progress.best, seconds);
   saveAvailable = saveProgress(progress);
   enterPanel('finished', won ? '远征通关' : '本轮结束', `存活 ${formatTime(seconds)} · 击倒 ${state.kills} · 剩余 ${reward} 星核 → ${reward} 成长点`,
-    [{ label: '再来一局', select: () => showDifficulty() }, { label: '更换角色', select: showCharacters },
-      { label: '局外成长', select: showTalents }, { label: '主菜单', select: showMenu }]);
+    [{ label: '再来一局', select: () => showDifficulty() },
+      ...(playableCharacters.length > 1 ? [{ label: '更换角色', select: showCharacters }] : []),
+      { label: '局外成长', select: solo ? () => showGrowth(defaultCharacter) : showTalents }, { label: '主菜单', select: showMenu }]);
 }
 
 function showCoreShop() {
@@ -213,15 +272,25 @@ function tick(step) {
 function checkUpgrade() {
   const talent = advanceLevels(state);
   if (!talent) return;
-  const choices = talent.choices.map(({ label, detail, apply }) => ({
-    label, detail,
+  const choices = talent.choices.map(({ label, detail, tier, apply }) => ({
+    label, detail, tier,
     select: () => {
       apply();
       resume();
       checkUpgrade();
     }
   }));
-  enterPanel('upgrade', state.character.name + ' · ' + state.level + ' 级天赋', '随机二选一 · 触发 12 秒爆发，伤害 +50%，攻速 +30%。', choices);
+  const routes = {};
+  for (const { key } of state.picks) {
+    const route = runTalents[key].route;
+    routes[route] = (routes[route] ?? 0) + 1;
+  }
+  const invested = Object.entries(routes).map(([route, count]) => route + ' ×' + count).join('　');
+  const hint = talent.choices.some(c => c.tier === rarities.legendary)
+    ? invested + '　·　传说本局限选一项'
+    : invested ? invested + '　·　' + (state.picks.length + 1) + ' / ' + draftRules.maxPicks + ' 次选择'
+      : '选择起手天赋 · 可混搭 · 同路线投入两次，第二层起可选史诗';
+  enterPanel('upgrade', `Lv.${state.level} · 局内天赋`, hint, choices);
 }
 
 function interactNearby() {
@@ -237,9 +306,12 @@ function interactNearby() {
 
 window.addEventListener('keydown', event => {
   if (event.code === 'Escape' && !event.repeat) {
-    if (mode === 'playing') pause();
+    if (mode === 'playing' && !document.getElementById('inventory').hidden) document.getElementById('close-bag').click();
+    else if (mode === 'playing') pause();
     else if (mode === 'machine' || mode === 'cores' || mode === 'paused' || mode === 'forge' || mode === 'exchange') resume();
-    else if (mode === 'growth') showTalents();
+    else if (mode === 'difficulty') difficultyBack();
+    else if (mode === 'growth' || mode === 'training') trainingBack();
+    else if (mode === 'characters') showMenu();
     else if (mode === 'catalog') showMenu();
     return;
   }
@@ -256,7 +328,10 @@ window.addEventListener('keydown', event => {
   if (event.code === 'KeyE' || event.code === 'KeyR') {
     const key = event.code === 'KeyE' ? 'e' : 'r';
     if (!event.repeat && !event.ctrlKey && !event.metaKey && !event.altKey &&
-        canAim() && !state.preview && !state.cooldowns[key]) state.preview = key;
+        canAim() && !state.preview && !state.cooldowns[key]) {
+      if (state.shooter) cast(state, key);
+      else state.preview = key;
+    }
     return;
   }
   if (event.code === 'Space') {
@@ -314,6 +389,7 @@ function startTouchAim(key) {
     };
   }
   if (!canAim() || state.preview || state.cooldowns[key]) return;
+  if (state.shooter) return { move() {}, end(_dragged, cancelled) { if (!cancelled) activateTouchAction(key); } };
   state.preview = key;
   state.touchPreview = true;
   return {
@@ -331,23 +407,52 @@ const resetTouchAim = bindAimButtons(document.querySelector('.touch-actions'), s
 bindAim(ctx.canvas, () => state, canAim);
 onPause(pause);
 setupBag(() => {
+  keys.clear();
   joystick.reset();
   resetTouchAim();
   resetAim(state);
 });
 
 let previousTime = null;
+let pressureAudio;
+window.addEventListener('pointerdown', enablePressureSound);
+window.addEventListener('keydown', enablePressureSound);
+
+function enablePressureSound() {
+  if (!window.AudioContext) return;
+  pressureAudio ??= new window.AudioContext();
+  if (pressureAudio.state === 'suspended') pressureAudio.resume().catch(() => {});
+}
+
+function playPressureSound() {
+  if (pressureAudio?.state !== 'running') return;
+  const now = pressureAudio.currentTime;
+  const tone = pressureAudio.createOscillator();
+  const volume = pressureAudio.createGain();
+  tone.frequency.setValueAtTime(650, now);
+  tone.frequency.exponentialRampToValueAtTime(1050, now + 0.045);
+  volume.gain.setValueAtTime(0.045, now);
+  volume.gain.exponentialRampToValueAtTime(0.001, now + 0.09);
+  tone.connect(volume).connect(pressureAudio.destination);
+  tone.start(now);
+  tone.stop(now + 0.09);
+}
+
 function frame(now) {
   // 将慢帧拆成小步，降低子弹穿过敌人却未命中的概率。
   let remaining = previousTime === null ? 0 : Math.min(0.1, (now - previousTime) / 1000);
   previousTime = now;
-  while (mode === 'playing' && remaining > 0) {
+  const shooter = state.shooter;
+  const breaks = shooter?.breaks;
+  while (mode === 'playing' && document.getElementById('inventory').hidden && remaining > 0) {
     const step = Math.min(1 / 60, remaining);
     tick(step);
     remaining -= step;
   }
+  if (shooter && shooter.breaks > breaks) playPressureSound();
   syncHud(state);
-  draw(ctx, state);
+  if (mode === 'menu') drawTitle(now);
+  else draw(ctx, state);
   requestAnimationFrame(frame);
 }
 

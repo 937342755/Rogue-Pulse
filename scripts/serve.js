@@ -18,7 +18,7 @@ export const server = createServer(async (request, response) => {
   const path = (request.url ?? '').split('?')[0];
   const file = path === '/' ? '/index.html' : path;
   // 仅提供页面、样式和游戏模块，避免将工作区其他文件暴露给浏览器。
-  if (!/^\/(index\.html|style\.css|src\/(?:data\/)?[a-z]+\.js)$/.test(file)) {
+  if (!/^\/(index\.html|style\.css|src\/(?:data\/)?[a-z][a-zA-Z0-9_-]*\.js)$/.test(file)) {
     response.writeHead(404).end();
     return;
   }

@@ -34,7 +34,7 @@ export function printItem(state, machine, confirmed = false) {
     source = inputs.find(([, count]) => (roll -= count) < 0)[0];
     changeRelic(state, source, -1);
   }
-  changeRelic(state, machine.key);
+  changeRelic(state, machine.key, 1, '打印机');
   state.notice = (source ? relics[source].name : rarities[tier].name + '碎片') + ' → ' + relics[machine.key].name;
   state.noticeTime = 1.5;
   return true;

@@ -10,6 +10,9 @@ export const difficulties = {
 };
 
 export const enemies = {
+  // 所有敌方子弹共用倍率，不影响敌人移动、重砸和玩家武器。
+  projectileSpeedRate: 0.75,
+  eliteVolley: { interval: 2.4, count: 3, enhancedCount: 5, angleStep: 0.34 },
   maxOnScreen: 150,
   firstSpawn: 0.35,
   minSpawnInterval: 0.12,
@@ -24,6 +27,16 @@ export const enemies = {
   baseDamage: 8,
   slowedSpeedMultiplier: 0.48
 };
+
+export const earlySkirmish = {
+  lastFloor: 2, spawnInterval: 4 / 3, reinforcedChance: 1 / 3,
+  rangedWarning: 0.42, goldRate: 160, xpRate: 133
+};
+
+export function earlyMob(state, enemy) {
+  return state.floor <= earlySkirmish.lastFloor && state.phase !== 'cleared'
+    && (enemy.kind === 'grunt' || enemy.kind === 'ranged');
+}
 
 export const campaign = {
   floors: ['雾林', '锈原', '暗礁', '熔井', '断层', '零域'],
@@ -40,14 +53,17 @@ export const campaign = {
   // 每个区域都有独立的商店和宝箱，防止随机点位扎堆。
   sectors: { columns: 3, rows: 2, chests: 3 },
   market: { priceStep: { chest: 2, shop: 3 }, priceCap: 0.5, coverage: 0.8, goldRate: 120 },
-  aftermath: { spawnInterval: 1.5, moveRate: 0.65, dangerRate: 0.4, goldRate: 40, xpRate: 40, lootRate: 0.4 },
+  aftermath: { safeSeconds: 120, spawnInterval: 1.5, moveRate: 0.65, cycleTimeRate: 0.4, goldRate: 40, xpRate: 40, lootRate: 0.4 },
   chestPrice: 28, potionCount: 10,
-  // 原型中由遗物决定输出路线，保留旧规则方便对照试玩。
+  // 沿用信标与无工坊的远征模式。局内天赋由 progression.js 单独结算。
   relicBuild: true,
-  dangerStep: 60, priceGrowth: 0.12, goldPerXp: 2,
+  danger: { baseInterval: 60, accelerateAt: 4, acceleratedIntervals: [30, 20, 15], healthPerLevel: 0.12, damagePerLevel: 0.06, speedPerLevel: 0.02, maxSpeedBonus: 0.36 },
+  bossUnlockKills: [125, 60, 75, 90, 105, 120],
+  keyHintAfter: 150,
+  priceGrowth: 0.12, goldPerXp: 5,
   cores: { elite: 1, eliteLimit: 5, boss: 5, price: 2, slots: 5 },
   relayRadius: 300, relaySeconds: [18, 23, 28, 32, 37, 45],
-  bossHealth: [115, 360, 850, 1450, 2600, 4800],
+  bossHealth: [100, 360, 850, 1450, 2600, 4800],
   bossChecks: {
     4: { seconds: 125, power: 1.25, pulseEvery: 6, pulseDamage: 25 },
     5: { seconds: 115, power: 1.5, pulseEvery: 5, pulseDamage: 32 },

@@ -1,7 +1,6 @@
 import { campaign, world } from './data/balance.js';
 import { stagePrice } from './danger.js';
-import { drawRelic, stockShop } from './economy.js';
-import { relics } from './data/progression.js';
+import { availableRelics, drawRelic, stockShop } from './economy.js';
 import { distance } from './math.js';
 
 const pick = array => array[Math.floor(Math.random() * array.length)];
@@ -10,7 +9,7 @@ const pick = array => array[Math.floor(Math.random() * array.length)];
 export function populateMap(state, center) {
   const { columns, rows, chests } = campaign.sectors;
   const cells = [];
-  const printerPool = Object.keys(relics);
+  const printerPool = availableRelics(state);
   const width = world.width / (columns * 4);
   const height = world.height / (rows * 4);
   function take(pool = cells) {
@@ -44,7 +43,7 @@ export function populateMap(state, center) {
       // 每区随机一个打印机，交错放置回收机，避免机器集中在一角。
       const printer = take(sector);
       sector.splice(sector.indexOf(printer), 1);
-      if (!printerPool.length) printerPool.push(...Object.keys(relics));
+      if (!printerPool.length) printerPool.push(...availableRelics(state));
       const key = drawRelic(state, printerPool);
       printerPool.splice(printerPool.indexOf(key), 1);
       state.objects.push({ ...printer, kind: 'printer', key });
@@ -53,5 +52,7 @@ export function populateMap(state, center) {
   }
   const gate = take(cells.filter(point => distance(point, center) > world.width * 0.32));
   state.objects.push({ ...gate, kind: 'gate' });
+  const keyCells = cells.filter(point => distance(point, center) > 700 && distance(point, gate) > 900);
+  state.objects.push({ ...take(keyCells.length ? keyCells : cells), kind: 'bossKey' });
   for (let i = 0; i < campaign.potionCount; i++) state.objects.push({ ...take(), kind: 'potion' });
 }

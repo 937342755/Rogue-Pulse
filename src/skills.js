@@ -2,6 +2,8 @@ import { manualSkillRange, manualTarget } from './aim.js';
 import { distance, extraTriggers } from './math.js';
 import { hit } from './effects.js';
 import { combatBalance } from './data/balance.js';
+import { hatRadius, useShooterSkill } from './shooter.js';
+import { grantShield, resistanceMultiplier, restoreHealth, skillHaste } from './stats.js';
 
 export function droneCount(state) {
   return (state.effects.drones ?? 0) + state.summons.reduce((count, squad) => count + squad.count, 0);
@@ -30,14 +32,14 @@ function reach(skill, fx) {
 }
 
 export function cooldown(state, key) {
-  const speed = 1 + (state.effects.cooling ?? 0) + (state.skillLevels[key] - 1) * 0.15;
-  return state.kit[key].cd / speed;
+  return state.kit[key].cd * resistanceMultiplier(skillHaste(state, key));
 }
 
 // 预览和释放共用同一落点。左键只接管指向型攻击，自身技能仍以玩家为中心。
 export function skillPlan(state, key) {
   const skill = state.kit[key];
   const player = state.player;
+  if (state.shooter) return { x: player.x, y: player.y, radius: key === 'e' ? hatRadius(state) : 0, valid: true };
   const radius = reach(skill, state.effects);
   const offset = state.touchPreview ? state.touchSkillAim : state.aim;
   const manual = manualTarget(state, offset);
@@ -57,6 +59,11 @@ export function skillPlan(state, key) {
 export function cast(state, key) {
   const skill = state.kit?.[key];
   if (!skill || state.cooldowns[key] > 0 || !['boss', 'explore', 'cleared'].includes(state.phase)) return false;
+  if (state.shooter) {
+    state.cooldowns[key] = cooldown(state, key);
+    useShooterSkill(state, key);
+    return true;
+  }
   const plan = skillPlan(state, key);
   if (!plan.valid) {
     state.notice = '附近没有目标';
@@ -77,6 +84,7 @@ export function cast(state, key) {
   if (key === 'e') shorten(state, 'r', fx.linkR ?? 0);
   if (fx.afterCast) state.overdrive = 4;
   if (skill.invulnerable) state.player.invulnerable = Math.max(state.player.invulnerable, skill.invulnerable);
+  if (skill.shield) grantShield(state, skill.shield);
   strike(state, wave);
   if (wave.remaining) state.waves.push(wave);
   return true;
@@ -90,18 +98,13 @@ function strike(state, wave) {
     state.meiyan.castAt = state.meiyan.time;
     state.meiyan.skill = wave.key;
   }
-  if (state.scout) {
-    if (wave.key === 'e') {
-      state.scout.pierce = state.scout.time;
-      state.scout.pierceAngle = angle;
-    } else state.scout.storm = state.scout.time;
-  }
   const fx = state.effects;
   const origin = skill.track && !wave.manual ? nearest(state) ?? wave : skill.target ? wave : state.player;
   const bonus = skill.roll ? fx.loaded ? skill.roll : Math.floor(Math.random() * (skill.roll + 1)) : 0;
   const training = 1 + (state.skillLevels[wave.key] - 1) * 0.3;
   const damage = (skill.damage + bonus) * training
-    * (1 + (fx.skillPower ?? 0) + (fx.attack ?? 0)) * (state.surge > 0 ? combatBalance.surge.damage : 1);
+    * (1 + (fx.skillPower ?? 0) + (fx.attack ?? 0) * (skill.attackScaling ?? 1))
+    * (state.surge > 0 ? combatBalance.surge.damage : 1);
   let hits = 0;
   for (const enemy of state.enemies) {
     if (enemy.hp <= 0 || distance(origin, enemy) > radius + enemy.r) continue;
@@ -118,7 +121,7 @@ function strike(state, wave) {
     hits++;
   }
   if (skill.clear) state.hostile = state.hostile.filter(shot => distance(origin, shot) > radius);
-  if (skill.heal) state.player.hp = Math.min(state.player.maxHp, state.player.hp + Math.min(hits, skill.heal));
+  if (skill.heal) restoreHealth(state, Math.min(hits, skill.heal));
   state.rings.push({ x: origin.x, y: origin.y, radius, age: 0, angle, width,
     color: skill === state.kit.r ? '255, 202, 89' : '102, 227, 255' });
   wave.remaining--;

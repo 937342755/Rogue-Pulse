@@ -1,8 +1,11 @@
 import { campaign, combatBalance } from './data/balance.js';
 import { experience } from './data/progression.js';
+import { runOffer } from './runTalents.js';
 import { pathLevels, paths } from './data/paths.js';
 
+// 未开放角色仍可用旧路线做开发对照。
 export function characterOffer(state) {
+  if (state.shooter) return runOffer(state);
   const index = pathLevels.indexOf(state.level);
   if (index < 0 || !state.character.paths || state.picks.some(pick => pick.level === state.level)) return;
   if (state.talentOffer?.level === state.level) return state.talentOffer;
@@ -32,16 +35,14 @@ export function characterOffer(state) {
 
 // 同时获得多笔经验时逐级结算，遇到天赋先等玩家选择，再继续处理剩余经验。
 export function advanceLevels(state, { relicBuild = campaign.relicBuild } = {}) {
-  if (state.talentOffer?.level === state.level) return state.talentOffer;
+  if (state.talentOffer) return state.talentOffer;
   while (state.xp >= state.xpNeeded) {
     state.xp -= state.xpNeeded;
     state.level++;
     state.xpNeeded = Math.min(experience.limit, state.xpNeeded + experience.increase);
-    if (relicBuild) {
-      // 经验只提供少量生命上限，不治疗，不增加输出。
-      state.player.maxHp++;
-      continue;
-    }
+    // 基础升级保留一点生命上限，专属机制只由局内天赋授予。
+    if (relicBuild) state.player.maxHp++;
+    if (relicBuild && !state.shooter) continue;
     const talent = characterOffer(state);
     if (talent) return talent;
   }

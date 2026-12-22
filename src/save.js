@@ -13,7 +13,11 @@ export function loadProgress() {
     // 旧版共用的属性等级继承到每个角色，之后分别升级。
     const data = saved?.heroes?.[id] ?? saved;
     const hero = {};
-    for (const key of Object.keys(talents)) hero[key] = Math.min(talentRules.maxLevel, natural(data?.[key]));
+    for (const key of Object.keys(talents)) hero[key] = Math.min(talents[key].maxLevel, natural(data?.[key]));
+    hero.legacyLevels = {};
+    for (const key of Object.keys(talents)) {
+      hero.legacyLevels[key] = Math.min(hero[key], natural(data?.legacyLevels?.[key] ?? (data?.legacyLevels ? 0 : data?.[key])));
+    }
     hero.unlocked = kits[id].traits.flatMap((_, i) => Array.isArray(data?.unlocked) && data.unlocked.includes(i) ? [i] : []);
     hero.active = hero.unlocked.includes(data?.active) ? data.active : null;
     heroes[id] = hero;
@@ -23,11 +27,23 @@ export function loadProgress() {
 
 export function train(progress, id, key) {
   const hero = progress.heroes[id];
-  if (!hero || !Object.hasOwn(talents, key) || hero[key] >= talentRules.maxLevel) return false;
-  const cost = talentRules.baseCost + hero[key] * talentRules.costPerLevel;
+  if (!hero || !Object.hasOwn(talents, key) || hero[key] >= talents[key].maxLevel) return false;
+  const cost = talentRules.cost;
   if (progress.points < cost) return false;
   progress.points -= cost;
   hero[key]++;
+  return true;
+}
+
+export function refundTraining(progress, id, key) {
+  const hero = progress.heroes[id];
+  if (!hero || !Object.hasOwn(talents, key) || !hero[key]) return false;
+  const level = hero[key]--;
+  const legacy = hero.legacyLevels?.[key] ?? 0;
+  if (level <= legacy) {
+    progress.points += 3 + (level - 1) * 2;
+    hero.legacyLevels[key]--;
+  } else progress.points += talentRules.cost;
   return true;
 }
 

@@ -1,23 +1,36 @@
+import { runTalents, draftRules } from './data/runTalents.js';
 import { kits } from './data/skills.js';
 import { characters, playableCharacters } from './data/characters.js';
 import { campaign } from './data/balance.js';
 import { rarities, relics } from './data/progression.js';
 import { weaponTypes } from './data/weapons.js';
+import { relicPool } from './economy.js';
 
 export const categories = {
   all: '全部遗物', common: '普通', rare: '稀有', epic: '史诗', legendary: '传说',
-  signature: '角色普攻', skills: '主动技能', supply: '补给'
+  talents: '局内天赋', signature: '角色普攻', skills: '主动技能', supply: '补给'
 };
 
 // 图鉴与实际掉落共用配置。新增武器或遗物后无需维护另一份名称和数值表。
 export function catalogEntries(category) {
+  if (category === 'talents') {
+    return Object.values(runTalents).map(({ route, name, tier, ranks, starter, standalone }) => {
+      const gate = draftRules.tiers[tier];
+      const condition = starter ? '起手可选' : standalone ? '可独立生效' : tier === 'rare' ? '需本路线起手天赋'
+        : tier === 'epic' ? `第 ${gate.floor} 层起 · 本路线投入 ${gate.points} 次`
+          : `第 ${gate.floor} 层起 · 需本路线史诗 · 全局限一项`;
+      return { name: route + ' · ' + name, color: rarities[tier].color,
+        detail: ranks.map((text, i) => ranks.length > 1 ? (i + 1) + ' 级 · ' + text : text).join('\n'),
+        source: rarities[tier].name + ' · ' + condition };
+    });
+  }
   if (category === 'supply') {
     return [
       { name: '星核', detail: `每层前 ${campaign.cores.eliteLimit} 只精英各 +${campaign.cores.elite}，首领 +${campaign.cores.boss}。星核商店每件 ${campaign.cores.price} 枚，刷新从 1 枚起逐次翻倍，余额等额转为成长点` },
       { name: '遗物宝箱', detail: `每层 ${campaign.sectors.columns * campaign.sectors.rows * campaign.sectors.chests} 个，${campaign.chestPrice} 金币起，按进图时危险等级定价，精英掉落的遗物可免费拾取` },
       { name: '回血药', detail: `地面拾取 · 回复 ${campaign.healAmount} 点生命` },
       { name: '治疗站', detail: `休息区 · ${campaign.healPrice} 金币回复 ${campaign.healAmount} 点生命` },
-      { name: '战斗经验', detail: '击杀直接获得经验，离开休息区时剩余金币也会转成经验' },
+      { name: '战斗经验', detail: `击杀直接获得经验，离开休息区时每 ${campaign.goldPerXp} 金币转为 1 经验，不足部分清空` },
       { name: '越级兑换', detail: `休息区「升」 · 任意混搭 低一级遗物与碎片，白升蓝 3 份、蓝升紫 4 份、紫升金 5 份，换一件高一级商品` },
       { name: '回收机', detail: '地图绿点 · 免费将一件遗物分解为一枚同品质碎片' },
       { name: '打印机', detail: '地图紫点 · 固定产出一种遗物，优先消耗同品质碎片，否则可确认随机置换一件同品质遗物' }
@@ -36,11 +49,12 @@ export function catalogEntries(category) {
       source: `${characters[id].name} · ${key.toUpperCase()} · 冷却 ${kits[id][key].cd} 秒`
     })));
   }
-  return Object.values(relics)
+  return [...new Set(playableCharacters.flatMap(id => relicPool(id)))]
+    .map(key => relics[key])
     .filter(item => category === 'all' || item.tier === category)
     .map(item => ({
       ...item, color: rarities[item.tier].color,
-      source: `${rarities[item.tier].name} · 打印机同品质 1:1 置换`
+      source: `${rarities[item.tier].name} · 打印机同品质 1:1 置换${item.requires ? ' · 掉落前需持有' + relics[item.requires].name : ''}`
     }));
 }
 

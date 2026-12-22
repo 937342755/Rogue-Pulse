@@ -1,10 +1,13 @@
 import { manualTarget } from './aim.js';
 import { drawMeiyan, drawCharm } from './meiyan.js';
-import { drawScout } from './scout.js';
+import { drawScout, drawScoutHat } from './scout.js';
 import { droneCount, skillPlan } from './skills.js';
 import { viewport } from './data/balance.js';
 import { drawTerrain, drawObjects, drawDanger, drawRadar } from './field.js';
 import { companionPosition } from './weapons.js';
+import { shooterRules } from './data/shooter.js';
+import { bossGuideTarget } from './expedition.js';
+import { pressureHits, vulnerability } from './shooter.js';
 
 function dot(ctx, x, y, radius, color) {
   ctx.fillStyle = color;
@@ -22,8 +25,21 @@ export function draw(ctx, state) {
   ctx.translate(viewport.width / 2 - player.x, viewport.height / 2 - player.y);
   drawTerrain(ctx, state);
   drawObjects(ctx, state);
+  for (const hat of state.shooter?.hats ?? []) {
+    ctx.strokeStyle = '#f795b8aa';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.arc(hat.x, hat.y, hat.radius, 0, 2 * Math.PI);
+    ctx.stroke();
+    drawScoutHat(ctx, hat.x, hat.y);
+    for (let i = 0; i < hat.charge; i++) dot(ctx, hat.x - 6 + i * 6, hat.y - 16, 2, '#ffd581');
+  }
+  for (const echo of state.echoes) {
+    if (echo.decoy) drawScoutHat(ctx, echo.x, echo.y);
+  }
 
   for (const enemy of state.enemies) {
+    if (enemy.windup) drawRangedWarning(ctx, enemy);
     ctx.fillStyle = enemy.hitIn ? '#fff2ca' : enemy.slowIn ? '#90b9f0' : '#ef7767';
     if (enemy.burning > 0) dot(ctx, enemy.x, enemy.y, 12, '#ff8228');
     if (enemy.frozen > 0) ctx.fillStyle = '#bdf6ff';
@@ -41,7 +57,14 @@ export function draw(ctx, state) {
       dot(ctx, enemy.x, enemy.y, enemy.r * 0.28, '#fff0cb');
       ctx.fillStyle = '#ffe0b5';
       ctx.fillRect(enemy.x - enemy.r, enemy.y - enemy.r - 8, 2 * enemy.r * enemy.hp / enemy.maxHp, 3);
-    } else ctx.fillRect(enemy.x - 8, enemy.y - 8, 16, 16);
+    } else {
+      ctx.fillRect(enemy.x - 8, enemy.y - 8, 16, 16);
+      if (enemy.reinforced) {
+        ctx.fillStyle = '#ffd6a0';
+        ctx.fillRect(enemy.x - 5, enemy.y - 5, 10, 3);
+      }
+    }
+    if (state.shooter) drawPressure(ctx, state, enemy);
   }
   for (const bullet of state.bullets) {
     const { visual, color } = bullet.type;
@@ -117,8 +140,78 @@ export function draw(ctx, state) {
     dot(ctx, player.x, player.y, player.r + 4, state.character.outline);
     dot(ctx, player.x, player.y, player.r, flash ? '#ffffff' : state.character.color);
   }
+  if (state.shooter && state.phase !== 'rest') drawAmmoArc(ctx, state);
+  drawBossGuide(ctx, state);
   ctx.restore();
   drawRadar(ctx, state);
+}
+
+function drawPressure(ctx, state, enemy) {
+  const marked = vulnerability(state, enemy) > 0;
+  if (!marked && (state.shooter.target !== enemy || !enemy.pressure)) return;
+  const y = enemy.y - enemy.r - 17;
+  const justBroke = enemy.pressureFlash > state.elapsed;
+  for (let i = 0; i < pressureHits(state); i++) {
+    ctx.fillStyle = justBroke ? '#fff8d4' : marked ? '#ffcc74' : i < enemy.pressure ? '#75e5ff' : '#374555';
+    ctx.fillRect(enemy.x - 14 + i * 7, y, 5, justBroke ? 5 : 3);
+  }
+}
+
+function drawRangedWarning(ctx, enemy) {
+  const { angle } = enemy.windup;
+  ctx.save();
+  ctx.strokeStyle = '#ffc27c';
+  ctx.lineWidth = 2;
+  ctx.setLineDash([8, 6]);
+  ctx.beginPath();
+  ctx.moveTo(enemy.x, enemy.y);
+  ctx.lineTo(enemy.x + Math.cos(angle) * 190, enemy.y + Math.sin(angle) * 190);
+  ctx.stroke();
+  ctx.restore();
+}
+
+function drawBossGuide(ctx, state) {
+  const target = bossGuideTarget(state);
+  if (!target) return;
+  const dx = target.x - state.player.x;
+  const dy = target.y - state.player.y;
+  if (Math.hypot(dx, dy) < 55) return;
+  ctx.save();
+  ctx.translate(state.player.x, state.player.y);
+  ctx.rotate(Math.atan2(dy, dx));
+  ctx.beginPath();
+  ctx.moveTo(61, 0);
+  ctx.lineTo(46, -8);
+  ctx.lineTo(49, 0);
+  ctx.lineTo(46, 8);
+  ctx.closePath();
+  ctx.lineWidth = 3;
+  ctx.strokeStyle = '#0b1228';
+  ctx.fillStyle = state.hasBossKey ? '#ff9b86' : '#ffd66c';
+  ctx.stroke();
+  ctx.fill();
+  ctx.restore();
+}
+
+function drawAmmoArc(ctx, state) {
+  const { player, shooter } = state;
+  const reloading = shooter.reload > 0;
+  const progress = reloading ? 1 - shooter.reload / shooter.reloadTotal : shooter.ammo / shooterRules.capacity;
+  const start = -Math.PI / 8;
+  const end = Math.PI / 8;
+  ctx.save();
+  ctx.lineWidth = 7;
+  ctx.strokeStyle = '#1c292d';
+  ctx.beginPath();
+  ctx.arc(player.x, player.y - 5, 35, start, end);
+  ctx.stroke();
+  ctx.lineWidth = 4;
+  ctx.lineCap = 'round';
+  ctx.strokeStyle = reloading ? '#ffd781' : '#59f6ff';
+  ctx.beginPath();
+  ctx.arc(player.x, player.y - 5, 35, start, start + (end - start) * progress);
+  ctx.stroke();
+  ctx.restore();
 }
 
 function drawAim(ctx, state) {

@@ -1,13 +1,16 @@
-import { pathLevels } from './data/paths.js';
+import { nextTalentLevel } from './runTalents.js';
+import { runTalents, draftRules } from './data/runTalents.js';
 import { cooldown } from './skills.js';
 import { rarities, relics } from './data/progression.js';
 import { campaign } from './data/balance.js';
-import { dangerNames } from './danger.js';
-import { interactionHint, nearestObject } from './expedition.js';
+import { dangerInterval, dangerNames } from './danger.js';
+import { bossKillsNeeded, canSummonBoss, groundItemInfo, interactionHint, nearestObject } from './expedition.js';
 import { weaponTypes } from './data/weapons.js';
 
 import { branchNames } from './forge.js';
 import { touchInput } from './touch.js';
+import { shooterRules } from './data/shooter.js';
+import { attackRange, critChance, critMultiplier, healingMultiplier, playerArmor, playerSpeed, skillHaste } from './stats.js';
 
 const ui = { controls: document.getElementById('controls') };
 for (const id of ['cores','abilities','danger','danger-bar','danger-label','danger-next','danger-info','stage','gold','objective','prompt','bag-toggle','inventory','close-bag','contents']) {
@@ -23,6 +26,61 @@ const abilities = ['e', 'r'].map(key => ({
   touchButton: document.getElementById('touch-' + key)
 }));
 const touchControls = document.getElementById('touch-controls');
+const ammoHud = document.getElementById('ammo-hud');
+const ammoCount = document.getElementById('ammo-count');
+const reloadLabel = document.getElementById('reload-label');
+const groundItem = document.getElementById('ground-item');
+const groundName = document.getElementById('ground-item-name');
+const groundAction = document.getElementById('ground-item-action');
+const relicToast = document.getElementById('relic-toast');
+const relicName = document.getElementById('relic-toast-name');
+const bossUnlock = document.getElementById('boss-unlock');
+const bossUnlockLabel = document.getElementById('boss-unlock-label');
+const bossUnlockBar = document.getElementById('boss-unlock-bar');
+const relayHud = document.getElementById('relay-hud');
+const relayLabel = document.getElementById('relay-label');
+const relayPercent = document.getElementById('relay-percent');
+const relayDial = document.getElementById('relay-dial');
+const relayInstruction = document.getElementById('relay-instruction');
+const digitSegments = ['abcdef', 'bc', 'abdeg', 'abcdg', 'bcfg', 'acdfg', 'acdefg', 'abc', 'abcdefg', 'abcdfg'];
+let displayedCharge = -1;
+
+function showRelayCharge(charge) {
+  if (displayedCharge === charge) return;
+  displayedCharge = charge;
+  relayDial.style.setProperty('--charge', charge + '%');
+  relayDial.setAttribute('aria-valuenow', String(charge));
+  relayPercent.replaceChildren();
+  for (const value of String(charge)) {
+    const digit = document.createElement('span');
+    digit.className = 'relay-digit';
+    for (const segment of 'abcdefg') {
+      const bar = document.createElement('i');
+      bar.dataset.segment = segment;
+      bar.classList.toggle('lit', digitSegments[Number(value)].includes(segment));
+      digit.append(bar);
+    }
+    relayPercent.append(digit);
+  }
+  relayPercent.append('%');
+}
+const floorIntro = document.getElementById('floor-intro');
+
+function syncRelayHud(state) {
+  const relay = state.relay;
+  const settled = state.phase === 'cleared' && state.elapsed - state.relaySettledAt < 3.5;
+  relayHud.hidden = !ui.overlay.hidden || !ui.inventory.hidden || (!relay && !settled);
+  if (relayHud.hidden) return;
+  const charge = settled ? 100 : Math.min(100, Math.floor(relay.time / relay.needed * 100));
+  const outside = relay && Math.hypot(state.player.x - relay.x, state.player.y - relay.y) > relay.radius;
+  const needsCapture = state.bossDefeated && charge < 100;
+  relayHud.dataset.status = settled ? 'settled' : needsCapture && outside ? 'capture' : 'charging';
+  relayLabel.textContent = settled ? '信标已稳定' : needsCapture ? '占领信标' : '信标充能';
+  showRelayCharge(charge);
+  relayInstruction.textContent = settled ? '安全搜刮期开始' : charge === 100 ? '击败首领'
+    : outside ? '进入信标圈充能' : '充能中';
+}
+let visibleAcquisition;
 
 function syncCombatHud(state) {
   const safe = state.phase === 'rest';
@@ -42,19 +100,20 @@ function syncCombatHud(state) {
       touchButton.disabled = left > 0;
       touchButton.lastElementChild.textContent = seconds;
       touchButton.style.setProperty('--recharge', recharge + 'turn');
-      touchButton.setAttribute('aria-label', state.kit[key].name + ' · ' + time.textContent + ' · 可拖动瞄准');
+      touchButton.setAttribute('aria-label', state.kit[key].name + ' · ' + time.textContent + (state.shooter ? ' · 轻点施放' : ' · 可拖动瞄准'));
     }
   }
   const level = state.danger;
   const stage = Math.min(level, dangerNames.length - 1);
-  const remaining = (level + 1) * campaign.dangerStep - state.cycleTime;
+  const interval = dangerInterval(level, state.bossDefeated);
+  const remaining = interval - state.dangerTime;
   ui.danger.style.setProperty('--fill', ['#93dac2','#d3dc73','#ffc26c','#ff965e','#ff7163','#ff5071'][stage]);
   ui['danger-label'].textContent = `危险 ${level} · ${dangerNames[stage]}`;
-  ui['danger-bar'].max = campaign.dangerStep;
-  ui['danger-bar'].value = Math.max(0, campaign.dangerStep - remaining);
-  const dangerRate = state.phase === 'cleared' ? campaign.aftermath.dangerRate : 1;
-  ui['danger-next'].textContent = Math.ceil(remaining / dangerRate) + ' 秒后 · ' + (dangerNames[level + 1] ?? '危险升级');
-  ui['danger-info'].textContent = state.phase === 'cleared' ? '金币、经验收益 40% · 危险增长放缓' : '黄箱 · 蓝店 · 绿点回收 · 紫点打印';
+  ui['danger-bar'].max = interval;
+  ui['danger-bar'].value = state.dangerTime;
+  ui['danger-next'].textContent = state.phase === 'cleared' && state.elapsed < state.safeUntil
+    ? '计时暂停' : Math.ceil(remaining) + ' 秒后 · ' + (dangerNames[level + 1] ?? '危险升级');
+  ui['danger-info'].textContent = state.phase === 'cleared' ? '金币、经验收益 40% · 每分钟升一级' : '每升一级，怪物生命、伤害和移速提高';
 }
 
 export function formatTime(seconds) {
@@ -62,22 +121,52 @@ export function formatTime(seconds) {
 }
 
 export function syncHud(state) {
+  syncRelayHud(state);
+  floorIntro.hidden = !ui.overlay.hidden || !ui.inventory.hidden || state.phase !== 'explore' || state.floorTime >= 5;
   const touch = touchInput.matches;
   touchControls.hidden = !touch || !ui.overlay.hidden || !ui.inventory.hidden;
   const rest = state.phase === 'rest';
+  ammoHud.hidden = !ui.overlay.hidden || rest || !state.shooter;
+  if (!ammoHud.hidden) {
+    const count = `${state.shooter.ammo} / ${shooterRules.capacity}`;
+    if (ammoCount.textContent !== count) ammoCount.textContent = count;
+    reloadLabel.hidden = !state.shooter.reload;
+  }
+  groundItem.hidden = true;
+  const acquisition = state.relicHistory[0];
+  relicToast.hidden = !ui.overlay.hidden || !ui.inventory.hidden || !acquisition || state.elapsed >= state.relicToastUntil;
+  if (!relicToast.hidden && acquisition !== visibleAcquisition) {
+    const item = relics[acquisition.key];
+    const tier = rarities[item.tier];
+    visibleAcquisition = acquisition;
+    relicName.textContent = `+${acquisition.amount} ${item.name}`;
+    relicToast.style.setProperty('--item-color', tier.color);
+  }
   const floorName = rest ? '休息区' : campaign.floors[state.floor - 1];
   ui.stage.textContent = ui.overlay.hidden ? `${state.difficulty.name} · ${state.cycle} 周目 · 第 ${state.floor} 层 · ${floorName}` : '';
   ui.gold.textContent = state.gold;
   ui.cores.textContent = state.cores;
   if (ui.overlay.hidden) {
     syncCombatHud(state);
-    let objective = touch ? '自由探索 · 到红点点击「互动」'
-      : '自由探索 · 在红点按空格召唤首领';
-    if (state.phase === 'cleared') objective = '首领已击败 · 仍有敌人 · 到青色营地离开';
-    if (rest) objective = '休息区 · 上方星核商店 · 下方升阶 · 离开时金币转经验';
+    let objective = touch ? '首领已解锁 · 到红点点击「互动」'
+      : '首领已解锁 · 在红点按空格召唤首领';
+    if (state.phase === 'cleared') {
+      const safeLeft = Math.ceil(state.safeUntil - state.elapsed);
+      objective = safeLeft > 0 ? `安全搜刮 ${formatTime(safeLeft)} · 可随时离开` : '安全期结束 · 到青色营地离开';
+    }
+    if (rest) objective = `休息区 · 上方星核商店 · 下方升阶 · 离开时每 ${campaign.goldPerXp} 金换 1 经验`;
     if (state.trap) objective = '包围圈即将收拢，寻找缺口！';
+    const required = bossKillsNeeded(state);
+    const unlocked = canSummonBoss(state);
+    bossUnlock.hidden = state.phase !== 'explore';
+    if (!bossUnlock.hidden) {
+      bossUnlockLabel.textContent = `击杀 ${Math.min(state.floorKills, required)} / ${required} · ${unlocked ? "信标已解锁" : state.hasBossKey ? "已持有钥匙" : "寻找信标钥匙"}`;
+      bossUnlockBar.max = required;
+      bossUnlockBar.value = state.floorKills;
+      if (!unlocked && !state.trap) objective = '';
+    }
     if (state.boss) {
-      objective = `${campaign.bosses[state.floor - 1]} · ${Math.ceil(state.boss.hp)} / ${state.boss.maxHp}`;
+      objective = `${campaign.bosses[state.floor - 1]} · ${Math.ceil(state.boss.hp)} / ${Math.ceil(state.boss.maxHp)}`;
       const check = campaign.bossChecks[state.floor];
       if (check) {
         const remaining = Math.ceil(check.seconds - state.boss.age);
@@ -86,15 +175,19 @@ export function syncHud(state) {
       } else objective += '　躲避红圈';
     }
     if (state.relay) {
-      const charge = Math.floor(state.relay.time / state.relay.needed * 100);
       if (state.boss.hp <= 0) objective = '首领已击败';
-      const outside = Math.hypot(state.player.x - state.relay.x, state.player.y - state.relay.y) > state.relay.radius;
-      objective += ` · 信标 ${charge}%${outside && charge < 100 ? ' · 回圈内充能' : ''}`;
     }
     if (state.surge > 0) objective += ` · 爆发 ${Math.ceil(state.surge)} 秒`;
     ui.objective.textContent = objective;
     const nearby = nearestObject(state);
-    const hint = interactionHint(state, nearby);
+    const item = ui.inventory.hidden ? groundItemInfo(state, nearby) : null;
+    if (item) {
+      groundItem.hidden = false;
+      groundName.textContent = item.title;
+      groundAction.textContent = touch ? item.action.replace('空格', '点「互动」') : item.action;
+      groundItem.style.setProperty('--item-color', item.color);
+    }
+    const hint = item ? '' : interactionHint(state, nearby);
     const prompt = state.noticeTime > 0 && nearby?.kind === 'printer' ? state.notice
       : hint || (state.noticeTime > 0 ? state.notice : '');
     ui.prompt.textContent = touch ? prompt.replaceAll('空格', '点「互动」') : prompt;
@@ -102,10 +195,10 @@ export function syncHud(state) {
     if (!ui.inventory.hidden) updateBag(state);
   }
   ui.clock.textContent = formatTime(Math.floor(state.elapsed));
-  ui.health.textContent = `${Math.ceil(state.player.hp)} / ${state.player.maxHp}`;
+  ui.health.textContent = `${Math.ceil(state.player.hp)} / ${state.player.maxHp}${state.player.shield > 0 ? ' · 盾 ' + Math.ceil(state.player.shield) : ''}`;
   ui.level.textContent = state.level;
-  const nextTalent = pathLevels.find(level => level > state.level);
-  ui['next-talent'].textContent = campaign.relicBuild ? '' : nextTalent ? `下次天赋 Lv.${nextTalent}` : '天赋已选完';
+  const nextTalent = nextTalentLevel(state);
+  ui['next-talent'].textContent = !state.shooter ? '' : nextTalent ? `下次天赋 Lv.${nextTalent}` : '天赋已选完';
   ui.experience.textContent = `${state.xp} / ${state.xpNeeded}`;
   ui.kills.textContent = state.kills;
   ui['health-bar'].max = state.player.maxHp;
@@ -118,8 +211,9 @@ export function syncHud(state) {
 }
 
 let inventoryKey;
+let bagTab = 'items';
 function updateBag(state) {
-  const signature = JSON.stringify([state.phase, state.cores, state.shards, state.eliteKills, [...state.relics], Object.values(state.weapons).map(w => w.level), state.skillLevels, state.level]);
+  const signature = JSON.stringify([state.phase, state.cores, state.shards, state.eliteKills, state.relicSequence, [...state.relics], Object.values(state.weapons).map(w => w.level), state.skillLevels, state.level, state.talentRanks]);
   if (inventoryKey === signature) return;
   inventoryKey = signature;
   ui.contents.replaceChildren();
@@ -132,7 +226,47 @@ function updateBag(state) {
     return section;
   }
   const rest = state.phase === 'rest';
+  if (bagTab === 'items') {
+    row(`遗物 × ${state.relicCount}`, state.relicCount ? '以下效果按单件显示' : touchInput.matches
+      ? '靠近地面道具后点击「互动」拾取' : '靠近地面道具按空格拾取');
+    for (const [key, count] of state.relics) {
+      const tier = rarities[relics[key].tier];
+      row(`${tier.name} · ${relics[key].name} × ${count}`, relics[key].detail).style.color = tier.color;
+    }
+    return;
+  }
+  if (bagTab === 'talents') {
+    const next = nextTalentLevel(state);
+    row(`局内天赋 · ${state.picks.length} / ${draftRules.maxPicks}`, next ? `下次选择 Lv.${next} · 每 ${draftRules.interval} 级三选一` : '本局天赋已选完');
+    for (const [key, rank] of Object.entries(state.talentRanks)) {
+      const talent = runTalents[key];
+      const tier = rarities[talent.tier];
+      row(`${talent.route} · ${talent.name}  ${rank}/${talent.ranks.length}`, talent.ranks[rank - 1]).style.color = tier.color;
+    }
+    row('进阶条件', '同一路线投入两次，第二层起可选史诗。选过该路线史诗，第三层起可选传说。每局只可选一个传说。');
+    return;
+  }
+  if (bagTab === 'history') {
+    if (!state.relicHistory.length) row('暂无记录', '这里会保留最近 6 次获得的遗物');
+    for (const entry of state.relicHistory) {
+      const item = relics[entry.key];
+      const tier = rarities[item.tier];
+      row(`${tier.name} · ${item.name} × ${entry.amount}`, `${entry.source} · ${item.detail}`).style.color = tier.color;
+    }
+    return;
+  }
   const earned = Math.min(state.eliteKills, campaign.cores.eliteLimit);
+  const percent = ratio => `${Math.round(ratio * 100)}%`;
+  const fx = state.effects;
+  row('角色属性', [
+    `生命 ${state.player.maxHp} · 护甲 ${playerArmor(state)}`,
+    `治疗与护盾 ${percent(healingMultiplier(state))} · 减速抗性 ${percent(fx.slowResistance ?? 0)}`,
+    `攻击加成 ${percent(fx.attack ?? 0)} · 攻速加成 ${percent(fx.haste ?? 0)}`,
+    `暴击率 ${percent(critChance(state))} · 暴击伤害 ${percent(critMultiplier(state))}`,
+    `护甲穿透 ${fx.armorPenetration ?? 0} · 吸血 ${percent(fx.lifesteal ?? 0)}`,
+    `技能急速 ${skillHaste(state)} · 移速 ${Math.round(playerSpeed(state))}`,
+    state.shooter ? `攻击距离 ${attackRange(state, shooterRules.range) / 40} 格` : ''
+  ].filter(Boolean).join(' · '));
   row(`星核 × ${state.cores}`, rest ? '购买特殊商品或刷新，余额等额转为成长点'
     : `本层精英奖励 ${earned}/${campaign.cores.eliteLimit} · 首领 +${campaign.cores.boss} 枚`);
   row('同级碎片', '地图回收机免费分解，打印机优先使用同品质碎片');
@@ -142,7 +276,7 @@ function updateBag(state) {
     line.textContent = `${rarities[key].name}　${state.shards[key]}`;
     ui.contents.append(line);
   }
-  row('自动普攻', campaign.relicBuild ? '由持有的遗物强化' : '在休息区工坊强化');
+  row('自动普攻', campaign.relicBuild ? '由局内天赋和遗物强化' : '在休息区工坊强化');
   for (const [key, weapon] of Object.entries(state.weapons)) {
     const branch = branchNames[weapon.branch] ?? '';
     row(weaponTypes[key].name + ' Lv.' + weapon.level + ' ' + branch, weaponTypes[key].detail);
@@ -152,16 +286,18 @@ function updateBag(state) {
     row(key.toUpperCase() + ' · ' + skill.name + ' Lv.' + state.skillLevels[key] + ' · 冷却 ' + cooldown(state, key).toFixed(1) + ' 秒', '基础效果 · ' + skill.detail);
   }
   if (state.trait) row('觉醒 · ' + state.trait[0], state.trait[1]);
-  row(`遗物 × ${state.relicCount}`, state.relicCount ? '以下效果按单件显示' : touchInput.matches
-    ? '靠近地面道具后点击「互动」拾取' : '靠近地面道具按空格拾取');
-  for (const [key, count] of state.relics) {
-    const tier = rarities[relics[key].tier];
-    const section = row(`${tier.name} · ${relics[key].name} × ${count}`, relics[key].detail);
-    section.style.color = tier.color;
-  }
 }
 
 export function setupBag(cancelAim) {
+  const tabs = document.querySelectorAll('#bag-tabs button');
+  for (const tab of tabs) {
+    tab.onclick = () => {
+      bagTab = tab.dataset.tab;
+      inventoryKey = null;
+      ui.inventory.scrollTop = 0;
+      for (const button of tabs) button.setAttribute('aria-pressed', String(button === tab));
+    };
+  }
   // 鼠标点击不移动游戏的键盘焦点，背包也不切换战斗模式。
   for (const element of [ui['bag-toggle'], ui.inventory]) {
     element.addEventListener('mousedown', event => {
@@ -169,10 +305,28 @@ export function setupBag(cancelAim) {
     });
   }
   ui['bag-toggle'].onclick = () => { cancelAim(); ui.inventory.hidden = !ui.inventory.hidden; };
-  ui['close-bag'].onclick = () => { ui.inventory.hidden = true; };
+  ui['close-bag'].onclick = () => { cancelAim(); ui.inventory.hidden = true; };
 }
 
+let choiceReadyAt = 0;
+let confirmHeld = false;
+let confirmReleases = 0;
+window.addEventListener('keydown', event => {
+  if (event.code === 'Space' || event.code === 'Enter') confirmHeld = true;
+}, true);
+window.addEventListener('keyup', event => {
+  if (event.code !== 'Space' && event.code !== 'Enter') return;
+  confirmHeld = false;
+  confirmReleases++;
+  // 阻止浏览器在新获得焦点的按钮上补发原生点击。
+  if (!ui.overlay.hidden) event.preventDefault();
+}, true);
+window.addEventListener('blur', () => { confirmHeld = false; confirmReleases++; });
+
 export function showPanel(title, description, options) {
+  const upgrade = ui.actions.dataset.mode === 'upgrade';
+  choiceReadyAt = performance.now() + (upgrade ? 500 : 0);
+  const releaseNeeded = confirmReleases + (confirmHeld ? 1 : 0);
   ui.abilities.hidden = ui.danger.hidden = true;
   ui.inventory.hidden = ui['bag-toggle'].hidden = ui.objective.hidden = ui.prompt.hidden = true;
   inventoryKey = null;
@@ -201,7 +355,14 @@ export function showPanel(title, description, options) {
       caption.textContent = detail;
       button.append(caption);
     }
-    button.addEventListener('click', select);
+    button.addEventListener('click', event => {
+      // 弹窗出现前的按键必须先松开，同时给玩家短暂的读牌时间。
+      if (performance.now() < choiceReadyAt || confirmReleases < releaseNeeded) {
+        event.preventDefault();
+        return;
+      }
+      select();
+    });
     ui.actions.append(button);
   }
   ui.overlay.hidden = false;
@@ -237,6 +398,7 @@ export function handleChoiceKey(event) {
   event.preventDefault();
   // 升级时可能还按着移动键，连续弹窗也需要松开空格后才能再次确认。
   if (event.repeat) return;
+  if (performance.now() < choiceReadyAt) return;
 
   const buttons = Array.from(ui.actions.querySelectorAll('button:enabled'));
   if (!buttons.length) return;
@@ -249,8 +411,9 @@ export function handleChoiceKey(event) {
   else nextButton(buttons, current, event.code).focus();
 }
 
-export function hidePanel() {
-  ui.controls.textContent = touchInput.matches ? '' : 'WASD 移动 · 左键瞄准 · E / R 松开施放 · 右键取消 · 空格互动 · Esc 暂停';
+export function hidePanel(state) {
+  const skills = state.shooter ? 'E 翻滚 · R 装填' : 'E / R 松开施放 · 右键取消';
+  ui.controls.textContent = touchInput.matches ? '' : `WASD 移动 · 左键瞄准 · ${skills} · 空格互动 · Esc 暂停`;
   ui['bag-toggle'].hidden = ui.objective.hidden = false;
   ui.overlay.hidden = true;
   ui.pause.hidden = false;

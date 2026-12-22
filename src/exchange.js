@@ -1,13 +1,13 @@
 import { campaign } from './data/balance.js';
 import { rarities, relics } from './data/progression.js';
-import { changeRelic, drawRelic, remainingStock } from './economy.js';
+import { availableRelics, changeRelic, drawRelic, remainingStock } from './economy.js';
 
 // 下方三个商品位分别提供蓝、紫、金商品，只接受相邻低一档的材料。
 export function stockExchange(state, x, y) {
   const tiers = Object.keys(rarities);
   const positions = [[0, 62], [-90, 150], [90, 150]];
   positions.forEach(([dx, dy], index) => {
-    const pool = Object.keys(relics).filter(key => relics[key].tier === tiers[index + 1]);
+    const pool = availableRelics(state).filter(key => relics[key].tier === tiers[index + 1]);
     state.objects.push({
       kind: 'exchange', key: drawRelic(state, pool), lower: tiers[index],
       bought: 0, x: x + dx, y: y + dy
@@ -27,7 +27,7 @@ export function exchange(state, item, materials, shards) {
   if (total !== campaign.upgradeCost[item.lower]) return false;
   for (const [key, count] of materials) changeRelic(state, key, -count);
   state.shards[item.lower] -= shards;
-  changeRelic(state, item.key);
+  changeRelic(state, item.key, 1, '升阶兑换');
   item.bought++;
   return true;
 }

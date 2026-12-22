@@ -1,6 +1,6 @@
 export const characters = {
   scout: {
-    name: '射手', maxHp: 100, speed: 225, radius: 12,
+    name: '射手', maxHp: 90, speed: 235, radius: 12,
     passive: '快速装填 · 攻速 +15%，暴击率 5%', effects: { haste: 0.15, crit: 0.05 },
     paths: ['连发', '弹幕', '暴击'],
     color: '#8fe6dc', outline: '#315c58', attack: 'rifle'
@@ -24,8 +24,8 @@ export const characters = {
     color: '#d099ff', outline: '#643e80', attack: 'prism'
   },
   berserker: {
-    name: '近战', maxHp: 150, speed: 225, radius: 12,
-    passive: '生命 +50%，远距伤害 −20%', effects: { rangedPenalty: 0.2 },
+    name: '近战', maxHp: 150, speed: 190, radius: 12,
+    passive: '基础护甲 +15，远距伤害 −20%', effects: { armor: 15, rangedPenalty: 0.2 },
     paths: ['近战', '吸血', '反伤'],
     color: '#ff9279', outline: '#843e37', attack: 'axe'
   },
@@ -39,5 +39,5 @@ export const characters = {
 
 export const defaultCharacter = 'scout';
 
-// 首版开放三种战斗定位，暂存角色的存档仍按原标识读取。
-export const playableCharacters = ['scout', 'berserker', 'engineer'];
+// 试玩名单只控制入口和图鉴，未开放角色仍按原标识读写存档。
+export const playableCharacters = [defaultCharacter];

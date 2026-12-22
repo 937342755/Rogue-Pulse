@@ -1,7 +1,7 @@
 // behavior 选择攻击机制，visual 选择绘制方式。新武器可以重用任一现有机制。
 export const weaponTypes = {
   rifle: {
-    name: '脉冲步枪', detail: '每轮连续发射三枚全伤害脉冲弹',
+    name: '脉冲步枪', detail: '18 发弹匣，每轮连射 3 发。打空后自动装填，基础时间 1.05 秒',
     behavior: 'projectile', visual: 'tracer', color: '#79f1de', baseBursts: 3, spacing: 0.09,
     interval: 0.93, damage: 1, speed: 680, hitRadius: 4
   },

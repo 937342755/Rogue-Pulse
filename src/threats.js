@@ -1,17 +1,20 @@
 import { blocked, resolveCover } from './terrain.js';
-import { campaign, enemies, enemyGrowth } from './data/balance.js';
+import { campaign, earlyMob, earlySkirmish, enemies } from './data/balance.js';
 import { distance } from './math.js';
+import { dangerHealth } from './danger.js';
+import { applyPlayerSlow } from './stats.js';
 
-export function makeEnemy(state, position, kind) {
+export function makeEnemy(state, position, kind, reinforced = false) {
   const elite = kind === 'elite';
   const enhanced = elite && state.danger >= 3;
   const scale = 1 + (state.floor - 1) * 0.35;
-  const baseHealth = enhanced ? 32 : elite ? 20 : kind === 'ranged' ? 2 : 1;
-  const life = baseHealth * scale * enemyGrowth(state.cycleTime);
+  const baseHealth = enhanced ? 32 : elite ? 20 : kind === 'ranged' || reinforced ? 2 : 1;
+  const life = baseHealth * scale;
   const bonus = enemies.extraSpeedLimit * state.cycleTime / (state.cycleTime + enemies.speedRampSeconds);
-  const hp = Math.max(1, Math.round(life * state.difficulty.health));
+  const hp = Math.max(1, Math.round(life * state.difficulty.health)) * dangerHealth(state.danger);
   const enemy = {
-    ...position, kind, hp, enhanced, maxHp: hp, r: enhanced ? 21 : elite ? 17 : 10,
+    ...position, kind, hp, enhanced, reinforced, maxHp: hp, attack: 1, armor: enhanced ? 20 : 0,
+    r: enhanced ? 21 : elite ? 17 : 10,
     speed: (enemies.baseSpeed + Math.random() * enemies.speedVariation + bonus) * state.difficulty.speed * (enhanced ? 1.2 : 1),
     fireIn: 1, hitIn: 0, slowIn: 0
   };
@@ -66,19 +69,20 @@ export function updateTrap(state, delta) {
   state.trap = null;
 }
 
-function fire(state, source, angle, speed, damage) {
+function fire(state, source, angle, baseSpeed, damage) {
+  const speed = baseSpeed * enemies.projectileSpeedRate;
   state.hostile.push({
     x: source.x, y: source.y, vx: speed * Math.cos(angle), vy: speed * Math.sin(angle),
-    damage, life: 4
+    damage: damage * (source.attack ?? 1), life: 4
   });
 }
 
-export function enemyActions(state, enemy, delta) {
+export function enemyActions(state, enemy, delta, target = state.player) {
   const boss = enemy.kind === 'boss';
   const elite = enemy.kind === 'elite';
   if (!boss && !elite && enemy.kind !== 'ranged') return;
   const player = state.player;
-  const angle = Math.atan2(player.y - enemy.y, player.x - enemy.x);
+  const angle = Math.atan2(target.y - enemy.y, target.x - enemy.x);
   if (boss) {
     enemy.age += delta;
     const check = campaign.bossChecks[state.floor];
@@ -90,7 +94,7 @@ export function enemyActions(state, enemy, delta) {
       enemy.pulseIn = (enemy.pulseIn ?? check.pulseEvery) - delta;
       if (enemy.pulseIn <= 0) {
         enemy.pulseIn += check.pulseEvery;
-        state.incoming = Math.max(state.incoming, check.pulseDamage);
+        state.incoming = Math.max(state.incoming, check.pulseDamage * (enemy.attack ?? 1));
         state.rings.push({ x: player.x, y: player.y, radius: 140, color: '255, 95, 105', age: 0 });
       }
     }
@@ -108,7 +112,7 @@ export function enemyActions(state, enemy, delta) {
       if (enemy.slam.time <= 0) {
         const slam = enemy.slam;
         if (distance(player, slam) <= slam.radius + player.r) {
-          state.incoming = Math.max(state.incoming, (40 + state.floor * 5) * enemy.bossPower);
+          state.incoming = Math.max(state.incoming, (40 + state.floor * 5) * enemy.bossPower * (enemy.attack ?? 1));
         }
         state.rings.push({ ...slam, color: '255, 79, 83', age: 0 });
         enemy.slam = null;
@@ -127,10 +131,31 @@ export function enemyActions(state, enemy, delta) {
     return;
   }
   enemy.fireIn -= delta;
-  if (enemy.fireIn > 0 || distance(player, enemy) > 345 || enemy.frozen > 0) return;
-  enemy.fireIn = elite ? 1.8 : 2.8;
-  const spread = enemy.enhanced ? 3 : elite ? 2 : state.danger >= 2 ? 1 : 0;
-  for (let i = -spread; i <= spread; i++) fire(state, enemy, angle + i * 0.24, 155, elite ? 14 : 9);
+  if (enemy.frozen > 0) {
+    enemy.windup = null;
+    return;
+  }
+  let shotAngle = angle;
+  if (enemy.windup) {
+    enemy.windup.time -= delta;
+    if (enemy.windup.time > 0) return;
+    shotAngle = enemy.windup.angle;
+    enemy.windup = null;
+  } else {
+    if (enemy.fireIn > 0 || distance(target, enemy) > 345) return;
+    if (enemy.kind === 'ranged' && earlyMob(state, enemy)) {
+      enemy.windup = { angle, time: earlySkirmish.rangedWarning };
+      return;
+    }
+  }
+  const volley = enemies.eliteVolley;
+  enemy.fireIn = elite ? volley.interval : 2.8;
+  const count = elite ? (enemy.enhanced ? volley.enhancedCount : volley.count) : (state.danger >= 2 ? 3 : 1);
+  const angleStep = elite ? volley.angleStep : 0.24;
+  for (let i = 0; i < count; i++) {
+    const offset = (i - (count - 1) / 2) * angleStep;
+    fire(state, enemy, shotAngle + offset, 155, elite ? 14 : 9);
+  }
 }
 
 export function updateHostile(state, delta) {
@@ -141,6 +166,7 @@ export function updateHostile(state, delta) {
     shot.life -= delta;
     if (distance(state.player, shot) > state.player.r + 5) return shot.life > 0;
     state.incoming = Math.max(state.incoming, shot.damage);
+    if (shot.slow) applyPlayerSlow(state, shot.slow.amount, shot.slow.duration);
     return false;
   });
 }

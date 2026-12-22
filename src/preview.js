@@ -1,9 +1,9 @@
-import { drawScout } from './scout.js';
+import { drawScout, drawScoutHat } from './scout.js';
 import { drawMeiyan, drawCharm } from './meiyan.js';
 
 const meiyan = location.search === '?meiyan';
 const title = meiyan ? '梅偃动作预览' : '射手动作预览';
-const actions = meiyan ? ['待机', '行走', '普攻 · 穿云符', 'E · 双符令', 'R · 四方玉阵'] : ['待机', '跑动', '三连射', 'E · 贯穿射击', 'R · 弹幕风暴'];
+const actions = meiyan ? ['待机', '行走', '普攻 · 穿云符', 'E · 双符令', 'R · 四方玉阵'] : ['待机', '跑动', '三连射', 'E · 翻滚丢帽', 'R · 快速装填'];
 const durations = meiyan ? [3.7, 0.36, 0.62, 0.64, 0.88] : [3.7, 0.32, 0.81, 0.64, 0.4];
 const size = 64;
 const frames = 24;
@@ -15,14 +15,14 @@ main.innerHTML = `
   <footer><span>透明 PNG · 每格 64 × 64 · 每行 24 帧</span>
   <button>导出精灵图</button></footer>`;
 
-// 复用游戏绘制函数，按动作周期采样。大招取连续六波中的一个周期。
+// 复用游戏绘制函数，按动作周期采样。
 function drawFrame(ctx, row, phase) {
   const time = durations[row] * phase;
   const sprite = {
-    time, facing: 1, angle: 0, pierceAngle: 0, moving: row === 1,
+    time, facing: 1, angle: 0, moving: row === 1,
     stride: row === 1 ? phase * 72 : 0,
     shot: row === 2 ? Math.min(2, Math.floor(time / 0.09)) * 0.09 : -Infinity,
-    pierce: row === 3 ? 0 : -Infinity, storm: row === 4 ? 0 : -Infinity
+    rollAt: row === 3 ? 0 : -Infinity, storm: row === 4 ? 0 : -Infinity
   };
   ctx.save();
   ctx.translate(32, 35);
@@ -33,7 +33,10 @@ function drawFrame(ctx, row, phase) {
     sprite.skill = row === 3 ? 'e' : 'r';
     drawMeiyan(ctx, sprite, null, false);
     if (row === 2 && time < 0.2) drawCharm(ctx, 24 + time * 160, 0, false, time);
-  } else drawScout(ctx, sprite, null, false);
+  } else {
+    if (row === 3) drawScoutHat(ctx, -27, 11);
+    drawScout(ctx, sprite, null, false);
+  }
   ctx.restore();
 }
 

@@ -11,18 +11,15 @@
     <header>
       <h1>失序脉冲</h1>
       <strong id="stage"></strong>
+      <div class="resources">
+        <strong id="clock">0:00</strong>
+        <span>击倒 <strong id="kills">0</strong></span>
+        <span>金币 <strong id="gold">0</strong></span>
+        <span>星核 <strong id="cores">0</strong></span>
+      </div>
       <button id="bag-toggle" tabindex="-1" hidden>背包</button>
       <button id="pause" type="button" hidden>暂停</button>
     </header>
-    <div class="hud">
-      <span>存活 <strong id="clock">0:00</strong></span>
-      <span>生命 <strong id="health">100</strong></span>
-      <span>等级 <strong id="level">1</strong> <small id="next-talent"></small></span>
-      <span>经验 <strong id="experience">0 / 5</strong></span>
-      <span>击倒 <strong id="kills">0</strong></span>
-      <span>金币 <strong id="gold">0</strong></span>
-      <span>星核 <strong id="cores">0</strong></span>
-    </div>
     <div class="arena">
       <canvas id="game" width="960" height="540" aria-label="生存战场"></canvas>
       <div class="meters">
@@ -31,11 +28,70 @@
       </div>
       <div id="mission">
         <div id="objective" hidden></div>
+        <div id="boss-unlock" hidden><strong id="boss-unlock-label"></strong><progress id="boss-unlock-bar" aria-label="首领解锁进度"></progress></div>
         <div id="danger" hidden>
           <div><strong id="danger-label"></strong><span id="danger-next"></span></div>
           <progress id="danger-bar" max="60" value="0" aria-label="危险进度"></progress>
           <div id="danger-info"></div>
         </div>
+      </div>
+      <div id="prompt" hidden></div>
+      <div id="relay-hud" hidden>
+        <div id="relay-dial" role="progressbar" aria-label="信标充能" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+          <strong id="relay-percent" aria-hidden="true"></strong>
+        </div>
+        <strong id="relay-label">信标充能</strong>
+        <small id="relay-instruction"></small>
+      </div>
+      <div id="floor-intro" hidden>
+        <strong>探索异动 · 定位信标 · 平复失序</strong>
+        <small>寻找钥匙，完成击杀目标后开启信标</small>
+      </div>
+      <div id="ground-item" hidden>
+        <strong id="ground-item-name"></strong>
+        <small id="ground-item-action"></small>
+      </div>
+      <aside id="relic-toast" hidden role="status">
+        <strong id="relic-toast-name"></strong>
+      </aside>
+      <div id="touch-controls" hidden role="group" aria-label="触屏操作">
+        <div id="joystick" role="img" aria-label="拖动摇杆移动"><span aria-hidden="true"></span></div>
+        <div class="touch-actions">
+          <button type="button" id="touch-interact" data-aim-action="interact" aria-label="点击互动，拖动瞄准普攻">互动</button>
+          <button type="button" id="touch-e" data-aim-action="e" aria-label="施放 E 技能"><b>E</b><span></span></button>
+          <button type="button" id="touch-r" data-aim-action="r" aria-label="施放 R 技能"><b>R</b><span></span></button>
+        </div>
+      </div>
+      <aside id="inventory" hidden>
+        <header><strong>随身背包 · 已暂停</strong><button id="close-bag" tabindex="-1">关闭</button></header>
+        <nav id="bag-tabs" aria-label="背包分类">
+          <button data-tab="items" aria-pressed="true">已持有</button>
+          <button data-tab="talents" aria-pressed="false">天赋</button>
+          <button data-tab="history" aria-pressed="false">最近获得</button>
+          <button data-tab="stats" aria-pressed="false">角色与材料</button>
+        </nav>
+        <div id="contents"></div>
+      </aside>
+      <div class="overlay" id="overlay">
+        <canvas id="skyline" width="320" height="180" aria-hidden="true"></canvas>
+        <section class="panel" aria-labelledby="headline">
+          <div class="wordmark" lang="en">ROGUE PULSE</div>
+          <h2 id="headline"></h2>
+          <p id="description"></p>
+          <div class="actions" id="actions"></div>
+          <div id="catalog" hidden></div>
+        </section>
+      </div>
+    </div>
+    <div class="hud">
+      <div class="vitals">
+        <strong>生命 <span id="health">100</span></strong>
+        <span>Lv.<b id="level">1</b>　经验 <b id="experience">0 / 5</b></span>
+        <small id="next-talent"></small>
+      </div>
+      <div class="loadout">
+        <span id="weapons"></span>
+        <span id="ammo-hud" hidden><strong id="ammo-count"></strong> <strong id="reload-label" hidden>装填中</strong></span>
       </div>
       <div id="abilities" hidden>
         <div class="ability" id="ability-e">
@@ -47,29 +103,8 @@
           <progress id="r-bar" max="1" value="1" aria-label="大招冷却进度"></progress>
         </div>
       </div>
-      <div id="prompt" hidden></div>
-      <div id="touch-controls" hidden role="group" aria-label="触屏操作">
-        <div id="joystick" role="img" aria-label="拖动摇杆移动"><span aria-hidden="true"></span></div>
-        <div class="touch-actions">
-          <button type="button" id="touch-interact" data-aim-action="interact" aria-label="点击互动，拖动瞄准普攻">互动</button>
-          <button type="button" id="touch-e" data-aim-action="e" aria-label="施放 E 技能"><b>E</b><span></span></button>
-          <button type="button" id="touch-r" data-aim-action="r" aria-label="施放 R 技能"><b>R</b><span></span></button>
-        </div>
-      </div>
-      <aside id="inventory" hidden>
-        <header><strong>随身背包</strong><button id="close-bag" tabindex="-1">关闭</button></header>
-        <div id="contents"></div>
-      </aside>
-      <div class="overlay" id="overlay">
-        <section class="panel" aria-labelledby="headline">
-          <h2 id="headline"></h2>
-          <p id="description"></p>
-          <div class="actions" id="actions"></div>
-          <div id="catalog" hidden></div>
-        </section>
-      </div>
     </div>
-    <footer><span id="controls"></span><span id="weapons">自动普攻 · E 技能 · R 大招</span><span id="relics">遗物：无</span></footer>
+    <footer><span id="controls"></span><span id="relics"></span></footer>
   </main>
 
   <script type="module">

@@ -38,7 +38,7 @@ export const paths = {
   ],
   环绕: [
     ['卫星', '增加一颗独立环绕球', { satellites: 1 }],
-    ['护场', '受到的伤害降低 12%，技能范围 +15%', { defense: 0.12, skillArea: 0.15 }],
+    ['护场', '护甲 +14，技能范围 +15%', { armor: 14, skillArea: 0.15 }],
     ['星环', '增加四颗环绕球，环绕球伤害翻倍', { satellites: 4, satellitePower: 1 }]
   ],
   穿透: [

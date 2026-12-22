@@ -1,22 +1,51 @@
 import { stagePrice } from './danger.js';
 import { campaign } from './data/balance.js';
 import { relics } from './data/progression.js';
+import { shooterRelicKeys } from './data/shooter.js';
 
 const relicKeys = Object.keys(relics);
 
-export function changeRelic(state, key, amount = 1) {
+export function relicPool(characterId, held) {
+  return relicKeys.filter(key => {
+    const { tier, requires } = relics[key];
+    if (tier === 'common') return true;
+    if (characterId === 'scout') return shooterRelicKeys.includes(key);
+    if (key === 'quickMagazine') return false;
+    return !held || !requires || held.has(requires);
+  });
+}
+
+export function availableRelics(state) {
+  return relicPool(state.characterId, state.relics);
+}
+
+export function changeRelic(state, key, amount = 1, source = '获得遗物') {
   const count = (state.relics.get(key) ?? 0) + amount;
   if (count < 0) return;
   if (count) state.relics.set(key, count);
   else state.relics.delete(key);
   state.relicCount += amount;
+  if (key === 'grenade' && !count) state.grenadeHits = 0;
   for (const [stat, value] of Object.entries(relics[key].effects ?? {})) {
+    if (stat === 'maxHealth') {
+      const player = state.player;
+      const change = Math.max(1, player.maxHp + value * amount) - player.maxHp;
+      player.maxHp += change;
+      if (player.hp > 0) player.hp = Math.max(1, Math.min(player.maxHp, player.hp + change));
+      continue;
+    }
     state.effects[stat] = Math.round(((state.effects[stat] ?? 0) + value * amount) * 1e6) / 1e6;
+  }
+  if (amount > 0) {
+    state.relicHistory.unshift({ key, amount, source });
+    state.relicHistory.length = Math.min(state.relicHistory.length, 6);
+    state.relicSequence++;
+    state.relicToastUntil = state.elapsed + 5;
   }
 }
 
 // 所有遗物来源共用品质曲线，商店抽走商品后跳过已售空的品质。
-export function drawRelic(state, pool = relicKeys, { enemyDrop = false } = {}) {
+export function drawRelic(state, pool = availableRelics(state), { enemyDrop = false } = {}) {
   const weights = campaign.relicWeights[state.floor - 1];
   const tiers = Object.entries(weights).filter(([tier]) => pool.some(key => relics[key].tier === tier));
   const weighted = tiers.map(([tier, weight]) => {
@@ -38,7 +67,7 @@ export function drawRelic(state, pool = relicKeys, { enemyDrop = false } = {}) {
 
 // 同组共用标识，地图购买一件后仅清空这一组。
 export function stockShop(state, x, y) {
-  const pool = [...relicKeys];
+  const pool = availableRelics(state);
   const group = {};
   for (const [dx, dy] of [[0, -55], [-112, 45], [112, 45]]) {
     const key = drawRelic(state, pool);
@@ -56,7 +85,7 @@ export function remainingStock(item) {
 
 // 星核商店只刷新未购买的位置，避免同一批货重复出现。
 function coreProducts(state, count, excluded = []) {
-  const pool = relicKeys.filter(key => !excluded.includes(key));
+  const pool = availableRelics(state).filter(key => !excluded.includes(key));
   if (pool.length < count) return [];
   return Array.from({ length: count }, () => {
     const key = drawRelic(state, pool);
@@ -92,7 +121,7 @@ export function buyWithCores(state, item) {
   if (state.phase !== 'rest' || !state.coreStock.includes(item) || item.sold || state.cores < item.cost) return false;
   state.cores -= item.cost;
   item.sold = true;
-  changeRelic(state, item.key);
+  changeRelic(state, item.key, 1, '星核商店');
   return true;
 }
 

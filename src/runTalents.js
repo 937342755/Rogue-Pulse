@@ -1,0 +1,73 @@
+import { draftRules, runTalents } from './data/runTalents.js';
+import { rarities } from './data/progression.js';
+
+const entries = Object.entries(runTalents);
+const routes = [...new Set(entries.map(([, talent]) => talent.route))];
+const randomItem = pool => pool[Math.floor(Math.random() * pool.length)];
+
+export function nextTalentLevel(state) {
+  return state.picks.length < draftRules.maxPicks ? (state.picks.length + 1) * draftRules.interval : null;
+}
+
+// 按路线先抽，避免某条路线因条目较多而淹没其他路线。已投入的路线优先展示进阶。
+function candidates(state) {
+  const ranks = state.talentRanks;
+  const hasLegend = entries.some(([key, t]) => t.tier === 'legendary' && ranks[key]);
+  const groups = routes.map(route => {
+    const branch = entries.filter(([, t]) => t.route === route);
+    const points = branch.reduce((n, [key]) => n + (ranks[key] ?? 0), 0);
+    const started = branch.some(([key, t]) => t.starter && ranks[key]);
+    const hasEpic = branch.some(([key, t]) => t.tier === 'epic' && ranks[key]);
+    const pool = branch.filter(([key, t]) => {
+      if (ranks[key] >= t.ranks.length) return false;
+      if (!started) return t.starter || t.standalone;
+      const gate = draftRules.tiers[t.tier];
+      if ((state.cycle === 1 && state.floor < gate.floor) || points < gate.points) return false;
+      return t.tier !== 'legendary' || (hasEpic && !hasLegend);
+    });
+    return { started, pool };
+  });
+  const active = groups.filter(g => g.started && g.pool.length);
+  const fresh = groups.filter(g => !g.started);
+  const drawn = active.map(g => g.pool.find(([, t]) => t.tier !== 'rare') ?? randomItem(g.pool));
+  // 单修时多给一个同路线的升级或分支，同时留一个转型入口。
+  if (active.length === 1 && fresh.length === 2) {
+    const spare = active[0].pool.filter(entry => !drawn.includes(entry));
+    if (spare.length) drawn.push(randomItem(spare));
+  }
+  while (fresh.length && drawn.length < 3) {
+    const group = randomItem(fresh);
+    drawn.push(group.pool.find(([, t]) => t.starter));
+    fresh.splice(fresh.indexOf(group), 1);
+  }
+  // 某路线已点满、其他路线尚未起步时，用不依赖入口的蓝色机制补位。
+  const rest = groups.flatMap(g => g.pool).filter(entry => !drawn.includes(entry));
+  while (drawn.length < 3 && rest.length) drawn.push(rest.splice(Math.floor(Math.random() * rest.length), 1)[0]);
+  return drawn;
+}
+
+export function runOffer(state) {
+  if (state.talentOffer) return state.talentOffer;
+  const level = nextTalentLevel(state);
+  if (!level || state.level < level) return;
+  const offer = { level, kind: 'character' };
+  offer.choices = candidates(state).map(([key, talent]) => {
+    const rank = (state.talentRanks[key] ?? 0) + 1;
+    const { name, route, tier, ranks } = talent;
+    const detail = ranks[rank - 1];
+    return {
+      key, route, rank, tier: rarities[tier],
+      label: name + (ranks.length > 1 ? (rank === 1 ? ' Ⅰ' : ' Ⅰ → Ⅱ') : ''),
+      detail: route + ' · ' + (rank === 1 ? '解锁' : '升级') + '\n' + detail,
+      apply() {
+        // 同一批卡只允许确认一次，连升时旧按钮不能消费下一次机会。
+        if (state.talentOffer !== offer) return;
+        state.talentRanks[key] = rank;
+        state.picks.push({ key, level, rank, name, detail });
+        state.talentOffer = null;
+      }
+    };
+  });
+  state.talentOffer = offer;
+  return offer;
+}

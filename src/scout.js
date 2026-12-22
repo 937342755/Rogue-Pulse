@@ -7,19 +7,16 @@ const paint = pixelPainter(parts, palette);
 export function scoutPose(sprite, aim) {
   const { time, stride, moving } = sprite;
   const shot = time - sprite.shot;
-  const pierce = time - sprite.pierce;
   const storm = time - sprite.storm;
   const frame = Math.floor(stride / 9);
   const manual = aim && Math.hypot(aim.x, aim.y) >= 4;
   let angle = sprite.facing > 0 ? 0.24 : Math.PI - 0.24;
   if (shot < 0.45) angle = sprite.angle;
   if (manual) angle = Math.atan2(aim.y, aim.x);
-  if (storm < 0.4) angle = Math.floor(storm * 40) * Math.PI / 8;
-  if (pierce < 0.22) angle = sprite.pierceAngle;
   const facing = Math.abs(Math.cos(angle)) < 0.01 ? sprite.facing : Math.sign(Math.cos(angle));
   const step = moving ? [0, 1, 2, 1, 0, -1, -2, -1][frame] * sprite.facing * facing : 0;
   const bob = moving ? [0, -1, -1, 0][frame % 4] : Math.floor(time * 2) % 2;
-  return { angle, facing, step, bob, shot, pierce, storm, frame };
+  return { angle, facing, step, bob, shot, storm, frame };
 }
 
 function drawStorm(ctx, age) {
@@ -39,21 +36,26 @@ function drawStorm(ctx, age) {
 }
 
 export function drawScout(ctx, sprite, aim, flash) {
-  const { angle, facing, step, bob, shot, pierce, storm, frame } = scoutPose(sprite, aim);
+  const { angle, facing, step, bob, shot, storm, frame } = scoutPose(sprite, aim);
+  const roll = (sprite.time - sprite.rollAt) / 0.22;
   ctx.save();
   ctx.scale(2, 2);
   ctx.fillStyle = '#06071299';
   ctx.fillRect(-7, 8, 14, 2);
   if (storm < 0.35) drawStorm(ctx, storm);
   ctx.scale(facing, 1);
-  const kick = pierce < 0.1 ? 2 : shot < 0.05 ? 1 : 0;
+  if (roll >= 0 && roll < 1) {
+    ctx.scale(1, 0.68);
+    ctx.rotate(roll * Math.PI * 2);
+  }
+  const kick = shot < 0.05 ? 1 : 0;
   const sway = sprite.moving ? -1 - frame % 2 : -bob;
   paint(ctx, 'hair', -8 + sway, -5 + bob, flash);
   paint(ctx, 'pack', -9, -3 - bob, flash);
   paint(ctx, 'shoe', -4 - step, 5 - Math.max(0, step), flash);
   paint(ctx, 'shoe', step, 5 + Math.min(0, step), flash);
   paint(ctx, 'jacket', -4, -2 + bob, flash);
-  const top = -17 + bob + (pierce < 0.1 ? 1 : 0);
+  const top = -17 + bob;
   paint(ctx, 'head', -8 - kick, top, flash);
   if (!flash && sprite.time % 3.7 > 3.53) {
     for (const x of [-1, 4]) {
@@ -68,12 +70,14 @@ export function drawScout(ctx, sprite, aim, flash) {
   ctx.rotate(Math.atan2(Math.sin(angle), Math.cos(angle) * facing));
   ctx.translate(-kick, 0);
   paint(ctx, 'rifle', -5, -4, flash);
-  if (pierce < 0.18) {
-    ctx.fillStyle = palette.c;
-    ctx.fillRect(12, -2, 10, 4);
-    ctx.fillStyle = palette.h;
-    ctx.fillRect(14, -1, 15 - Math.floor(pierce * 60), 2);
-    ctx.fillRect(16, -4, 1, 8);
-  } else if (shot < 0.055 || storm < 0.15) paint(ctx, 'flare', 14, -2);
+  if (shot < 0.055) paint(ctx, 'flare', 14, -2);
+  ctx.restore();
+}
+
+export function drawScoutHat(ctx, x, y) {
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.scale(2, 2);
+  paint(ctx, 'bunny', -3, -3);
   ctx.restore();
 }
