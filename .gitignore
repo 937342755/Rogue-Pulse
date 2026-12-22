@@ -1,2 +1,5 @@
 test/*
 !test/game.test.js
+node_modules/
+/dist/
+/sites/rogue-pulse/
