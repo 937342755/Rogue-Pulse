@@ -16,7 +16,7 @@ export function changeRelic(state, key, amount = 1) {
 }
 
 // 所有遗物来源共用品质曲线，商店抽走商品后跳过已售空的品质。
-export function drawRelic(state, pool = relicKeys) {
+export function drawRelic(state, pool = relicKeys, { enemyDrop = false } = {}) {
   const weights = campaign.relicWeights[state.floor - 1];
   const tiers = Object.entries(weights).filter(([tier]) => pool.some(key => relics[key].tier === tier));
   const weighted = tiers.map(([tier, weight]) => {
@@ -26,7 +26,14 @@ export function drawRelic(state, pool = relicKeys) {
   let roll = Math.random() * weighted.reduce((sum, [, weight]) => sum + weight, 0);
   const [tier] = weighted.find(([, weight]) => (roll -= weight) < 0) ?? weighted.at(-1);
   const options = pool.filter(key => relics[key].tier === tier);
-  return options[Math.floor(Math.random() * options.length)];
+  const key = options[Math.floor(Math.random() * options.length)];
+  const padding = relics.padding;
+  if (enemyDrop && key === 'padding' && options.length > 1 &&
+      (state.relics.get(key) ?? 0) >= padding.fullStrengthCopies && Math.random() >= padding.extraDropRate) {
+    const alternatives = options.filter(option => option !== key);
+    return alternatives[Math.floor(Math.random() * alternatives.length)];
+  }
+  return key;
 }
 
 // 同组共用标识，地图购买一件后仅清空这一组。

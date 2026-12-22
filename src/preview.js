@@ -1,13 +1,16 @@
 import { drawScout } from './scout.js';
+import { drawMeiyan, drawCharm } from './meiyan.js';
 
-const actions = ['待机', '跑动', '三连射', 'E · 贯穿射击', 'R · 弹幕风暴'];
-const durations = [3.7, 0.32, 0.81, 0.64, 0.4];
+const meiyan = location.search === '?meiyan';
+const title = meiyan ? '梅偃动作预览' : '射手动作预览';
+const actions = meiyan ? ['待机', '行走', '普攻 · 穿云符', 'E · 双符令', 'R · 四方玉阵'] : ['待机', '跑动', '三连射', 'E · 贯穿射击', 'R · 弹幕风暴'];
+const durations = meiyan ? [3.7, 0.36, 0.62, 0.64, 0.88] : [3.7, 0.32, 0.81, 0.64, 0.4];
 const size = 64;
 const frames = 24;
-document.title = '射手动作预览 · 失序脉冲';
+document.title = title + ' · 失序脉冲';
 const main = document.querySelector('main');
 main.innerHTML = `
-  <header><h1>射手动作预览</h1><a href="./">返回游戏</a></header>
+  <header><h1>${title}</h1><a href="./">返回游戏</a></header>
   <div class="poses"></div>
   <footer><span>透明 PNG · 每格 64 × 64 · 每行 24 帧</span>
   <button>导出精灵图</button></footer>`;
@@ -24,7 +27,13 @@ function drawFrame(ctx, row, phase) {
   ctx.save();
   ctx.translate(32, 35);
   ctx.scale(0.5, 0.5);
-  drawScout(ctx, sprite, null, false);
+  if (meiyan) {
+    sprite.shot = row === 2 ? 0 : -Infinity;
+    sprite.castAt = row >= 3 ? 0 : -Infinity;
+    sprite.skill = row === 3 ? 'e' : 'r';
+    drawMeiyan(ctx, sprite, null, false);
+    if (row === 2 && time < 0.2) drawCharm(ctx, 24 + time * 160, 0, false, time);
+  } else drawScout(ctx, sprite, null, false);
   ctx.restore();
 }
 
@@ -54,7 +63,7 @@ function animate(ms) {
 requestAnimationFrame(animate);
 main.querySelector('button').onclick = () => {
   const link = document.createElement('a');
-  link.download = 'scout.png';
+  link.download = meiyan ? 'meiyan.png' : 'scout.png';
   link.href = sheet.toDataURL();
   link.click();
 };

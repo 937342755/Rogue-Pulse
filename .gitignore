@@ -3,3 +3,5 @@ test/*
 node_modules/
 /dist/
 /sites/rogue-pulse/
+.vscode/*
+.vscode/settings.json

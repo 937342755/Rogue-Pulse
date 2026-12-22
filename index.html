@@ -2,7 +2,7 @@
 <html lang="zh-CN">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>失序脉冲</title>
   <link rel="stylesheet" href="./style.css">
 </head>
@@ -48,6 +48,14 @@
         </div>
       </div>
       <div id="prompt" hidden></div>
+      <div id="touch-controls" hidden role="group" aria-label="触屏操作">
+        <div id="joystick" role="img" aria-label="拖动摇杆移动"><span aria-hidden="true"></span></div>
+        <div class="touch-actions">
+          <button type="button" id="touch-interact" data-aim-action="interact" aria-label="点击互动，拖动瞄准普攻">互动</button>
+          <button type="button" id="touch-e" data-aim-action="e" aria-label="施放 E 技能"><b>E</b><span></span></button>
+          <button type="button" id="touch-r" data-aim-action="r" aria-label="施放 R 技能"><b>R</b><span></span></button>
+        </div>
+      </div>
       <aside id="inventory" hidden>
         <header><strong>随身背包</strong><button id="close-bag" tabindex="-1">关闭</button></header>
         <div id="contents"></div>
@@ -65,7 +73,7 @@
   </main>
 
   <script type="module">
-    if (location.search === '?scout') await import('./src/preview.js');
+    if (['?scout', '?meiyan'].includes(location.search)) await import('./src/preview.js');
     else await import('./src/main.js');
   </script>
 </body>

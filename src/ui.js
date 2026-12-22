@@ -7,6 +7,7 @@ import { interactionHint, nearestObject } from './expedition.js';
 import { weaponTypes } from './data/weapons.js';
 
 import { branchNames } from './forge.js';
+import { touchInput } from './touch.js';
 
 const ui = { controls: document.getElementById('controls') };
 for (const id of ['cores','abilities','danger','danger-bar','danger-label','danger-next','danger-info','stage','gold','objective','prompt','bag-toggle','inventory','close-bag','contents']) {
@@ -18,19 +19,31 @@ for (const id of ['pause', 'clock', 'health', 'level', 'next-talent', 'experienc
 
 const abilities = ['e', 'r'].map(key => ({
   key, card: document.getElementById('ability-' + key), name: document.getElementById(key + '-name'),
-  time: document.getElementById(key + '-time'), bar: document.getElementById(key + '-bar')
+  time: document.getElementById(key + '-time'), bar: document.getElementById(key + '-bar'),
+  touchButton: document.getElementById('touch-' + key)
 }));
+const touchControls = document.getElementById('touch-controls');
 
 function syncCombatHud(state) {
   const safe = state.phase === 'rest';
-  ui.abilities.hidden = ui.danger.hidden = safe;
+  ui.danger.hidden = safe;
+  ui.abilities.hidden = safe || touchInput.matches;
+  for (const { touchButton } of abilities) touchButton.hidden = safe;
   if (safe) return;
-  for (const { key, card, name, time, bar } of abilities) {
+  for (const { key, card, name, time, bar, touchButton } of abilities) {
     const left = state.cooldowns[key];
     name.textContent = state.kit[key].name;
     card.dataset.ready = String(!left);
-    time.textContent = left ? (Math.ceil(left * 10) / 10).toFixed(1) + ' 秒' : state.preview === key ? '瞄准中' : '就绪';
-    bar.value = Math.max(0, 1 - left / cooldown(state, key));
+    const seconds = left ? (Math.ceil(left * 10) / 10).toFixed(1) : '';
+    time.textContent = seconds ? seconds + ' 秒' : state.preview === key ? '瞄准中' : '就绪';
+    const recharge = Math.max(0, 1 - left / cooldown(state, key));
+    bar.value = recharge;
+    if (touchInput.matches) {
+      touchButton.disabled = left > 0;
+      touchButton.lastElementChild.textContent = seconds;
+      touchButton.style.setProperty('--recharge', recharge + 'turn');
+      touchButton.setAttribute('aria-label', state.kit[key].name + ' · ' + time.textContent + ' · 可拖动瞄准');
+    }
   }
   const level = state.danger;
   const stage = Math.min(level, dangerNames.length - 1);
@@ -49,6 +62,8 @@ export function formatTime(seconds) {
 }
 
 export function syncHud(state) {
+  const touch = touchInput.matches;
+  touchControls.hidden = !touch || !ui.overlay.hidden || !ui.inventory.hidden;
   const rest = state.phase === 'rest';
   const floorName = rest ? '休息区' : campaign.floors[state.floor - 1];
   ui.stage.textContent = ui.overlay.hidden ? `${state.difficulty.name} · ${state.cycle} 周目 · 第 ${state.floor} 层 · ${floorName}` : '';
@@ -56,11 +71,20 @@ export function syncHud(state) {
   ui.cores.textContent = state.cores;
   if (ui.overlay.hidden) {
     syncCombatHud(state);
-    let objective = '自由探索 · 在红点按空格召唤首领';
+    let objective = touch ? '自由探索 · 到红点点击「互动」'
+      : '自由探索 · 在红点按空格召唤首领';
     if (state.phase === 'cleared') objective = '首领已击败 · 仍有敌人 · 到青色营地离开';
     if (rest) objective = '休息区 · 上方星核商店 · 下方升阶 · 离开时金币转经验';
     if (state.trap) objective = '包围圈即将收拢，寻找缺口！';
-    if (state.boss) objective = `${campaign.bosses[state.floor - 1]} · ${Math.ceil(state.boss.hp)} / ${state.boss.maxHp}　躲避红圈`;
+    if (state.boss) {
+      objective = `${campaign.bosses[state.floor - 1]} · ${Math.ceil(state.boss.hp)} / ${state.boss.maxHp}`;
+      const check = campaign.bossChecks[state.floor];
+      if (check) {
+        const remaining = Math.ceil(check.seconds - state.boss.age);
+        objective += remaining > 0 ? ` · 狂暴倒计时 ${remaining} 秒`
+          : ` · 狂暴 · 冲击 ${Math.ceil(state.boss.pulseIn ?? check.pulseEvery)} 秒`;
+      } else objective += '　躲避红圈';
+    }
     if (state.relay) {
       const charge = Math.floor(state.relay.time / state.relay.needed * 100);
       if (state.boss.hp <= 0) objective = '首领已击败';
@@ -69,8 +93,11 @@ export function syncHud(state) {
     }
     if (state.surge > 0) objective += ` · 爆发 ${Math.ceil(state.surge)} 秒`;
     ui.objective.textContent = objective;
-    const hint = interactionHint(state, nearestObject(state));
-    ui.prompt.textContent = state.noticeTime > 0 && nearestObject(state)?.kind === 'printer' ? state.notice : hint || (state.noticeTime > 0 ? state.notice : '');
+    const nearby = nearestObject(state);
+    const hint = interactionHint(state, nearby);
+    const prompt = state.noticeTime > 0 && nearby?.kind === 'printer' ? state.notice
+      : hint || (state.noticeTime > 0 ? state.notice : '');
+    ui.prompt.textContent = touch ? prompt.replaceAll('空格', '点「互动」') : prompt;
     ui.prompt.hidden = !ui.prompt.textContent;
     if (!ui.inventory.hidden) updateBag(state);
   }
@@ -125,7 +152,8 @@ function updateBag(state) {
     row(key.toUpperCase() + ' · ' + skill.name + ' Lv.' + state.skillLevels[key] + ' · 冷却 ' + cooldown(state, key).toFixed(1) + ' 秒', '基础效果 · ' + skill.detail);
   }
   if (state.trait) row('觉醒 · ' + state.trait[0], state.trait[1]);
-  row(`遗物 × ${state.relicCount}`, state.relicCount ? '以下效果按单件显示' : '靠近地面道具按空格拾取');
+  row(`遗物 × ${state.relicCount}`, state.relicCount ? '以下效果按单件显示' : touchInput.matches
+    ? '靠近地面道具后点击「互动」拾取' : '靠近地面道具按空格拾取');
   for (const [key, count] of state.relics) {
     const tier = rarities[relics[key].tier];
     const section = row(`${tier.name} · ${relics[key].name} × ${count}`, relics[key].detail);
@@ -177,8 +205,8 @@ export function showPanel(title, description, options) {
     ui.actions.append(button);
   }
   ui.overlay.hidden = false;
-  ui.controls.textContent = 'WASD 或方向键选择 · 空格确认';
-  ui.actions.querySelector('button:not(:disabled)')?.focus();
+  ui.controls.textContent = touchInput.matches ? '' : 'WASD 或方向键选择 · 空格确认';
+  ui.actions.querySelector('button:not(:disabled)')?.focus({ preventScroll: true });
 }
 
 const directions = {
@@ -222,7 +250,7 @@ export function handleChoiceKey(event) {
 }
 
 export function hidePanel() {
-  ui.controls.textContent = 'WASD 移动 · 左键瞄准 · E / R 松开施放 · 右键取消 · 空格互动 · Esc 暂停';
+  ui.controls.textContent = touchInput.matches ? '' : 'WASD 移动 · 左键瞄准 · E / R 松开施放 · 右键取消 · 空格互动 · Esc 暂停';
   ui['bag-toggle'].hidden = ui.objective.hidden = false;
   ui.overlay.hidden = true;
   ui.pause.hidden = false;

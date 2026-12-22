@@ -15,6 +15,7 @@ import { advanceLevels } from './progression.js';
 import { forgeMenuItem, skillMenuItem } from './forge.js';
 import { draw } from './render.js';
 import { awaken, train, loadProgress, saveProgress } from './save.js';
+import { bindAimButtons, bindJoystick, touchInput } from './touch.js';
 import { formatTime, handleChoiceKey, hidePanel, onPause, setupBag, showPanel, syncHud } from './ui.js';
 
 const ctx = document.querySelector('#game').getContext('2d');
@@ -22,6 +23,7 @@ ctx.canvas.width = viewport.width;
 ctx.canvas.height = viewport.height;
 const keys = new Set();
 const movementKeys = ['KeyW', 'KeyA', 'KeyS', 'KeyD', 'ArrowUp', 'ArrowLeft', 'ArrowDown', 'ArrowRight'];
+const joystick = bindJoystick(document.getElementById('joystick'));
 const progress = loadProgress();
 let saveAvailable = true;
 // 局外成长跨局保留，战斗状态会在每次开局时重新创建。
@@ -30,7 +32,9 @@ let mode = 'menu';
 let selectedCharacter = defaultCharacter;
 
 function enterPanel(nextMode, title, description, options) {
+  resetTouchAim();
   resetAim(state);
+  joystick.reset();
   mode = nextMode;
   document.getElementById('actions').dataset.mode = mode;
   document.getElementById('catalog').hidden = mode !== 'catalog';
@@ -56,7 +60,9 @@ function pause() {
 }
 
 function showMenu() {
-  enterPanel('menu', '三层远征', '左键按住瞄准，松开自动。按住 E / R 预览，松开释放，右键取消。绿点回收、紫点打印。到红点开启信标，击败首领并完成充能。',
+  const controls = touchInput.matches ? '左侧摇杆移动。轻点 E / R 自动施放，拖动瞄准。轻点「互动」拾取，拖动接管普攻。'
+    : '左键按住瞄准，松开自动。按住 E / R 预览，松开释放，右键取消。';
+  enterPanel('menu', '六层远征', controls + '绿点回收、紫点打印。到红点开启信标，击败首领并完成充能。',
     [{ label: '开始游戏', select: showCharacters }, { label: '局外成长', select: showTalents }, { label: '道具图鉴', select: showCatalog }]);
 }
 
@@ -65,7 +71,7 @@ function showCatalog() {
     label, select: () => filterCatalog(id)
   }));
   enterPanel('catalog', '道具图鉴', '', [...options, { label: '返回', select: showMenu }]);
-  document.getElementById('controls').textContent = 'WASD 选择 · 空格确认 · 滚轮或 PgUp / PgDn 翻阅 · Esc 返回';
+  document.getElementById('controls').textContent = touchInput.matches ? '' : 'WASD 选择 · 空格确认 · 滚轮或 PgUp / PgDn 翻阅 · Esc 返回';
   filterCatalog('all');
 }
 
@@ -186,7 +192,9 @@ function showForge() {
 }
 
 function tick(step) {
-  update(state, progress, keys, step);
+  const phase = state.phase;
+  update(state, progress, keys, step, joystick.movement);
+  if (phase !== state.phase) resetTouchAim();
   if (state.phase === 'rest' && state.floor === campaign.floors.length && state.cleared !== state.cycle) {
     state.cleared = state.cycle;
     enterPanel('victory', `第 ${state.cycle} 周目通关`, `现在结算可获得 ${state.cores} 成长点。继续挑战则保留星核和装备，进入休息区。`, [
@@ -216,6 +224,17 @@ function checkUpgrade() {
   enterPanel('upgrade', state.character.name + ' · ' + state.level + ' 级天赋', '随机二选一 · 触发 12 秒爆发，伤害 +50%，攻速 +30%。', choices);
 }
 
+function interactNearby() {
+  const phase = state.phase;
+  const action = interact(state);
+  if (phase !== state.phase) resetTouchAim();
+  if (action?.kind === 'scrapper' || action?.kind === 'printer') showMachine(state, action, enterPanel, resume);
+  if (action?.kind === 'exchange') showExchange(state, action, enterPanel, resume);
+  if (action === 'chooseDifficulty') showDifficulty(true);
+  if (action === 'cores') showCoreShop();
+  if (action === 'forge') showForge();
+}
+
 window.addEventListener('keydown', event => {
   if (event.code === 'Escape' && !event.repeat) {
     if (mode === 'playing') pause();
@@ -242,13 +261,7 @@ window.addEventListener('keydown', event => {
   }
   if (event.code === 'Space') {
     event.preventDefault();
-    if (event.repeat) return;
-    const action = interact(state);
-    if (action?.kind === 'scrapper' || action?.kind === 'printer') showMachine(state, action, enterPanel, resume);
-    if (action?.kind === 'exchange') showExchange(state, action, enterPanel, resume);
-    if (action === 'chooseDifficulty') showDifficulty(true);
-    if (action === 'cores') showCoreShop();
-    if (action === 'forge') showForge();
+    if (!event.repeat) interactNearby();
     return;
   }
   if (movementKeys.includes(event.code)) {
@@ -256,25 +269,72 @@ window.addEventListener('keydown', event => {
     keys.add(event.code);
   }
 });
+function canInteract() {
+  return mode === 'playing' && document.getElementById('inventory').hidden;
+}
+
 function canAim() {
-  return mode === 'playing' && document.getElementById('inventory').hidden &&
-    state.phase !== 'rest';
+  return canInteract() && state.phase !== 'rest';
 }
 
 window.addEventListener('keyup', event => {
   keys.delete(event.code);
   const key = state.preview;
-  if (!key || event.code !== 'Key' + key.toUpperCase()) return;
+  if (!key || state.touchPreview || event.code !== 'Key' + key.toUpperCase()) return;
   state.preview = null;
   if (canAim()) cast(state, key);
 });
-window.addEventListener('blur', () => {
+function clearInput() {
   keys.clear();
+  joystick.reset();
+  resetTouchAim();
   resetAim(state);
+}
+window.addEventListener('blur', clearInput);
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) clearInput();
 });
+touchInput.addEventListener('change', clearInput);
+
+function activateTouchAction(key) {
+  if (key === 'interact') {
+    if (canInteract()) interactNearby();
+  } else if (canAim() && !state.preview) cast(state, key);
+}
+
+function startTouchAim(key) {
+  if (key === 'interact') {
+    if (!canInteract()) return;
+    return {
+      move(offset) { if (canAim()) state.aim = offset; },
+      end(dragged, cancelled) {
+        if (dragged) state.aim = null;
+        else if (!cancelled) activateTouchAction(key);
+      }
+    };
+  }
+  if (!canAim() || state.preview || state.cooldowns[key]) return;
+  state.preview = key;
+  state.touchPreview = true;
+  return {
+    move(offset) { state.touchSkillAim = offset; },
+    end(_dragged, cancelled) {
+      if (state.touchPreview && state.preview === key && !cancelled && canAim()) cast(state, key);
+      if (state.touchPreview) state.preview = null;
+      state.touchPreview = false;
+      state.touchSkillAim = null;
+    }
+  };
+}
+
+const resetTouchAim = bindAimButtons(document.querySelector('.touch-actions'), startTouchAim, activateTouchAction);
 bindAim(ctx.canvas, () => state, canAim);
 onPause(pause);
-setupBag(() => resetAim(state));
+setupBag(() => {
+  joystick.reset();
+  resetTouchAim();
+  resetAim(state);
+});
 
 let previousTime = null;
 function frame(now) {

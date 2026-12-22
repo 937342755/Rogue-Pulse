@@ -8,7 +8,7 @@ const colors = {
   potion: '#95eda8', heal: '#95eda8'
 };
 const symbols = { cores: '核', exchange: '升', scrapper: '收', printer: '印', camp: '营', chest: '箱', forge: '锻', gate: '首', exit: '出', shop: '店', relic: '◆', potion: '+', heal: '+' };
-const grids = ['#101a17', '#201815', '#101928'];
+const grids = ['#101a17', '#201815', '#101928', '#2a1814', '#241b2b', '#211524'];
 
 export function drawTerrain(ctx, state) {
   const rest = state.phase === 'rest';

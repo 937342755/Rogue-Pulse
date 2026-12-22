@@ -191,9 +191,10 @@ export function updateWeapons(state, progress, delta) {
       const multiplier = weapon.roundType.roll ? 1 + (weapon.roundType.roll - 1) * 0.3 : 1;
       if (target) {
         fireByBehavior[type.behavior](state, weapon.roundType, target, batchDamage * multiplier, count);
-        if (state.scout && key === 'rifle') {
-          state.scout.angle = Math.atan2(target.y - player.y, target.x - player.x);
-          state.scout.shot = state.scout.time;
+        const sprite = state.scout ?? state.meiyan;
+        if (sprite && key === state.character.attack) {
+          sprite.angle = Math.atan2(target.y - player.y, target.x - player.x);
+          sprite.shot = sprite.time;
         }
       }
       weapon.pending -= 1;

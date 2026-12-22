@@ -86,15 +86,15 @@ function moveEnemies(state, delta) {
   }
 }
 
-export function update(state, progress, keys, delta) {
+export function update(state, progress, keys, delta, joystick) {
   const player = state.player;
   state.noticeTime -= delta;
 
-  const dx = Number(keys.has('KeyD') || keys.has('ArrowRight')) - Number(keys.has('KeyA') || keys.has('ArrowLeft'));
-  const dy = Number(keys.has('KeyS') || keys.has('ArrowDown')) - Number(keys.has('KeyW') || keys.has('ArrowUp'));
+  const dx = Number(keys.has('KeyD') || keys.has('ArrowRight')) - Number(keys.has('KeyA') || keys.has('ArrowLeft')) + (joystick?.x ?? 0);
+  const dy = Number(keys.has('KeyS') || keys.has('ArrowDown')) - Number(keys.has('KeyW') || keys.has('ArrowUp')) + (joystick?.y ?? 0);
   const relicSpeed = (state.relics.get('boots') ?? 0) * relics.boots.speedBonus;
   const speed = state.character.speed * (1 + state.effects.speed + relicSpeed);
-  const movement = speed * delta / (Math.hypot(dx, dy) || 1);
+  const movement = speed * delta / Math.max(1, Math.hypot(dx, dy));
   const rest = state.phase === 'rest';
   const left = rest ? width / 2 - 310 : player.r;
   const top = rest ? height / 2 - 175 : player.r;
@@ -103,7 +103,7 @@ export function update(state, progress, keys, delta) {
   player.y = clamp(player.y + dy * movement, top, height - top);
   if (!rest) resolveCover(state.terrain, player);
   // 按碰撞修正后的实际位移换步，休息区也能走动，顶墙时停止跑步。
-  const sprite = state.scout;
+  const sprite = state.scout ?? state.meiyan;
   if (sprite) {
     sprite.time += delta;
     const travel = Math.hypot(player.x - x, player.y - y);
@@ -174,12 +174,15 @@ export function update(state, progress, keys, delta) {
   }
   for (const enemy of state.enemies) {
     if (enemy.hp <= 0 || distance(player, enemy) >= enemy.r + player.r) continue;
-    const base = enemy.kind === 'boss' ? 32 : enemy.kind === 'elite' ? 14 : enemies.baseDamage;
+    const base = enemy.kind === 'boss' ? 32 * (enemy.bossPower ?? 1) : enemy.kind === 'elite' ? 14 : enemies.baseDamage;
     state.incoming = Math.max(state.incoming, base);
   }
   if (!player.invulnerable && state.incoming) {
+    const padding = relics.padding;
+    const paddingCount = state.relics.get('padding') ?? 0;
     const armor = relics.armor.damageMultiplier ** (state.relics.get('armor') ?? 0)
-      * relics.padding.damageMultiplier ** (state.relics.get('padding') ?? 0);
+      * padding.damageMultiplier ** Math.min(paddingCount, padding.fullStrengthCopies)
+      * padding.extraMultiplier ** Math.max(0, paddingCount - padding.fullStrengthCopies);
     const pressure = enemyGrowth(state.cycleTime, enemies.damageDoublingSeconds);
     const damage = Math.max(1, Math.round(state.incoming * pressure * state.difficulty.damage * armor * (1 - effects.defense) * (1 - (effects.guard ?? 0))));
     player.hp = Math.max(0, player.hp - damage);
