@@ -1429,6 +1429,15 @@ test('fatal protection respects shields, strict threshold and cooldown', async (
   assert.equal(p.hp, 0);
 });
 
+test('lethal protection works on every difficulty, including restored difficulty objects', async () => {
+  const { damagePlayer } = await import('../src/stats.js');
+  for (const difficulty of Object.values(difficulties)) {
+    const state = createRound(progress, 'scout', { ...difficulty });
+    damagePlayer(state, state.player.maxHp * 2);
+    assert.equal(state.player.hp, 1);
+  }
+});
+
 test('all bosses cycle through live hazards and retain health fraction on danger rise', () => {
   for (let floor = 1; floor <= 6; floor++) {
     const state = createRound(progress);

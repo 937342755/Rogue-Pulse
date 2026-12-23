@@ -7,6 +7,8 @@ import { openCatalog } from '../src/catalogView.js';
 import { purposes, itemIconIds, iconSource, preloadItems } from '../src/itemIcons.js';
 import { rarities, relics } from '../src/data/progression.js';
 import { createRound } from '../src/combat.js';
+import { renderMaterials, renderProfile } from '../src/bagProfile.js';
+import { weaponTypes } from '../src/data/weapons.js';
 import { dropLoot, interact } from '../src/expedition.js';
 import { drawObjects, drawAcquisition, objectIcon } from '../src/field.js';
 
@@ -90,6 +92,7 @@ test('real elite drop, nearby label below sprite and pickup reuse one cached ico
 
 // 只替代视图使用的原生节点接口，点击和键盘切换仍运行实际图鉴回调。
 class Element {
+  getBoundingClientRect() { return { left: 180, right: 260, top: 50, width: 140, height: 120 }; }
   children = [];
   dataset = {};
   style = { setProperty(name, value) { this[name] = value; } };
@@ -98,9 +101,9 @@ class Element {
   offsetHeight = 80;
   constructor(tag) { this.tagName = tag.toUpperCase(); }
   append(...nodes) { this.children.push(...nodes); }
-  replaceChildren() { this.children = []; }
+  replaceChildren(...nodes) { this.children = nodes; }
   setAttribute(key, value) { this[key] = value; }
-  getContext() { return { fillRect() {} }; }
+  getContext() { return { fillRect() {}, translate() {}, scale() {}, save() {}, restore() {}, rotate() {} }; }
   focus() { document.activeElement = this; }
   click() { this.onclick(); }
   scrollIntoView() {}
@@ -152,6 +155,65 @@ test('bag and acquisition history keep per-item IDs and actual descriptions', as
     assert.equal(cell.children[0].src, iconSource(key));
     cell.click();
     assert.equal(info.hidden, false);
-    assert.ok(info.textContent.includes(relics[key].detail));
+    assert.equal(info.children[0].children[0].src, iconSource(key));
+    assert.equal(info.children[1].textContent, rarities[relics[key].tier].name + ' · 持有 ×2');
+    assert.equal(info.children.at(-1).textContent, relics[key].detail);
+    cell.onpointerleave({ pointerType: 'mouse' });
+    assert.equal(info.hidden, true);
+  }
+});
+
+test('profile shows live bonuses, protection and three distinct skill details without levels', () => {
+  const state = createRound({ lifesteal: 1 });
+  state.player.hp = 72;
+  state.player.protectedUntil = 15;
+  state.elapsed = 3;
+  state.shooter.overdrive = 4;
+  state.cooldowns.r = 19;
+  const bag = new Element('div');
+  renderProfile(bag, state);
+  const [left, right] = bag.children[0].children;
+  const [, hp, effects] = left.children;
+  const [stats, info, skills] = right.children;
+  assert.equal(hp.children[2].value, 72);
+  assert.equal(stats.children.length, 12);
+  const values = Object.fromEntries(stats.children.map(cell => cell.children.map(el => el.textContent)));
+  assert.equal(values['吸血'], '0.5%');
+  assert.equal(values['攻速加成'], '+66.75%');
+  assert.equal(effects.children.length, 2);
+  effects.children[0].click();
+  assert.equal(info.children[1].textContent, '致命保护');
+  assert.equal(info.children[2].textContent, '12 秒后就绪');
+  assert.equal(new Set(skills.children.map(btn => btn.innerHTML)).size, 3);
+  const definitions = [weaponTypes.rifle, state.kit.e, state.kit.r];
+  for (const [i, button] of skills.children.entries()) {
+    button.click();
+    assert.equal(stats.hidden, true);
+    assert.equal(info.hidden, false);
+    assert.equal(info.children[1].textContent, definitions[i].name);
+    assert.equal(info.children[3].textContent, definitions[i].detail);
+    assert.doesNotMatch(button['aria-label'], /Lv\./);
+  }
+  assert.match(info.children[2].textContent, /剩余 19 秒/);
+  skills.children[2].click();
+  assert.equal(stats.hidden, false);
+  assert.equal(info.hidden, true);
+});
+
+test('materials show the current core and shard balances with the matching icons', () => {
+  const state = createRound({});
+  state.cores = 9;
+  state.shards = { common: 4, rare: 0, epic: 2, legendary: 1 };
+  const bag = new Element('div');
+  renderMaterials(bag, state);
+  const [core, shards] = bag.children[0].children;
+  assert.equal(core.children[0].src, iconSource('cores'));
+  assert.equal(core.children[2].textContent, 9);
+  assert.equal(shards.children.length, 4);
+  for (const [i, key] of Object.keys(rarities).entries()) {
+    const [image, label, amount] = shards.children[i].children;
+    assert.equal(image.src, iconSource(key + 'Shard'));
+    assert.equal(label.textContent, rarities[key].name + '碎片');
+    assert.equal(amount.textContent, state.shards[key]);
   }
 });

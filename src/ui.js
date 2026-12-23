@@ -1,5 +1,6 @@
 import { nextTalentLevel } from './runTalents.js';
 import { iconElement } from './itemIcons.js';
+import { drawTalentCard, talentIcon, talentTarget } from './talentView.js';
 import { runTalents, draftRules } from './data/runTalents.js';
 import { cooldown } from './skills.js';
 import { rarities, relics } from './data/progression.js';
@@ -8,10 +9,9 @@ import { dangerInterval, dangerNames } from './danger.js';
 import { bossKillsNeeded, canSummonBoss, groundItemInfo, interactionHint, nearestObject } from './expedition.js';
 import { weaponTypes } from './data/weapons.js';
 
-import { branchNames } from './forge.js';
+import { renderProfile, renderMaterials } from './bagProfile.js';
 import { touchInput } from './touch.js';
 import { shooterRules } from './data/shooter.js';
-import { attackRange, critChance, critMultiplier, healingMultiplier, playerArmor, playerSpeed, skillHaste } from './stats.js';
 
 const ui = { controls: document.getElementById('controls') };
 for (const id of ['cores','abilities','danger','danger-bar','danger-label','danger-next','danger-info','stage','gold','objective','prompt','bag-toggle','inventory','close-bag','contents']) {
@@ -202,18 +202,18 @@ export function syncHud(state) {
   ui['health-bar'].value = state.player.hp;
   ui['xp-bar'].max = state.xpNeeded;
   ui['xp-bar'].value = state.xp;
-  const equipped = Object.entries(state.weapons).map(([key, weapon]) => `${weaponTypes[key].name} Lv.${weapon.level}`);
-  ui.weapons.textContent = equipped[0];
+  ui.weapons.textContent = weaponTypes[state.character.attack].name;
   ui.relics.textContent = `遗物 × ${state.relicCount}`;
 }
 
-let inventoryKey;
+let bagDirty = true;
 let bagTab = 'items';
 function updateBag(state) {
-  const signature = JSON.stringify([state.phase, state.cores, state.shards, state.eliteKills, state.relicSequence, [...state.relics], Object.values(state.weapons).map(w => w.level), state.skillLevels, state.level, state.talentRanks]);
-  if (inventoryKey === signature) return;
-  inventoryKey = signature;
+  // 背包打开期间战斗暂停，只在打开或切页时重新读取生命、冷却和材料。
+  if (!bagDirty) return;
+  bagDirty = false;
   ui.contents.replaceChildren();
+  ui.contents.scrollTop = 0;
   function row(title, description) {
     const section = document.createElement('section');
     const detail = document.createElement('small');
@@ -222,7 +222,6 @@ function updateBag(state) {
     ui.contents.append(section);
     return section;
   }
-  const rest = state.phase === 'rest';
   if (bagTab === 'items') {
     row(`遗物 × ${state.relicCount}`, state.relicCount ? '点选图标查看单件效果' : touchInput.matches
       ? '靠近地面道具后点击「互动」拾取' : '靠近地面道具按空格拾取');
@@ -231,13 +230,18 @@ function updateBag(state) {
   }
   if (bagTab === 'talents') {
     const next = nextTalentLevel(state);
-    row(`局内天赋 · ${state.picks.length} / ${draftRules.maxPicks}`, next ? `下次选择 Lv.${next} · 每 ${draftRules.interval} 级三选一` : '本局天赋已选完');
-    for (const [key, rank] of Object.entries(state.talentRanks)) {
+    const header = row(`局内天赋 · ${state.picks.length} / ${draftRules.maxPicks}`, next ? `下次选择 Lv.${next} · 每 ${draftRules.interval} 级三选一` : '本局天赋已选完');
+    header.className = 'bag-talent-heading';
+    const entries = Object.entries(state.talentRanks).map(([key, rank]) => {
       const talent = runTalents[key];
-      const tier = rarities[talent.tier];
-      row(`${talent.route} · ${talent.name}  ${rank}/${talent.ranks.length}`, talent.ranks[rank - 1]).style.color = tier.color;
-    }
-    row('进阶条件', '同一路线投入两次，第二层起可选史诗。选过该路线史诗，第三层起可选传说。每局只可选一个传说。');
+      return {
+        name: talent.name, tier: rarities[talent.tier], icon: () => talentIcon(talent, state.characterId),
+        summary: (talent.route || '通用') + ' · ' + talentTarget(talent, state.characterId),
+        caption: `当前等级 ${rank} / ${talent.ranks.length}`, detail: talent.ranks[rank - 1]
+      };
+    });
+    if (entries.length) renderBagGrid(ui.contents, entries, true);
+    else row('尚未获得天赋', '同一路线投入两次，第二层起可选史诗。选过该路线史诗，第三层起可选传说。每局只可选一个传说。');
     return;
   }
   if (bagTab === 'history') {
@@ -245,80 +249,103 @@ function updateBag(state) {
     renderBagItems(ui.contents, state.relicHistory);
     return;
   }
-  const earned = Math.min(state.eliteKills, campaign.cores.eliteLimit);
-  const percent = ratio => `${Math.round(ratio * 100)}%`;
-  const fx = state.effects;
-  row('致命保护', state.player.protectedUntil > state.elapsed ? Math.ceil(state.player.protectedUntil - state.elapsed) + ' 秒后就绪' : '生命高于 90% 时抵挡一次致命伤害，保留 1 点生命');
-  row('角色属性', [
-    `生命 ${state.player.maxHp} · 护甲 ${playerArmor(state)}`,
-    `治疗与护盾 ${percent(healingMultiplier(state))} · 减速抗性 ${percent(fx.slowResistance ?? 0)}`,
-    `攻击加成 ${percent(fx.attack ?? 0)} · 攻速加成 ${percent(fx.haste ?? 0)}`,
-    `暴击率 ${percent(critChance(state))} · 暴击伤害 ${percent(critMultiplier(state))}`,
-    `护甲穿透 ${fx.armorPenetration ?? 0} · 吸血 ${percent(fx.lifesteal ?? 0)}`,
-    `技能急速 ${skillHaste(state)} · 移速 ${Math.round(playerSpeed(state))}`,
-    state.shooter ? `攻击距离 ${attackRange(state, shooterRules.range) / 40} 格` : ''
-  ].filter(Boolean).join(' · '));
-  row(`星核 × ${state.cores}`, rest ? '购买特殊商品或刷新，余额等额转为成长点'
-    : `本层精英奖励 ${earned}/${campaign.cores.eliteLimit} · 首领 +${campaign.cores.boss} 枚`).prepend(iconElement('cores'));
-  row('同级碎片', '地图回收机免费分解，打印机优先使用同品质碎片');
-  for (const key of Object.keys(rarities)) {
-    const line = document.createElement('div');
-    line.style.color = rarities[key].color;
-    line.textContent = `${rarities[key].name}　${state.shards[key]}`;
-    line.className = 'bag-shard';
-    line.prepend(iconElement(key + 'Shard'));
-    ui.contents.append(line);
-  }
-  row('自动普攻', campaign.relicBuild ? '由局内天赋和遗物强化' : '在休息区工坊强化');
-  for (const [key, weapon] of Object.entries(state.weapons)) {
-    const branch = branchNames[weapon.branch] ?? '';
-    row(weaponTypes[key].name + ' Lv.' + weapon.level + ' ' + branch, weaponTypes[key].detail);
-  }
-  for (const key of ['e', 'r']) {
-    const skill = state.kit[key];
-    row(key.toUpperCase() + ' · ' + skill.name + ' Lv.' + state.skillLevels[key] + ' · 冷却 ' + cooldown(state, key).toFixed(1) + ' 秒', '基础效果 · ' + skill.detail);
-  }
-  if (state.trait) row('觉醒 · ' + state.trait[0], state.trait[1]);
+  if (bagTab === 'materials') renderMaterials(ui.contents, state);
+  else renderProfile(ui.contents, state);
 }
 
+let hideBagPreview = () => {};
 export function renderBagItems(container, entries) {
+  renderBagGrid(container, entries.map(({ key, amount, source }) => {
+    const item = relics[key];
+    return {
+      name: item.name, tier: rarities[item.tier], icon: () => iconElement(item.icon),
+      count: amount, source, summary: '持有 ×' + amount,
+      caption: '单件效果' + (source ? ' · ' + source : ''), detail: item.detail
+    };
+  }));
+}
+
+function renderBagGrid(container, entries, clickOnly = false) {
+  hideBagPreview();
   if (!entries.length) return;
   const grid = document.createElement('div');
-  grid.className = 'bag-items';
+  grid.className = clickOnly ? 'bag-items bag-talents' : 'bag-items';
   const info = document.createElement('section');
+  info.className = clickOnly ? 'bag-tooltip talent-tooltip' : 'bag-tooltip';
+  info.setAttribute('popover', 'manual');
+  info.setAttribute('role', 'tooltip');
   info.hidden = true;
   info.setAttribute('aria-live', 'polite');
-  for (const { key, amount, source } of entries) {
-    const item = relics[key];
-    const tier = rarities[item.tier];
+  let selected;
+  const hide = () => {
+    info.hidePopover?.();
+    info.hidden = true;
+    selected?.setAttribute('aria-pressed', 'false');
+    selected = null;
+  };
+  hideBagPreview = hide;
+  for (const item of entries) {
+    const { tier, source } = item;
     const button = document.createElement('button');
     button.type = 'button';
     button.style.setProperty('--quality', tier.color);
-    button.append(iconElement(item.icon), item.name + ' ×' + amount);
+    button.append(item.icon(), item.name + (item.count == null ? '' : ' ×' + item.count));
     if (source) {
       const caption = document.createElement('small');
       caption.textContent = source;
       button.append(caption);
     }
-    button.onclick = () => {
+    const show = () => {
       for (const cell of grid.children) cell.setAttribute('aria-pressed', String(cell === button));
+      selected = button;
       info.hidden = false;
-      info.style.color = tier.color;
-      info.textContent = tier.name + ' · ' + item.name + '　' + item.detail;
-      info.scrollIntoView({ block: 'nearest' });
+      info.style.setProperty('--quality', tier.color);
+      info.replaceChildren();
+      const head = document.createElement('div');
+      head.className = 'bag-tooltip-head';
+      const title = document.createElement('strong');
+      title.textContent = item.name;
+      head.append(item.icon(), title);
+      const rarity = document.createElement('span');
+      rarity.className = 'bag-tooltip-tier';
+      rarity.textContent = tier.name + ' · ' + item.summary;
+      const detail = document.createElement('p');
+      detail.textContent = item.detail;
+      const caption = document.createElement('small');
+      caption.textContent = item.caption;
+      info.append(head, rarity, caption, detail);
+      info.showPopover?.();
+      // 顶层浮窗使用视口坐标，不受背包滚动容器裁切。
+      const anchor = button.getBoundingClientRect();
+      const bounds = info.getBoundingClientRect();
+      const gap = 8;
+      const frame = container.closest?.('main')?.getBoundingClientRect()
+        ?? { top: 0, left: 0, right: window.innerWidth, bottom: window.innerHeight };
+      const x = anchor.left - frame.left >= bounds.width + gap * 2 ? anchor.left - bounds.width - gap : anchor.right + gap;
+      info.style.left = Math.max(frame.left + gap, Math.min(x, frame.right - bounds.width - gap)) + 'px';
+      info.style.top = Math.max(frame.top + gap, Math.min(anchor.top, frame.bottom - bounds.height - gap)) + 'px';
     };
+    if (!clickOnly) {
+      button.onpointerenter = event => { if (event.pointerType === 'mouse') show(); };
+      button.onpointerleave = event => { if (event.pointerType === 'mouse' && selected === button) hide(); };
+    }
+    button.onclick = () => selected === button && (clickOnly || touchInput.matches) ? hide() : show();
     grid.append(button);
   }
   container.append(info, grid);
+  container.onscroll = hide;
 }
 
 export function setupBag(cancelAim) {
   const tabs = document.querySelectorAll('#bag-tabs button');
+  ui.contents.addEventListener('click', event => {
+    if (!event.target.closest('.bag-items button')) hideBagPreview();
+  });
   for (const tab of tabs) {
     tab.onclick = () => {
+      hideBagPreview();
       bagTab = tab.dataset.tab;
-      inventoryKey = null;
-      ui.inventory.scrollTop = 0;
+      bagDirty = true;
       for (const button of tabs) button.setAttribute('aria-pressed', String(button === tab));
     };
   }
@@ -328,8 +355,13 @@ export function setupBag(cancelAim) {
       if (event.target.closest('button')) event.preventDefault();
     });
   }
-  ui['bag-toggle'].onclick = () => { cancelAim(); ui.inventory.hidden = !ui.inventory.hidden; };
-  ui['close-bag'].onclick = () => { cancelAim(); ui.inventory.hidden = true; };
+  ui['bag-toggle'].onclick = () => {
+    hideBagPreview();
+    cancelAim();
+    bagDirty = true;
+    ui.inventory.hidden = !ui.inventory.hidden;
+  };
+  ui['close-bag'].onclick = () => { hideBagPreview(); cancelAim(); ui.inventory.hidden = true; };
 }
 
 let choiceReadyAt = 0;
@@ -353,32 +385,37 @@ export function showPanel(title, description, options) {
   const releaseNeeded = confirmReleases + (confirmHeld ? 1 : 0);
   ui.abilities.hidden = ui.danger.hidden = true;
   ui.inventory.hidden = ui['bag-toggle'].hidden = ui.objective.hidden = ui.prompt.hidden = true;
-  inventoryKey = null;
+  hideBagPreview();
   ui.pause.hidden = true;
   ui.headline.textContent = title;
   ui.description.textContent = description;
   ui.actions.replaceChildren();
-  for (const { label, detail, color, tier, icon, select, disabled = false } of options) {
+  for (const option of options) {
+    const { label, detail, color, tier, icon, select, disabled = false } = option;
     const button = document.createElement('button');
     button.type = 'button';
     button.disabled = disabled;
-    if (tier) {
-      button.className = 'upgrade-card';
-      button.style.setProperty('--tier', tier.color);
-      const badge = document.createElement('span');
-      badge.className = 'rarity';
-      badge.textContent = tier.name;
-      button.append(badge);
-    }
-    if (icon) button.append(iconElement(icon));
-    const name = document.createElement('strong');
-    if (color) name.style.color = color;
-    name.textContent = label;
-    button.append(name);
-    if (detail) {
-      const caption = document.createElement('small');
-      caption.textContent = detail;
-      button.append(caption);
+    if (upgrade && option.talent) {
+      drawTalentCard(button, option.talent, option.rank, tier, option.characterId);
+    } else {
+      if (tier) {
+        button.className = 'upgrade-card';
+        button.style.setProperty('--tier', tier.color);
+        const badge = document.createElement('span');
+        badge.className = 'rarity';
+        badge.textContent = tier.name;
+        button.append(badge);
+      }
+      if (icon) button.append(iconElement(icon));
+      const name = document.createElement('strong');
+      if (color) name.style.color = color;
+      name.textContent = label;
+      button.append(name);
+      if (detail) {
+        const caption = document.createElement('small');
+        caption.textContent = detail;
+        button.append(caption);
+      }
     }
     button.addEventListener('click', event => {
       // 弹窗出现前的按键必须先松开，同时给玩家短暂的读牌时间。

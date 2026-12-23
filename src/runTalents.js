@@ -47,11 +47,14 @@ function candidates(state) {
 }
 
 export function runOffer(state) {
-  if (state.talentOffer) return state.talentOffer;
+  const saved = state.talentOffer;
+  if (saved && typeof saved.choices[0]?.apply === 'function') return saved;
   const level = nextTalentLevel(state);
   if (!level || state.level < level) return;
   const offer = { level, kind: 'character' };
-  offer.choices = candidates(state).map(([key, talent]) => {
+  // 刷新时 JSON 只保存数据。用原来的三个 ID 重建回调，保持牌面和顺序。
+  const cards = saved ? saved.choices.map(({ key }) => [key, runTalents[key]]) : candidates(state);
+  offer.choices = cards.map(([key, talent]) => {
     const rank = (state.talentRanks[key] ?? 0) + 1;
     const { name, route, tier, ranks } = talent;
     const detail = ranks[rank - 1];

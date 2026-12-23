@@ -1,4 +1,24 @@
 import { relics } from './data/progression.js';
+import { combatBalance } from './data/balance.js';
+import { shooterRules } from './data/shooter.js';
+
+// 背包与武器使用相同的普攻倍率，包括临时爆发和装填加速。
+export function attackPower(state) {
+  const fx = state.effects;
+  const power = 1 + (fx.attack ?? 0) + (fx.power ?? 0) + state.relicCount * (fx.relicPower ?? 0);
+  return power * (state.surge > 0 ? combatBalance.surge.damage : 1);
+}
+
+export function attackSpeed(state) {
+  const { effects: fx, player } = state;
+  const haste = 1 + (state.overdrive > 0 ? fx.afterCast ?? 0 : 0) + (fx.haste ?? 0) + state.relicCount * (fx.relicHaste ?? 0)
+    + (fx.rage ?? 0) * (1 - player.hp / player.maxHp);
+  return haste * (state.surge > 0 ? combatBalance.surge.haste : 1);
+}
+
+export function rifleSpeed(shooter) {
+  return shooter?.overdrive ? 1 + shooterRules.overdriveHaste : 1;
+}
 
 export function resistanceMultiplier(points) {
   return 100 / (100 + Math.max(0, points));
@@ -24,12 +44,17 @@ export function grantShield(state, amount) {
   state.player.shield += amount * healingMultiplier(state);
 }
 
+export function canSurviveLethalHit(state) {
+  const { player, elapsed } = state;
+  return player.hp > player.maxHp * 0.9 && elapsed >= (player.protectedUntil ?? 0);
+}
+
 export function damagePlayer(state, damage) {
   const { player } = state;
   const absorbed = Math.min(player.shield, damage);
   player.shield -= absorbed;
   const hit = damage - absorbed;
-  if (hit >= player.hp && player.hp > player.maxHp * 0.9 && state.elapsed >= (player.protectedUntil ?? 0)) {
+  if (hit >= player.hp && canSurviveLethalHit(state)) {
     player.hp = 1;
     player.protectedUntil = state.elapsed + 60;
     state.notice = '致命保护触发 · 保留 1 点生命';

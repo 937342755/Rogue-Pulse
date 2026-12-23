@@ -26,7 +26,6 @@ import { bindAimButtons, bindJoystick, touchInput } from './touch.js';
 import { formatTime, handleChoiceKey, hidePanel, onPause, setupBag, showPanel, syncHud } from './ui.js';
 
 const ctx = document.querySelector('#game').getContext('2d');
-setupDisplay();
 preloadItems();
 ctx.canvas.width = viewport.width;
 ctx.canvas.height = viewport.height;
@@ -72,10 +71,9 @@ function start(difficulty) {
 
 function pause() {
   saveRun(state);
-  const summary = [state.character.passive, ...['e', 'r'].map(key => key.toUpperCase() + ' · ' + state.kit[key].name + ' · ' + state.kit[key].detail), state.trait ? state.trait[0] + ' · ' + state.trait[1] : '未装备局外觉醒', ...Object.entries(state.talentRanks).map(([key, rank]) => `${runTalents[key].name}  ${rank} 级`)];
-  enterPanel('paused', `${state.character.name} · 已暂停`, summary.join('\n'), [
+  enterPanel('paused', `已暂停`, '', [
     { label: '继续游戏', select: resume },
-    { label: '回到首页', detail: '保留当前战局', select: showMenu }
+    { label: '回到首页', select: showMenu }
   ]);
 }
 
@@ -251,8 +249,8 @@ function tick(step) {
 function checkUpgrade() {
   const talent = advanceLevels(state);
   if (!talent) return;
-  const choices = talent.choices.map(({ label, detail, tier, apply }) => ({
-    label, detail, tier,
+  const choices = talent.choices.map(({ key, rank, label, detail, tier, apply }) => ({
+    label, detail, tier, talent: runTalents[key], rank, characterId: state.characterId,
     select: () => {
       apply();
       resume();
@@ -267,9 +265,11 @@ function checkUpgrade() {
   const invested = Object.entries(routes).map(([route, count]) => route + ' ×' + count).join('　');
   const hint = talent.choices.some(c => c.tier === rarities.legendary)
     ? invested + '　·　传说本局限选一项'
-    : invested ? invested + '　·　' + (state.picks.length + 1) + ' / ' + draftRules.maxPicks + ' 次选择'
-      : '选择起手天赋 · 可混搭 · 同路线投入两次，第二层起可选史诗';
-  enterPanel('upgrade', `Lv.${state.level} · 局内天赋`, hint, choices);
+    : invested || '路线可混搭，同路线投入两次后，第二层起可选史诗';
+  enterPanel('upgrade', '选择天赋', hint, choices);
+  const headline = document.getElementById('headline');
+  headline.dataset.level = 'Lv.' + state.level;
+  headline.dataset.step = (state.picks.length + 1) + ' / ' + draftRules.maxPicks;
 }
 
 function interactNearby() {
@@ -284,6 +284,7 @@ function interactNearby() {
 }
 
 window.addEventListener('keydown', event => {
+  if (portrait.matches) return;
   if (event.code === 'Escape' && !event.repeat) {
     if (mode === 'playing' && !document.getElementById('inventory').hidden) document.getElementById('close-bag').click();
     else if (mode === 'playing') pause();
@@ -311,7 +312,7 @@ window.addEventListener('keydown', event => {
   }
   if (event.code === 'Space') {
     event.preventDefault();
-    if (!event.repeat) interactNearby();
+    if (!event.repeat && canInteract()) interactNearby();
     return;
   }
   if (movementKeys.includes(event.code)) {
@@ -379,6 +380,7 @@ function startTouchAim(key) {
 }
 
 const resetTouchAim = bindAimButtons(document.querySelector('.touch-actions'), startTouchAim, activateTouchAction);
+const portrait = setupDisplay(clearInput);
 bindAim(ctx.canvas, () => state, canAim);
 onPause(pause);
 setupBag(() => {
@@ -428,7 +430,7 @@ function frame(now) {
   previousTime = now;
   const shooter = state.shooter;
   const breaks = shooter?.breaks;
-  while (mode === 'playing' && document.getElementById('inventory').hidden && remaining > 0) {
+  while (!portrait.matches && mode === 'playing' && document.getElementById('inventory').hidden && remaining > 0) {
     const step = Math.min(1 / 60, remaining);
     tick(step);
     remaining -= step;

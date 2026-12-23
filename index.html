@@ -63,26 +63,20 @@
           <button type="button" id="touch-r" data-aim-action="r" aria-label="施放 R 技能"><b>R</b><span></span></button>
         </div>
       </div>
-      <aside id="inventory" hidden>
-        <header><strong>随身背包 · 已暂停</strong><button id="close-bag" tabindex="-1">关闭</button></header>
-        <nav id="bag-tabs" aria-label="背包分类">
-          <button data-tab="items" aria-pressed="true">已持有</button>
-          <button data-tab="talents" aria-pressed="false">天赋</button>
-          <button data-tab="history" aria-pressed="false">最近获得</button>
-          <button data-tab="stats" aria-pressed="false">角色与材料</button>
-        </nav>
+      <aside id="inventory" aria-label="背包" hidden>
+        <header>
+          <strong>背包</strong>
+          <nav id="bag-tabs" aria-label="背包分类">
+            <button data-tab="items" aria-pressed="true">已持有</button>
+            <button data-tab="talents" aria-pressed="false">天赋</button>
+            <button data-tab="history" aria-pressed="false">最近获得</button>
+            <button data-tab="stats" aria-pressed="false">角色</button>
+            <button data-tab="materials" aria-pressed="false">材料</button>
+          </nav>
+          <button id="close-bag" tabindex="-1" aria-label="关闭背包">×</button>
+        </header>
         <div id="contents"></div>
       </aside>
-      <div class="overlay" id="overlay">
-        <canvas id="skyline" width="320" height="180" aria-hidden="true"></canvas>
-        <section class="panel" aria-labelledby="headline">
-          <div class="wordmark" lang="en">ROGUE PULSE</div>
-          <h2 id="headline"></h2>
-          <p id="description"></p>
-          <div class="actions" id="actions"></div>
-          <div id="catalog" hidden></div>
-        </section>
-      </div>
     </div>
     <div class="hud">
       <div class="vitals">
@@ -92,6 +86,7 @@
       </div>
       <div class="loadout">
         <span id="weapons"></span>
+        <span id="relics"></span>
         <span id="ammo-hud" hidden><strong id="ammo-count"></strong> <strong id="reload-label" hidden>装填中</strong></span>
       </div>
       <div id="abilities" hidden>
@@ -105,8 +100,27 @@
         </div>
       </div>
     </div>
-    <footer><span id="controls"></span><span id="relics"></span></footer>
+    <footer><span id="controls"></span></footer>
+    <div class="overlay" id="overlay">
+      <canvas id="skyline" width="320" height="180" aria-hidden="true"></canvas>
+      <section class="panel" aria-labelledby="headline">
+        <div class="wordmark" lang="en">ROGUE PULSE</div>
+        <h2 id="headline"></h2>
+        <p id="description"></p>
+        <div class="actions" id="actions"></div>
+        <div id="catalog" hidden></div>
+      </section>
+    </div>
   </main>
+  <aside id="rotate-device" hidden role="status">
+    <svg width="74" height="58" viewBox="0 0 74 58" fill="none" stroke="currentColor" stroke-width="3" aria-hidden="true">
+      <rect x="6" y="19" width="62" height="34" rx="5"/>
+      <path d="M59 20v32M64 34v5M16 14V6h28m-6-5 6 5-6 6"/>
+    </svg>
+    <strong>请将手机横过来</strong>
+    <span>横屏后自动返回游戏</span>
+    <button type="button" id="rotate-fullscreen">全屏横向显示</button>
+  </aside>
 
   <script type="module">
     if (['?scout', '?meiyan'].includes(location.search)) await import('./src/preview.js');

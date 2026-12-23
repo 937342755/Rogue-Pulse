@@ -7,7 +7,7 @@ import { distance, extraTriggers } from './math.js';
 import { hit, areaHit } from './effects.js';
 import { shooterRules } from './data/shooter.js';
 import { shooterImpact, shooterVolley, spendRound } from './shooter.js';
-import { attackRange } from './stats.js';
+import { attackPower, attackRange, attackSpeed, rifleSpeed } from './stats.js';
 
 const projectileRange = Math.hypot(viewport.width, viewport.height);
 export function attackCount(weapon, extra = 0) {
@@ -177,17 +177,15 @@ export function updateWeapons(state, progress, delta) {
   const hasEnemy = !!target;
   if (manual) target = manual;
   updateCompanions(state, target, delta);
-  const haste = 1 + (state.overdrive > 0 ? fx.afterCast ?? 0 : 0) + (fx.haste ?? 0) + state.relicCount * (fx.relicHaste ?? 0)
-    + (fx.rage ?? 0) * (1 - player.hp / player.maxHp);
-  const surge = state.surge > 0 ? combatBalance.surge : null;
-  const power = (1 + (fx.attack ?? 0) + (fx.power ?? 0) + state.relicCount * (fx.relicPower ?? 0)) * (surge?.damage ?? 1);
+  const haste = attackSpeed(state);
+  const power = attackPower(state);
   for (const [key, weapon] of Object.entries(state.weapons)) {
     const type = scaledAttack(weapon, weaponTypes[key]);
     const shooter = key === 'rifle' ? state.shooter : null;
     const withinRifleRange = enemy => enemy && distance(player, enemy) <= attackRange(state, shooterRules.range) + (enemy.r ?? 0);
     const inRange = !shooter || manual || withinRifleRange(target);
-    const fast = shooter?.overdrive ? 1 + shooterRules.overdriveHaste : 1;
-    const interval = type.interval / (haste * (surge?.haste ?? 1) * fast);
+    const fast = rifleSpeed(shooter);
+    const interval = type.interval / (haste * fast);
     const count = attackCount(weapon);
     const relicDamage = (state.relics.get('ember') ?? 0) * relics.ember.damage;
     const damageMultiplier = weapon.level >= 2 ? 1.25 : 1;
