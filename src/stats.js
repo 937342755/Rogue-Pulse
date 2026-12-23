@@ -28,7 +28,13 @@ export function damagePlayer(state, damage) {
   const { player } = state;
   const absorbed = Math.min(player.shield, damage);
   player.shield -= absorbed;
-  player.hp = Math.max(0, player.hp - (damage - absorbed));
+  const hit = damage - absorbed;
+  if (hit >= player.hp && player.hp > player.maxHp * 0.9 && state.elapsed >= (player.protectedUntil ?? 0)) {
+    player.hp = 1;
+    player.protectedUntil = state.elapsed + 60;
+    state.notice = '致命保护触发 · 保留 1 点生命';
+    state.noticeTime = 2;
+  } else player.hp = Math.max(0, player.hp - hit);
 }
 
 export function playerSpeed(state) {

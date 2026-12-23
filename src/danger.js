@@ -4,16 +4,19 @@ export const dangerNames = ['平稳', '精英增援', '远程散射', '强化精
 
 export function dangerInterval(level, bossDefeated = false) {
   const rules = campaign.danger;
-  if (bossDefeated || level < rules.accelerateAt) return rules.baseInterval;
-  return rules.acceleratedIntervals[level - rules.accelerateAt] ?? rules.acceleratedIntervals.at(-1);
+  if (bossDefeated) return rules.baseInterval;
+  return rules.intervals.find(([threshold]) => level >= threshold)?.[1] ?? rules.baseInterval;
 }
 
+export function bossHealthRate(level) { return 1.02 ** level; }
+export function dangerArmor(level) { return Math.min(60, level); }
+
 export function dangerHealth(level) {
-  return 1 + level * campaign.danger.healthPerLevel;
+  return (1 + campaign.danger.healthPerLevel) ** level;
 }
 
 export function dangerDamage(level) {
-  return 1 + level * campaign.danger.damagePerLevel;
+  return (1 + campaign.danger.damagePerLevel) ** level;
 }
 
 export function dangerSpeed(level) {
@@ -25,17 +28,22 @@ export function dangerSpeed(level) {
 export function advanceDanger(state, delta) {
   state.dangerTime += delta;
   const previous = state.danger;
-  let interval = dangerInterval(state.danger, state.bossDefeated);
+  let interval = dangerInterval(state.localDanger, state.bossDefeated);
   while (state.dangerTime + 1e-8 >= interval) {
     state.dangerTime = Math.max(0, state.dangerTime - interval);
     state.danger++;
+    state.localDanger++;
     if ([1, 3, 4].includes(state.danger)) state.eliteIn = 0;
-    interval = dangerInterval(state.danger, state.bossDefeated);
+    interval = dangerInterval(state.localDanger, state.bossDefeated);
   }
   if (previous === state.danger) return;
-  const growth = dangerHealth(state.danger) / dangerHealth(previous);
+
   for (const enemy of state.enemies) {
     if (enemy.hp <= 0) continue;
+    const boss = enemy.kind === 'boss';
+    const rate = boss ? bossHealthRate : dangerHealth;
+    const growth = rate(state.danger) / rate(previous);
+    enemy.armor = (enemy.armor ?? 0) + (dangerArmor(state.danger) - dangerArmor(previous)) * (boss ? 0.5 : 1);
     enemy.hp *= growth;
     enemy.maxHp *= growth;
   }

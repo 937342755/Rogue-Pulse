@@ -1,4 +1,4 @@
-import { dangerHealth } from './danger.js';
+import { bossHealthRate, dangerArmor } from './danger.js';
 import { populateMap } from './map.js';
 import { printerInputs, printItem } from './machines.js';
 import { resetAim } from './aim.js';
@@ -26,7 +26,7 @@ export function enterFloor(state, rest = false) {
   } : null;
   state.shooter = state.characterId === 'scout' ? createShooter() : null;
   Object.assign(state, {
-    danger: 0, dangerTime: 0, floorKills: 0, hasBossKey: false, bossDefeated: false, safeUntil: 0, eliteKills: 0,
+    danger: state.danger ?? 0, localDanger: 0, dangerTime: 0, floorKills: 0, hasBossKey: false, bossDefeated: false, safeUntil: 0, eliteKills: 0,
     coreStock: rest ? coreStock(state) : [], refreshCost: 1, purchases: { chest: 0, shop: 0 },
     floorGold: 0, rewardRemainder: { gold: 0, xp: 0 },
     relay: null, relaySettledAt: null, phase: rest ? 'rest' : 'explore', floorTime: 0, objects: [], terrain: [], gate: null, enemies: [], hostile: [],
@@ -76,7 +76,7 @@ export function summonBoss(state) {
   if (!gate) return;
   state.objects.splice(state.objects.indexOf(gate), 1);
   const player = state.player;
-  const hp = Math.ceil(campaign.bossHealth[state.floor - 1] * state.difficulty.health * dangerHealth(state.danger));
+  const hp = Math.round(campaign.bossHealth[state.floor - 1] * state.difficulty.health * bossHealthRate(state.danger));
   state.phase = 'boss';
   state.gate = gate;
   if (campaign.relicBuild) {
@@ -86,7 +86,9 @@ export function summonBoss(state) {
   state.lightning = state.trap = null;
   state.boss = {
     kind: 'boss', x: player.x + (player.x > center.x ? -275 : 275), y: player.y,
-    r: 30, speed: 62, hp, maxHp: hp, attack: 1, armor: 0, age: 0, fireIn: 1.2, slowIn: 0, hitIn: 0, slamIn: 3
+    r: 30, speed: campaign.bossSpeed[state.floor - 1], hp, maxHp: hp,
+    attack: campaign.bossAttack[state.floor - 1], armor: campaign.bossArmor[state.floor - 1] + dangerArmor(state.danger) / 2,
+    age: 0, phase: 1, fireIn: 1.2, slowIn: 0, hitIn: 0, skillIn: 2, sequence: 0, hazards: []
   };
   resolveCover(state.terrain, state.boss);
   state.enemies.push(state.boss);

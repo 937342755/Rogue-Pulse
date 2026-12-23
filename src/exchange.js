@@ -42,21 +42,21 @@ export function showExchange(state, item, enterPanel, resume) {
   function render() {
     const total = [...materials.values()].reduce((sum, value) => sum + value, shards);
     const options = [];
-    function material(label, count, selected, add) {
+    function material(icon, label, count, selected, add) {
       options.push({
-        label, color: tier.color, detail: `已选 ${selected} / 持有 ${count}`,
+        icon, label, color: tier.color, detail: `已选 ${selected} / 持有 ${count}`,
         disabled: total >= cost || selected >= count,
         select: () => { add(); render(); }
       });
     }
-    material(tier.name + '碎片', state.shards[item.lower], shards, () => shards++);
+    material(item.lower + 'Shard', tier.name + '碎片', state.shards[item.lower], shards, () => shards++);
     for (const [key, count] of state.relics) {
       if (relics[key].tier !== item.lower) continue;
       const selected = materials.get(key) ?? 0;
-      material(relics[key].name, count, selected, () => materials.set(key, selected + 1));
+      material(key, relics[key].name, count, selected, () => materials.set(key, selected + 1));
     }
     options.push(
-      { label: '确认兑换', disabled: total !== cost, select: () => {
+      { icon: item.key, label: '确认兑换', disabled: total !== cost, select: () => {
         if (exchange(state, item, materials, shards)) resume();
       } },
       { label: '清空选择', disabled: !total, select: () => { materials.clear(); shards = 0; render(); } },

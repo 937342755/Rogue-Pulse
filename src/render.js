@@ -3,7 +3,7 @@ import { drawMeiyan, drawCharm } from './meiyan.js';
 import { drawScout, drawScoutHat } from './scout.js';
 import { droneCount, skillPlan } from './skills.js';
 import { viewport } from './data/balance.js';
-import { drawTerrain, drawObjects, drawDanger, drawRadar } from './field.js';
+import { drawTerrain, drawObjects, drawDanger, drawRadar, drawAcquisition } from './field.js';
 import { companionPosition } from './weapons.js';
 import { shooterRules } from './data/shooter.js';
 import { bossGuideTarget } from './expedition.js';
@@ -55,6 +55,16 @@ export function draw(ctx, state) {
       dot(ctx, enemy.x, enemy.y, enemy.r, enemy.kind === 'boss' ? '#fa637f' : enemy.enhanced ? '#ffad46' : '#bd80ff');
       dot(ctx, enemy.x, enemy.y, enemy.r * 0.62, '#2e1533');
       dot(ctx, enemy.x, enemy.y, enemy.r * 0.28, '#fff0cb');
+      if (enemy.kind === 'boss') {
+        // 外圈节点随首领阶段变化，末层核心在变形后增加一圈卫星。
+        const count = 2 + state.floor + enemy.phase;
+        for (let i = 0; i < count; i++) {
+          const angle = enemy.age * enemy.phase + 2 * Math.PI * i / count;
+          const radius = state.floor === 6 ? 22 + 3 * (enemy.phase - 1) : 23;
+          dot(ctx, enemy.x + radius * Math.cos(angle), enemy.y + radius * Math.sin(angle),
+            enemy.phase + 1, enemy.phase === 3 ? '#fff095' : '#ffdcde');
+        }
+      }
       ctx.fillStyle = '#ffe0b5';
       ctx.fillRect(enemy.x - enemy.r, enemy.y - enemy.r - 8, 2 * enemy.r * enemy.hp / enemy.maxHp, 3);
     } else {
@@ -144,6 +154,7 @@ export function draw(ctx, state) {
   drawBossGuide(ctx, state);
   ctx.restore();
   drawRadar(ctx, state);
+  drawAcquisition(ctx, state);
 }
 
 function drawPressure(ctx, state, enemy) {

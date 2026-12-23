@@ -1,7 +1,8 @@
 import { blocked, resolveCover } from './terrain.js';
 import { campaign, earlyMob, earlySkirmish, enemies } from './data/balance.js';
 import { distance } from './math.js';
-import { dangerHealth } from './danger.js';
+import { bossActions } from './boss.js';
+import { dangerArmor, dangerHealth } from './danger.js';
 import { applyPlayerSlow } from './stats.js';
 
 export function makeEnemy(state, position, kind, reinforced = false) {
@@ -13,7 +14,7 @@ export function makeEnemy(state, position, kind, reinforced = false) {
   const bonus = enemies.extraSpeedLimit * state.cycleTime / (state.cycleTime + enemies.speedRampSeconds);
   const hp = Math.max(1, Math.round(life * state.difficulty.health)) * dangerHealth(state.danger);
   const enemy = {
-    ...position, kind, hp, enhanced, reinforced, maxHp: hp, attack: 1, armor: enhanced ? 20 : 0,
+    ...position, kind, hp, enhanced, reinforced, maxHp: hp, attack: 1, armor: dangerArmor(state.danger) + (enhanced ? 20 : 0),
     r: enhanced ? 21 : elite ? 17 : 10,
     speed: (enemies.baseSpeed + Math.random() * enemies.speedVariation + bonus) * state.difficulty.speed * (enhanced ? 1.2 : 1),
     fireIn: 1, hitIn: 0, slowIn: 0
@@ -81,55 +82,8 @@ export function enemyActions(state, enemy, delta, target = state.player) {
   const boss = enemy.kind === 'boss';
   const elite = enemy.kind === 'elite';
   if (!boss && !elite && enemy.kind !== 'ranged') return;
-  const player = state.player;
+  if (boss) return bossActions(state, enemy, delta);
   const angle = Math.atan2(target.y - enemy.y, target.x - enemy.x);
-  if (boss) {
-    enemy.age += delta;
-    const check = campaign.bossChecks[state.floor];
-    const lowHealth = enemy.hp < enemy.maxHp / 2;
-    const finalPhase = check?.final && lowHealth;
-    const enraged = check && enemy.age >= check.seconds;
-    enemy.bossPower = (check?.power ?? 1) * (finalPhase ? 1.2 : 1) * (enraged ? 1.4 : 1);
-    if (enraged) {
-      enemy.pulseIn = (enemy.pulseIn ?? check.pulseEvery) - delta;
-      if (enemy.pulseIn <= 0) {
-        enemy.pulseIn += check.pulseEvery;
-        state.incoming = Math.max(state.incoming, check.pulseDamage * (enemy.attack ?? 1));
-        state.rings.push({ x: player.x, y: player.y, radius: 140, color: '255, 95, 105', age: 0 });
-      }
-    }
-    // 加快动作间隔，重砸预警的持续时间不变。
-    const tempo = Math.min(check ? 3.2 : 2.4, state.difficulty.speed *
-      (1 + enemy.age / 70 + (lowHealth ? 0.3 : 0) + (finalPhase ? 0.4 : 0) + (enraged ? 0.6 : 0)));
-    enemy.speed = 62 * tempo;
-    enemy.slamIn -= delta * tempo;
-    if (enemy.slamIn <= 0) {
-      enemy.slamIn = 4;
-      enemy.slam = { x: player.x, y: player.y, radius: 88, time: 0.95 };
-    }
-    if (enemy.slam) {
-      enemy.slam.time -= delta;
-      if (enemy.slam.time <= 0) {
-        const slam = enemy.slam;
-        if (distance(player, slam) <= slam.radius + player.r) {
-          state.incoming = Math.max(state.incoming, (40 + state.floor * 5) * enemy.bossPower * (enemy.attack ?? 1));
-        }
-        state.rings.push({ ...slam, color: '255, 79, 83', age: 0 });
-        enemy.slam = null;
-      }
-    }
-    enemy.fireIn -= delta * tempo;
-    if (enemy.fireIn <= 0) {
-      enemy.fireIn = 2;
-      const count = 8 + 3 * state.floor;
-      for (let i = 0; i < count; i++) fire(state, enemy, angle + i * 2 * Math.PI / count, 145 + 24 * tempo, 18 * enemy.bossPower);
-      if (state.floor >= 2) fire(state, enemy, angle, 280, 22 * enemy.bossPower);
-      if (finalPhase) {
-        for (const offset of [-0.21, 0.21]) fire(state, enemy, angle + offset, 280, 22 * enemy.bossPower);
-      }
-    }
-    return;
-  }
   enemy.fireIn -= delta;
   if (enemy.frozen > 0) {
     enemy.windup = null;
@@ -165,7 +119,8 @@ export function updateHostile(state, delta) {
     shot.y += shot.vy * delta;
     shot.life -= delta;
     if (distance(state.player, shot) > state.player.r + 5) return shot.life > 0;
-    state.incoming = Math.max(state.incoming, shot.damage);
+    if (shot.boss) state.bossIncoming = Math.max(state.bossIncoming ?? 0, shot.damage);
+    else state.incoming = Math.max(state.incoming, shot.damage);
     if (shot.slow) applyPlayerSlow(state, shot.slow.amount, shot.slow.duration);
     return false;
   });

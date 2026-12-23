@@ -1,3 +1,5 @@
+import { renderGrowth } from './growth.js';
+import { loadRun, saveRun, clearRun } from './runSave.js';
 import { showMachine } from './machines.js';
 import { setupDisplay } from './display.js';
 import { buyWithCores, refreshShop, settleCores } from './economy.js';
@@ -6,10 +8,11 @@ import { kits } from './data/skills.js';
 import { cast } from './skills.js';
 import { showExchange } from './exchange.js';
 import { campaign, difficulties, viewport } from './data/balance.js';
-import { categories, renderCatalog } from './catalog.js';
+import { openCatalog } from './catalogView.js';
+import { preloadItems } from './itemIcons.js';
 import { interact } from './expedition.js';
 import { characters, defaultCharacter, playableCharacters } from './data/characters.js';
-import { rarities, relics, talentRules, talents, trainingGroups } from './data/progression.js';
+import { rarities, relics, talentRules, talents } from './data/progression.js';
 import { shooterRules } from './data/shooter.js';
 import { weaponTypes } from './data/weapons.js';
 import { createRound, update } from './combat.js';
@@ -18,12 +21,13 @@ import { advanceLevels } from './progression.js';
 import { forgeMenuItem, skillMenuItem } from './forge.js';
 import { draw } from './render.js';
 import { drawTitle } from './title.js';
-import { awaken, train, refundTraining, loadProgress, saveProgress } from './save.js';
+import { awaken, loadProgress, saveProgress } from './save.js';
 import { bindAimButtons, bindJoystick, touchInput } from './touch.js';
 import { formatTime, handleChoiceKey, hidePanel, onPause, setupBag, showPanel, syncHud } from './ui.js';
 
 const ctx = document.querySelector('#game').getContext('2d');
 setupDisplay();
+preloadItems();
 ctx.canvas.width = viewport.width;
 ctx.canvas.height = viewport.height;
 const keys = new Set();
@@ -32,8 +36,11 @@ const joystick = bindJoystick(document.getElementById('joystick'));
 const progress = loadProgress();
 let saveAvailable = true;
 // 局外成长跨局保留，战斗状态会在每次开局时重新创建。
-let state = createRound(progress);
+const restoredRound = loadRun();
+let state = restoredRound ?? createRound(progress);
 let mode = 'menu';
+// 当前战局保留在页面内，首页和图鉴期间不推进时间。
+let hasActiveRound = !!restoredRound;
 let selectedCharacter = defaultCharacter;
 let difficultyBack = showMenu;
 const solo = playableCharacters.length === 1;
@@ -56,39 +63,46 @@ function resume() {
 
 function start(difficulty) {
   state = createRound(progress, selectedCharacter, difficulty);
+  hasActiveRound = true;
+  saveRun(state);
   keys.clear();
   syncHud(state);
   resume();
 }
 
 function pause() {
+  saveRun(state);
   const summary = [state.character.passive, ...['e', 'r'].map(key => key.toUpperCase() + ' · ' + state.kit[key].name + ' · ' + state.kit[key].detail), state.trait ? state.trait[0] + ' · ' + state.trait[1] : '未装备局外觉醒', ...Object.entries(state.talentRanks).map(([key, rank]) => `${runTalents[key].name}  ${rank} 级`)];
-  enterPanel('paused', `${state.character.name} · 已暂停`, summary.join('\n'), [{ label: '继续', select: resume }]);
+  enterPanel('paused', `${state.character.name} · 已暂停`, summary.join('\n'), [
+    { label: '继续游戏', select: resume },
+    { label: '回到首页', detail: '保留当前战局', select: showMenu }
+  ]);
+}
+
+function newGame() {
+  const choose = solo ? () => showDifficulty() : showCharacters;
+  if (!hasActiveRound) return choose();
+  enterPanel('newgame', '开始新游戏？', '新开一局会替换当前未结束的战局。', [
+    { label: '返回首页', select: showMenu },
+    { label: '选择新游戏', select: choose }
+  ]);
 }
 
 function showMenu() {
-  enterPanel('menu', '失序脉冲', touchInput.matches ? '左侧摇杆移动 · 轻点按钮施放技能' : 'W A S D  选择　 /　 空格  确认',
-    [{ label: '开始游戏', select: solo ? () => showDifficulty() : showCharacters },
+  if (hasActiveRound) saveRun(state);
+  enterPanel('menu', '失序脉冲', touchInput.matches ? '摇杆移动 · 轻点操作　 /　 v0.1.1' : 'WASD 移动 / 选择　 ·　 空格确认　 /　 v0.1.1',
+    [...(hasActiveRound ? [{ label: '继续游戏', detail: `第 ${state.floor} 层 · Lv.${state.level} · ${formatTime(Math.floor(state.elapsed))}`, select: resume }] : []),
+      ...(!hasActiveRound ? [{ label: '新游戏', select: newGame }] : []),
       { label: '局外成长', select: solo ? () => showGrowth(defaultCharacter) : showTalents },
-      { label: '道具图鉴', select: showCatalog }]);
+      { label: '道具图鉴', select: showCatalog },
+      ...(hasActiveRound ? [{ label: '新游戏', select: newGame }] : [])]);
+  document.getElementById('actions').dataset.saved = String(hasActiveRound);
 }
 
+let catalogKey;
 function showCatalog() {
-  const options = Object.entries(categories).map(([id, label]) => ({
-    label, select: () => filterCatalog(id)
-  }));
-  enterPanel('catalog', '道具图鉴', '', [...options, { label: '返回', select: showMenu }]);
-  document.getElementById('controls').textContent = touchInput.matches ? '' : 'WASD 选择 · 空格确认 · 滚轮或 PgUp / PgDn 翻阅 · Esc 返回';
-  filterCatalog('all');
-}
-
-function filterCatalog(category) {
-  const count = renderCatalog(category);
-  const buttons = document.getElementById('actions').children;
-  Object.keys(categories).forEach((key, index) => buttons[index].setAttribute('aria-pressed', String(key === category)));
-  const source = category === 'talents' ? `每 ${draftRules.interval} 级三选一 · 传说限选一项` : category === 'all' || ['common', 'rare', 'epic', 'legendary'].includes(category)
-    ? '探索、击杀、商店或打印获得 · 可叠加' : '显示基础数值';
-  document.getElementById('description').textContent = `${categories[category]} · ${count} 项 · ${source}`;
+  enterPanel('catalog', '道具图鉴', '', []);
+  catalogKey = openCatalog(showMenu);
 }
 
 function showDifficulty(nextCycle = false) {
@@ -155,49 +169,10 @@ function trainingValue(id, key) {
 }
 
 function showGrowth(id) {
-  const hero = progress.heroes[id];
   trainingBack = solo ? showMenu : showTalents;
-  const modules = Object.entries(trainingGroups).map(([name, keys]) => ({
-    label: name, detail: keys.map(key => talents[key].name + '  ' + trainingValue(id, key)).join('\n'),
-    select: () => showTrainingGroup(id, name)
-  }));
-  enterPanel('growth', characters[id].name + ' · 局外成长', `可用 ${progress.points} 点 · 每级 ${talentRules.cost} 点`, [
-    ...modules,
-    // { label: '角色觉醒', select: () => showAwakening(id) },
-    { label: '全部洗点', disabled: !Object.keys(talents).some(key => hero[key]), select: () => {
-      for (const key of Object.keys(talents)) while (refundTraining(progress, id, key)) {}
-      saveAvailable = saveProgress(progress);
-      showGrowth(id);
-    } },
-    { label: '返回', select: trainingBack }
-  ]);
+  enterPanel('growth', characters[id].name + ' · 局外成长', '', []);
+  renderGrowth(progress, id, trainingValue, trainingBack);
 }
-
-function showTrainingGroup(id, name) {
-  trainingBack = () => showGrowth(id);
-  const options = trainingGroups[name].map(key => ({
-    label: `${talents[key].name} · ${trainingValue(id, key)}`,
-    detail: `Lv.${progress.heroes[id][key]}/${talents[key].maxLevel} · 每级 ${talents[key].detail}`,
-    select: () => showTrainingStat(id, name, key)
-  }));
-  enterPanel('training', name, `可用 ${progress.points} 点`, [...options, { label: '返回', select: trainingBack }]);
-}
-
-function showTrainingStat(id, group, key) {
-  const talent = talents[key];
-  const level = progress.heroes[id][key];
-  trainingBack = () => showTrainingGroup(id, group);
-  const change = action => () => {
-    if (action(progress, id, key)) saveAvailable = saveProgress(progress);
-    showTrainingStat(id, group, key);
-  };
-  enterPanel('training', talent.name, `当前 ${trainingValue(id, key)} · Lv.${level}/${talent.maxLevel} · 可用 ${progress.points} 点`, [
-    { label: `升级 · ${talentRules.cost} 点`, disabled: level >= talent.maxLevel || progress.points < talentRules.cost, select: change(train) },
-    { label: '退一级', disabled: !level, select: change(refundTraining) },
-    { label: '返回', select: trainingBack }
-  ]);
-}
-
 function showAwakening(id) {
   const hero = progress.heroes[id];
   trainingBack = () => showGrowth(id);
@@ -221,6 +196,8 @@ function showAwakening(id) {
 }
 
 function finish(won = false) {
+  clearRun();
+  hasActiveRound = false;
   const seconds = Math.floor(state.elapsed);
   const reward = settleCores(state, progress);
   progress.best = Math.max(progress.best, seconds);
@@ -233,7 +210,7 @@ function finish(won = false) {
 
 function showCoreShop() {
   const products = state.coreStock.map(item => ({
-    label: relics[item.key].name,
+    icon: item.key, label: relics[item.key].name,
     tier: rarities[item.tier],
     detail: relics[item.key].detail + '\n' + (item.sold ? '已售罄' : item.cost + ' 星核'),
     disabled: item.sold || state.cores < item.cost,
@@ -315,15 +292,11 @@ window.addEventListener('keydown', event => {
     else if (mode === 'growth' || mode === 'training') trainingBack();
     else if (mode === 'characters') showMenu();
     else if (mode === 'catalog') showMenu();
+    else if (mode === 'newgame') showMenu();
     return;
   }
   if (mode !== 'playing') {
-    if (mode === 'catalog' && ['PageUp', 'PageDown'].includes(event.code)) {
-      event.preventDefault();
-      const list = document.getElementById('catalog');
-      list.scrollTop += list.clientHeight * (event.code === 'PageUp' ? -1 : 1);
-      return;
-    }
+    if (mode === 'catalog') return catalogKey(event);
     handleChoiceKey(event);
     return;
   }
@@ -416,6 +389,11 @@ setupBag(() => {
 });
 
 let previousTime = null;
+let lastRunSave = 0;
+window.addEventListener('pagehide', () => { if (hasActiveRound) saveRun(state); });
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden && hasActiveRound) saveRun(state);
+});
 let pressureAudio;
 window.addEventListener('pointerdown', enablePressureSound);
 window.addEventListener('keydown', enablePressureSound);
@@ -441,6 +419,10 @@ function playPressureSound() {
 }
 
 function frame(now) {
+  if (hasActiveRound && now - lastRunSave > 10000) {
+    saveRun(state);
+    lastRunSave = now;
+  }
   // 将慢帧拆成小步，降低子弹穿过敌人却未命中的概率。
   let remaining = previousTime === null ? 0 : Math.min(0.1, (now - previousTime) / 1000);
   previousTime = now;
@@ -454,10 +436,11 @@ function frame(now) {
   if (shooter && shooter.breaks > breaks) playPressureSound();
   syncHud(state);
   if (mode === 'menu') drawTitle(now);
-  else draw(ctx, state);
+  else if (mode !== 'catalog') draw(ctx, state);
   requestAnimationFrame(frame);
 }
 
 syncHud(state);
-showMenu();
+if (location.hash === '#catalog') showCatalog();
+else showMenu();
 requestAnimationFrame(frame);

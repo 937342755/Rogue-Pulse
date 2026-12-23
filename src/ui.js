@@ -1,4 +1,5 @@
 import { nextTalentLevel } from './runTalents.js';
+import { iconElement } from './itemIcons.js';
 import { runTalents, draftRules } from './data/runTalents.js';
 import { cooldown } from './skills.js';
 import { rarities, relics } from './data/progression.js';
@@ -105,7 +106,7 @@ function syncCombatHud(state) {
   }
   const level = state.danger;
   const stage = Math.min(level, dangerNames.length - 1);
-  const interval = dangerInterval(level, state.bossDefeated);
+  const interval = dangerInterval(state.localDanger, state.bossDefeated);
   const remaining = interval - state.dangerTime;
   ui.danger.style.setProperty('--fill', ['#93dac2','#d3dc73','#ffc26c','#ff965e','#ff7163','#ff5071'][stage]);
   ui['danger-label'].textContent = `危险 ${level} · ${dangerNames[stage]}`;
@@ -113,7 +114,7 @@ function syncCombatHud(state) {
   ui['danger-bar'].value = state.dangerTime;
   ui['danger-next'].textContent = state.phase === 'cleared' && state.elapsed < state.safeUntil
     ? '计时暂停' : Math.ceil(remaining) + ' 秒后 · ' + (dangerNames[level + 1] ?? '危险升级');
-  ui['danger-info'].textContent = state.phase === 'cleared' ? '金币、经验收益 40% · 每分钟升一级' : '每升一级，怪物生命、伤害和移速提高';
+  ui['danger-info'].textContent = state.phase === 'cleared' ? '金币、经验收益 40% · 每分钟升一级' : '危险跨层保留 · 每层重新加速';
 }
 
 export function formatTime(seconds) {
@@ -167,12 +168,8 @@ export function syncHud(state) {
     }
     if (state.boss) {
       objective = `${campaign.bosses[state.floor - 1]} · ${Math.ceil(state.boss.hp)} / ${Math.ceil(state.boss.maxHp)}`;
-      const check = campaign.bossChecks[state.floor];
-      if (check) {
-        const remaining = Math.ceil(check.seconds - state.boss.age);
-        objective += remaining > 0 ? ` · 狂暴倒计时 ${remaining} 秒`
-          : ` · 狂暴 · 冲击 ${Math.ceil(state.boss.pulseIn ?? check.pulseEvery)} 秒`;
-      } else objective += '　躲避红圈';
+      objective += ' · ' + ['开场', '强化', '暴走'][state.boss.phase - 1];
+      if (state.boss.rage) objective += ' · 狂暴 ' + state.boss.rage;
     }
     if (state.relay) {
       if (state.boss.hp <= 0) objective = '首领已击败';
@@ -227,12 +224,9 @@ function updateBag(state) {
   }
   const rest = state.phase === 'rest';
   if (bagTab === 'items') {
-    row(`遗物 × ${state.relicCount}`, state.relicCount ? '以下效果按单件显示' : touchInput.matches
+    row(`遗物 × ${state.relicCount}`, state.relicCount ? '点选图标查看单件效果' : touchInput.matches
       ? '靠近地面道具后点击「互动」拾取' : '靠近地面道具按空格拾取');
-    for (const [key, count] of state.relics) {
-      const tier = rarities[relics[key].tier];
-      row(`${tier.name} · ${relics[key].name} × ${count}`, relics[key].detail).style.color = tier.color;
-    }
+    renderBagItems(ui.contents, Array.from(state.relics, ([key, amount]) => ({ key, amount })));
     return;
   }
   if (bagTab === 'talents') {
@@ -248,16 +242,13 @@ function updateBag(state) {
   }
   if (bagTab === 'history') {
     if (!state.relicHistory.length) row('暂无记录', '这里会保留最近 6 次获得的遗物');
-    for (const entry of state.relicHistory) {
-      const item = relics[entry.key];
-      const tier = rarities[item.tier];
-      row(`${tier.name} · ${item.name} × ${entry.amount}`, `${entry.source} · ${item.detail}`).style.color = tier.color;
-    }
+    renderBagItems(ui.contents, state.relicHistory);
     return;
   }
   const earned = Math.min(state.eliteKills, campaign.cores.eliteLimit);
   const percent = ratio => `${Math.round(ratio * 100)}%`;
   const fx = state.effects;
+  row('致命保护', state.player.protectedUntil > state.elapsed ? Math.ceil(state.player.protectedUntil - state.elapsed) + ' 秒后就绪' : '生命高于 90% 时抵挡一次致命伤害，保留 1 点生命');
   row('角色属性', [
     `生命 ${state.player.maxHp} · 护甲 ${playerArmor(state)}`,
     `治疗与护盾 ${percent(healingMultiplier(state))} · 减速抗性 ${percent(fx.slowResistance ?? 0)}`,
@@ -268,12 +259,14 @@ function updateBag(state) {
     state.shooter ? `攻击距离 ${attackRange(state, shooterRules.range) / 40} 格` : ''
   ].filter(Boolean).join(' · '));
   row(`星核 × ${state.cores}`, rest ? '购买特殊商品或刷新，余额等额转为成长点'
-    : `本层精英奖励 ${earned}/${campaign.cores.eliteLimit} · 首领 +${campaign.cores.boss} 枚`);
+    : `本层精英奖励 ${earned}/${campaign.cores.eliteLimit} · 首领 +${campaign.cores.boss} 枚`).prepend(iconElement('cores'));
   row('同级碎片', '地图回收机免费分解，打印机优先使用同品质碎片');
   for (const key of Object.keys(rarities)) {
     const line = document.createElement('div');
     line.style.color = rarities[key].color;
     line.textContent = `${rarities[key].name}　${state.shards[key]}`;
+    line.className = 'bag-shard';
+    line.prepend(iconElement(key + 'Shard'));
     ui.contents.append(line);
   }
   row('自动普攻', campaign.relicBuild ? '由局内天赋和遗物强化' : '在休息区工坊强化');
@@ -286,6 +279,37 @@ function updateBag(state) {
     row(key.toUpperCase() + ' · ' + skill.name + ' Lv.' + state.skillLevels[key] + ' · 冷却 ' + cooldown(state, key).toFixed(1) + ' 秒', '基础效果 · ' + skill.detail);
   }
   if (state.trait) row('觉醒 · ' + state.trait[0], state.trait[1]);
+}
+
+export function renderBagItems(container, entries) {
+  if (!entries.length) return;
+  const grid = document.createElement('div');
+  grid.className = 'bag-items';
+  const info = document.createElement('section');
+  info.hidden = true;
+  info.setAttribute('aria-live', 'polite');
+  for (const { key, amount, source } of entries) {
+    const item = relics[key];
+    const tier = rarities[item.tier];
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.style.setProperty('--quality', tier.color);
+    button.append(iconElement(item.icon), item.name + ' ×' + amount);
+    if (source) {
+      const caption = document.createElement('small');
+      caption.textContent = source;
+      button.append(caption);
+    }
+    button.onclick = () => {
+      for (const cell of grid.children) cell.setAttribute('aria-pressed', String(cell === button));
+      info.hidden = false;
+      info.style.color = tier.color;
+      info.textContent = tier.name + ' · ' + item.name + '　' + item.detail;
+      info.scrollIntoView({ block: 'nearest' });
+    };
+    grid.append(button);
+  }
+  container.append(info, grid);
 }
 
 export function setupBag(cancelAim) {
@@ -334,7 +358,7 @@ export function showPanel(title, description, options) {
   ui.headline.textContent = title;
   ui.description.textContent = description;
   ui.actions.replaceChildren();
-  for (const { label, detail, color, tier, select, disabled = false } of options) {
+  for (const { label, detail, color, tier, icon, select, disabled = false } of options) {
     const button = document.createElement('button');
     button.type = 'button';
     button.disabled = disabled;
@@ -346,6 +370,7 @@ export function showPanel(title, description, options) {
       badge.textContent = tier.name;
       button.append(badge);
     }
+    if (icon) button.append(iconElement(icon));
     const name = document.createElement('strong');
     if (color) name.style.color = color;
     name.textContent = label;

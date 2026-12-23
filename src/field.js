@@ -1,3 +1,5 @@
+import { drawBossHazards } from './boss.js';
+import { drawItemIcon } from './itemIcons.js';
 import { remainingStock } from './economy.js';
 import { campaign, viewport, world } from './data/balance.js';
 import { rarities, relics } from './data/progression.js';
@@ -90,15 +92,80 @@ function drawMapPulses(ctx, state, width, height) {
   ctx.restore();
 }
 
+// 未打开的宝箱和药水也可能携带随机 key，不能据此透露奖励。
+export function objectIcon(obj) {
+  switch (obj.kind) {
+    case 'relic': case 'shop': case 'printer': case 'exchange': return relics[obj.key].icon;
+    case 'potion': case 'bossKey': case 'chest': case 'heal': case 'scrapper': case 'cores': return obj.kind;
+    default: return null;
+  }
+}
+
+function drawLoot(ctx, obj, state, color, active, icon) {
+  const player = state.player;
+  const pickup = obj.kind === 'relic' || obj.kind === 'potion';
+  const x = obj.x;
+  // 脚下物品的图标与名称一起让开人物和血条，交互距离仍取原地图坐标。
+  const near = active && Math.abs(x - player.x) < 40;
+  const y = near ? player.y - 76 : obj.y;
+  const half = active ? 18 : 15;
+  ctx.fillStyle = '#080c21e8';
+  ctx.strokeStyle = color;
+  ctx.lineWidth = active ? 2 : 1;
+  ctx.fillRect(x - half, y - half, half * 2, half * 2);
+  ctx.strokeRect(x - half, y - half, half * 2, half * 2);
+  if (!drawItemIcon(ctx, icon, x, y, half * 2)) {
+    ctx.fillStyle = color;
+    ctx.fillText(symbols[obj.kind], x, y + 5);
+  }
+  if (!active && pickup) return;
+  let label = objectName(state, obj);
+  if (obj.kind === 'exchange') {
+    label += remainingStock(obj) ? ` · ${rarities[obj.lower].name}×${campaign.upgradeCost[obj.lower]}` : ' · 售罄';
+  } else if (obj.price) label += ' · ' + obj.price + ' 金';
+  ctx.font = 'bold 13px "Microsoft YaHei",sans-serif';
+  const width = ctx.measureText(label).width + 10;
+  ctx.fillStyle = '#06091ddd';
+  ctx.fillRect(x - width / 2, y + half + 3, width, 19);
+  ctx.fillStyle = color;
+  ctx.fillText(label, x, y + half + 17);
+}
+
+export function drawAcquisition(ctx, state) {
+  const entry = state.relicHistory[0];
+  if (!entry || state.elapsed >= state.relicToastUntil) return;
+  const item = relics[entry.key];
+  const x = viewport.width - 80;
+  ctx.save();
+  ctx.globalAlpha = Math.min(1, (state.relicToastUntil - state.elapsed) * 3);
+  ctx.imageSmoothingEnabled = false;
+  drawItemIcon(ctx, item.icon, x, 123, 40);
+  ctx.textAlign = 'center';
+  ctx.font = 'bold 14px "Microsoft YaHei",sans-serif';
+  ctx.lineWidth = 3;
+  ctx.strokeStyle = '#08091b';
+  ctx.fillStyle = rarities[item.tier].color;
+  const label = '+' + entry.amount + ' ' + item.name;
+  ctx.strokeText(label, x, 160);
+  ctx.fillText(label, x, 160);
+  ctx.restore();
+}
+
 export function drawObjects(ctx, state) {
   const selected = nearestObject(state);
   ctx.save();
   ctx.textAlign = 'center';
+  ctx.imageSmoothingEnabled = false;
   for (const obj of state.objects) {
     if (Math.abs(obj.x - state.player.x) > viewport.width / 2 + 120 || Math.abs(obj.y - state.player.y) > viewport.height / 2 + 50) continue;
     const locked = gateLocked(state, obj);
     const color = locked ? '#88958f' : ['exchange', 'shop', 'relic', 'printer'].includes(obj.kind) ? rarities[relics[obj.key].tier].color : colors[obj.kind];
     const active = obj === selected;
+    const icon = objectIcon(obj);
+    if (icon) {
+      drawLoot(ctx, obj, state, color, active, icon);
+      continue;
+    }
     ctx.fillStyle = active ? color : '#0c1214';
     ctx.strokeStyle = color;
     ctx.lineWidth = active ? 3 : 1.5;
@@ -109,12 +176,7 @@ export function drawObjects(ctx, state) {
     ctx.fillStyle = active ? '#0c1214' : color;
     ctx.font = 'bold 16px sans-serif';
     ctx.fillText(locked ? '锁' : symbols[obj.kind], obj.x, obj.y + 5);
-    if (!active && ['potion', 'relic'].includes(obj.kind)) continue;
     let label = objectName(state, obj) + (obj.price ? ' · ' + obj.price + ' 金' : '');
-    if (obj.kind === 'exchange') {
-      const stock = remainingStock(obj);
-      label += stock ? ` · ${rarities[obj.lower].name}×${campaign.upgradeCost[obj.lower]}` : ' · 售罄';
-    }
     ctx.font = 'bold 13px sans-serif';
     const width = ctx.measureText(label).width + 12;
     ctx.fillStyle = '#080e0de6';
@@ -168,20 +230,7 @@ export function drawDanger(ctx, state) {
     ctx.font = 'bold 15px sans-serif';
     ctx.fillText('落雷 · 离开橙圈', bolt.x, bolt.y - bolt.radius - 10);
   }
-  const slam = state.boss?.hp > 0 ? state.boss.slam : null;
-  if (slam) {
-    ctx.setLineDash([]);
-    ctx.beginPath();
-    ctx.arc(slam.x, slam.y, slam.radius, 0, Math.PI * 2);
-    ctx.fillStyle = '#ff404047';
-    ctx.fill();
-    ctx.lineWidth = 3;
-    ctx.strokeStyle = '#ff7966';
-    ctx.stroke();
-    ctx.beginPath();
-    ctx.arc(slam.x, slam.y, slam.radius * (1 - slam.time / 0.95), 0, Math.PI * 2);
-    ctx.stroke();
-  }
+  drawBossHazards(ctx, state.boss);
   for (const shot of state.hostile) {
     ctx.fillStyle = '#ff4777';
     ctx.strokeStyle = '#ffd4dd';

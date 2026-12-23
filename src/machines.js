@@ -46,13 +46,14 @@ export function showMachine(state, machine, panel, resume, message = '') {
     const inputs = printerInputs(state, machine);
     const risk = inputs.map(([key, count]) => relics[key].name + ' ×' + count).join('、');
     panel('machine', '打印 · ' + relics[machine.key].name, '缺少同品质碎片，将随机消耗一件：' + risk,
-      [back, { label: '确认随机置换', disabled: !inputs.length, select: () => {
+      [back, { icon: machine.key, label: '确认随机置换', disabled: !inputs.length, select: () => {
         printItem(state, machine, true);
         resume();
       } }]);
     return;
   }
   const choices = [...state.relics].map(([key, count]) => ({
+    icon: key,
     label: relics[key].name + ' ×' + count,
     color: rarities[relics[key].tier].color,
     detail: relics[key].detail,

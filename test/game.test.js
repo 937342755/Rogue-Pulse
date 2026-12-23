@@ -273,7 +273,7 @@ test('boss unlock uses actual floor kills and death restores a full minute befor
   approach(state, 'gate');
   interact(state);
   assert.equal(state.phase, 'boss');
-  advanceDanger(state, 270);
+  advanceDanger(state, 240);
   assert.equal(state.danger, 5);
   state.boss.hp = 0;
   update(state, progress, noKeys, step);
@@ -287,20 +287,21 @@ test('boss unlock uses actual floor kills and death restores a full minute befor
   state.floor++;
   enterFloor(state);
   assert.equal(state.floorKills, 0);
-  assert.equal(state.danger, 0);
+  assert.equal(state.danger, 6);
+  assert.equal(state.localDanger, 0);
   assert.equal(state.dangerTime, 0);
 });
 
-test('danger level intervals bottom out at fifteen seconds and increase current enemy stats', () => {
+test('danger level intervals bottom out at ten seconds and increase current enemy stats', () => {
   const state = createRound(progress);
   const enemy = { ...enemyAt(state.player.x, state.player.y, 10), maxHp: 20 };
   state.enemies = [enemy];
-  assert.deepEqual([0, 3, 4, 5, 6, 7, 50].map(level => dangerInterval(level)), [60, 60, 30, 20, 15, 15, 15]);
+  assert.deepEqual([0, 3, 4, 5, 6, 7, 50].map(level => dangerInterval(level)), [60, 30, 30, 20, 20, 20, 10]);
   advanceDanger(state, 60);
-  assert.ok(Math.abs(enemy.hp - 11.2) < 1e-8);
+  assert.ok(Math.abs(enemy.hp - 10.4) < 1e-8);
   assert.equal(enemy.hp / enemy.maxHp, 0.5);
-  assert.equal(dangerDamage(state.danger), 1.06);
-  assert.equal(dangerSpeed(state.danger), 1.02);
+  assert.equal(dangerDamage(state.danger), 1.02);
+  assert.equal(dangerSpeed(state.danger), 1.008);
 });
 
 test('confirmed chest and ground pickups keep independent feedback across notices and floors', () => {
@@ -419,7 +420,7 @@ test('six bosses, safe rest areas and a player-selected second cycle', () => {
   assert.ok(makeEnemy(state, state.player, 'grunt').hp > 1);
 });
 
-test('the final boss adds a half-health volley and an unavoidable enrage pulse', () => {
+test('final boss changes phases and combines telegraphed attacks', () => {
   const state = createRound(progress);
   state.floor = 6;
   enterFloor(state);
@@ -428,22 +429,17 @@ test('the final boss adds a half-health volley and an unavoidable enrage pulse',
   state.floorKills = bossKillsNeeded(state);
   interact(state);
   const boss = state.boss;
-  const check = campaign.bossChecks[6];
-  assert.equal(boss.maxHp, 4800);
-  boss.fireIn = 0;
+  assert.equal(boss.maxHp, 2100);
+  boss.hp *= 0.6;
   enemyActions(state, boss, step);
-  const openingVolley = state.hostile.length;
-  boss.hp = boss.maxHp * 0.49;
-  boss.fireIn = 0;
+  assert.equal(boss.phase, 2);
+  boss.hp = boss.maxHp * 0.25;
+  boss.age = 120;
+  boss.skillIn = 0;
   enemyActions(state, boss, step);
-  assert.equal(state.hostile.length - openingVolley, openingVolley + 2);
-  boss.age = check.seconds;
-  boss.pulseIn = step / 2;
-  const health = state.player.hp;
-  update(state, progress, noKeys, step);
-  assert.equal(state.incoming, check.pulseDamage);
-  assert.equal(state.player.hp, health - check.pulseDamage);
-  assert.ok(boss.bossPower > check.power);
+  assert.equal(boss.phase, 3);
+  assert.equal(boss.attack, 34.5);
+  assert.ok(boss.hazards.length >= 2);
 });
 
 test('free recycler and reusable printer preserve tier, prioritize scrap and require consent for random input', () => {
@@ -1172,7 +1168,7 @@ test('danger advances from spawn without forced boss or diminishing payouts', ()
   assert.equal(state.gold, 12);
   assert.equal(state.xp, 10);
   assert.equal(state.phase, 'explore');
-  assert.equal(state.danger, 6);
+  assert.equal(state.danger, 7);
   assert.equal(approach(state, 'chest').price, campaign.chestPrice);
   enterFloor(state, true);
   state.gold = 41;
@@ -1180,7 +1176,7 @@ test('danger advances from spawn without forced boss or diminishing payouts', ()
   interact(state);
   assert.equal(state.gold, 0);
   assert.equal(state.xp, 18);
-  assert.equal(state.danger, 0);
+  assert.equal(state.danger, 7);
   assert.ok(approach(state, 'chest').price > campaign.chestPrice);
 });
 
@@ -1393,4 +1389,68 @@ test('one grenade every five landed bursts even with three targets and extra pro
   assert.equal(state.echoes.length, 1);
   assert.equal(state.echoes[0].damage, 1.5);
   assert.equal(state.grenadeHits, 0);
+});
+
+test('danger clock follows floor minutes while global levels persist', () => {
+  const state = createRound(progress);
+  for (const [seconds, expected] of [[180,3],[60,5],[60,8],[60,12],[10,13]]) {
+    advanceDanger(state, seconds);
+    assert.equal(state.danger, expected);
+  }
+  enterFloor(state, true);
+  update(state, progress, noKeys, 60);
+  state.floor++;
+  enterFloor(state);
+  advanceDanger(state, 59);
+  assert.equal(state.danger, 13);
+  advanceDanger(state, 1);
+  assert.equal(state.danger, 14);
+});
+
+test('fatal protection respects shields, strict threshold and cooldown', async () => {
+  const { damagePlayer } = await import('../src/stats.js');
+  const state = createRound(progress);
+  const p = state.player;
+  p.shield = 100;
+  damagePlayer(state, 100);
+  assert.equal(p.hp, p.maxHp);
+  damagePlayer(state, 100);
+  assert.equal(p.hp, 1);
+  p.hp = p.maxHp;
+  damagePlayer(state, 100);
+  assert.equal(p.hp, 0);
+  state.elapsed = 60;
+  p.hp = p.maxHp;
+  damagePlayer(state, 100);
+  assert.equal(p.hp, 1);
+  state.elapsed = 120;
+  p.hp = p.maxHp * 0.9;
+  damagePlayer(state, 100);
+  assert.equal(p.hp, 0);
+});
+
+test('all bosses cycle through live hazards and retain health fraction on danger rise', () => {
+  for (let floor = 1; floor <= 6; floor++) {
+    const state = createRound(progress);
+    state.floor = floor;
+    state.danger = 10;
+    enterFloor(state);
+    approach(state, 'gate');
+    state.hasBossKey = true;
+    state.floorKills = 200;
+    interact(state);
+    const boss = state.boss;
+    boss.hp *= 0.2;
+    const hp = boss.hp;
+    advanceDanger(state, 60);
+    assert.ok(Math.abs(boss.hp - hp * 1.02) < 1e-6);
+    assert.equal(boss.armor, (floor - 1) * 5 + 5.5);
+    let impacts = 0;
+    for (let frame = 0; frame < 1200; frame++) {
+      state.bossIncoming = 0;
+      enemyActions(state, boss, step);
+      if (state.bossIncoming > 0) impacts++;
+    }
+    assert.ok(impacts > 0);
+  }
 });

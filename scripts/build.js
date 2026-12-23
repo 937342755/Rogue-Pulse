@@ -1,11 +1,19 @@
 import { build } from 'esbuild';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { Script } from 'node:vm';
+import { itemIconIds } from '../src/itemIcons.js';
+
+const icons = {};
+for (const id of itemIconIds) {
+  const png = await readFile('assets/items/' + id + '.png');
+  icons[id] = 'data:image/png;base64,' + png.toString('base64');
+}
 
 // 单文件直接通过 file:// 运行，避免本地 ES 模块跨域限制。只打包游戏入口。
 const { outputFiles } = await build({
   entryPoints: ['src/main.js'], bundle: true, write: false, format: 'iife',
-  target: 'es2020', charset: 'utf8', minify: true
+  target: 'es2020', charset: 'utf8', minify: true,
+  define: { __ITEM_PNG__: JSON.stringify(icons) }
 });
 const code = outputFiles[0].text;
 const template = await readFile('index.html', 'utf8');

@@ -84,8 +84,8 @@ function moveEnemies(state, delta) {
     const gap = distance(target, enemy) || 1;
     const speed = enemy.slowIn > 0 ? enemy.speed * enemies.slowedSpeedMultiplier : enemy.speed;
     const stop = target !== player ? 12 : enemy.kind === 'ranged' ? 210 : 0;
-    const moveRate = (state.phase === 'cleared' ? campaign.aftermath.moveRate : 1) * dangerSpeed(state.danger);
-    const step = enemy.frozen > 0 || enemy.windup ? 0 : Math.min(Math.max(0, gap - stop), speed * moveRate * delta);
+    const moveRate = (state.phase === 'cleared' ? campaign.aftermath.moveRate : 1) * (enemy.kind === 'boss' ? 1 : dangerSpeed(state.danger));
+    const step = enemy.frozen > 0 || enemy.windup || enemy.busy ? 0 : Math.min(Math.max(0, gap - stop), speed * moveRate * delta);
     enemy.x += (target.x - enemy.x) * step / gap;
     enemy.y += (target.y - enemy.y) * step / gap;
     resolveCover(state.terrain, enemy, step, target);
@@ -138,7 +138,7 @@ export function update(state, progress, keys, delta, joystick) {
   state.cycleTime += delta * (aftermath ? campaign.aftermath.cycleTimeRate : 1);
   state.eliteIn -= delta;
   advanceDanger(state, delta);
-  state.incoming = 0;
+  state.incoming = state.bossIncoming = 0;
   updateTrap(state, delta);
   updateLightning(state, delta);
   player.invulnerable = Math.max(0, player.invulnerable - delta);
@@ -150,7 +150,7 @@ export function update(state, progress, keys, delta, joystick) {
     else {
       const interval = enemies.minSpawnInterval + enemies.initialSpawnExtra / (1 + state.cycleTime / enemies.spawnRampSeconds);
       const earlyRate = state.floor <= earlySkirmish.lastFloor ? earlySkirmish.spawnInterval : 1;
-      state.spawnIn += interval * earlyRate / (state.danger >= 5 ? 1.25 : 1);
+      state.spawnIn += interval * earlyRate / (1 + Math.min(0.6, state.danger * 0.015));
     }
     if (state.enemies.length < enemies.maxOnScreen) spawnEnemy(state);
   }
@@ -206,12 +206,17 @@ export function update(state, progress, keys, delta, joystick) {
   }
   for (const enemy of state.enemies) {
     if (enemy.hp <= 0 || distance(player, enemy) >= enemy.r + player.r) continue;
-    const base = enemy.kind === 'boss' ? 32 * (enemy.bossPower ?? 1) : enemy.kind === 'elite' ? 14 : enemies.baseDamage;
+    if (enemy.kind === 'boss') {
+      state.bossIncoming = Math.max(state.bossIncoming, enemy.attack * 0.6);
+      continue;
+    }
+    const base = enemy.kind === 'elite' ? 14 : enemies.baseDamage;
     state.incoming = Math.max(state.incoming, base * (enemy.attack ?? 1));
   }
-  if (!player.invulnerable && state.incoming) {
-    const pressure = dangerDamage(state.danger);
-    const damage = Math.max(0.01, state.incoming * pressure * state.difficulty.damage
+  // 两类攻击独立计算成长，同帧只取最高伤害。
+  const incoming = Math.max(state.incoming * dangerDamage(state.danger), state.bossIncoming);
+  if (!player.invulnerable && incoming) {
+    const damage = Math.max(0.01, incoming * state.difficulty.damage
       * resistanceMultiplier(playerArmor(state)) * (1 - (effects.guard ?? 0)));
     damagePlayer(state, damage);
     if (effects.hurtR) shorten(state, 'r', effects.hurtR);

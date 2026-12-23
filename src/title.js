@@ -4,6 +4,7 @@ import { drawScout } from './scout.js';
 const canvas = document.getElementById('skyline');
 const sky = canvas.getContext('2d');
 let last = -100;
+const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
 
 function buildings(y, color, spacing, layer) {
   for (let i = 0; i < 320 / spacing; i++) {
@@ -26,7 +27,7 @@ function buildings(y, color, spacing, layer) {
 export function drawTitle(now) {
   if (now - last < 80) return;
   last = now;
-  const t = now / 1000;
+  const t = reducedMotion.matches ? 0 : now / 1000;
   const gradient = sky.createLinearGradient(0, 0, 0, 155);
   gradient.addColorStop(0, '#060824');
   gradient.addColorStop(0.49, '#392487');
@@ -66,8 +67,14 @@ export function drawTitle(now) {
   sky.fillRect(184, 143, 136, 1);
   for (let x = 176; x < 320; x += 16) sky.fillRect(x, 151, 8, 1);
   sky.save();
-  sky.translate(243, 115);
-  sky.scale(-1.65, 1.65);
+  // 整数像素上的一像素呼吸位移，保持原角色素材和等比缩放。
+  const bob = Math.round(Math.sin(t * 1.4));
+  sky.fillStyle = '#4df8ff';
+  for (let i = 0; i < 3; i++) {
+    sky.fillRect(222 + i * 19, 135 + Math.round(Math.sin(t + i) * 2), 2, 1);
+  }
+  sky.translate(247, 111 + bob);
+  sky.scale(-1.9, 1.9);
   drawScout(sky, { time: t, stride: 0, facing: 1, shot: -10, storm: -10, rollAt: -10 }, null, false);
   sky.restore();
   const shade = sky.createLinearGradient(0, 0, 213, 0);
