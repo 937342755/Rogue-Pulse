@@ -1,4 +1,4 @@
-import { runTalents, draftRules } from './data/runTalents.js';
+import { runTalents, draftRules, talentRarities } from './data/runTalents.js';
 import { kits } from './data/skills.js';
 import { characters, playableCharacters } from './data/characters.js';
 import { campaign } from './data/balance.js';
@@ -20,12 +20,12 @@ export function catalogEntries(category, includeInactive = false) {
   if (category === 'talents') {
     return Object.values(runTalents).map(({ route, name, tier, ranks, starter, standalone }) => {
       const gate = draftRules.tiers[tier];
-      const condition = starter ? '起手可选' : standalone ? '可独立生效' : tier === 'rare' ? '需本路线起手天赋'
+      const condition = tier === 'red' ? '第三层通关进入休息区时三选一 · 本局限一项' : starter ? '起手可选' : standalone ? '可独立生效' : tier === 'rare' ? '需本路线起手天赋'
         : tier === 'epic' ? `第 ${gate.floor} 层起 · 本路线投入 ${gate.points} 次`
           : `第 ${gate.floor} 层起 · 需本路线史诗 · 全局限一项`;
-      return { name: route + ' · ' + name, color: rarities[tier].color,
+      return { name: route + ' · ' + name, color: talentRarities[tier].color,
         detail: ranks.map((text, i) => ranks.length > 1 ? (i + 1) + ' 级 · ' + text : text).join('\n'),
-        source: rarities[tier].name + ' · ' + condition };
+        source: talentRarities[tier].name + ' · ' + condition };
     });
   }
   if (category === 'supply') {

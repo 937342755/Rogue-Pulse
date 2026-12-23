@@ -36,6 +36,10 @@ export function characterOffer(state) {
 // 同时获得多笔经验时逐级结算，遇到天赋先等玩家选择，再继续处理剩余经验。
 export function advanceLevels(state, { relicBuild = campaign.relicBuild } = {}) {
   if (state.talentOffer) return state.shooter ? runOffer(state) : state.talentOffer;
+  if (state.shooter && state.phase === 'rest') {
+    const reward = runOffer(state);
+    if (reward) return reward;
+  }
   while (state.xp >= state.xpNeeded) {
     state.xp -= state.xpNeeded;
     state.level++;

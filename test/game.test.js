@@ -5,7 +5,7 @@ import { printItem, recycle } from '../src/machines.js';
 import { aimOffset, manualTarget, resetAim } from '../src/aim.js';
 import { cast, skillPlan, updateSkills } from '../src/skills.js';
 import { kits } from '../src/data/skills.js';
-import { exchange, showExchange } from '../src/exchange.js';
+import { exchange, autoExchange } from '../src/exchange.js';
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { createRound, spawnPosition, update } from '../src/combat.js';
@@ -582,29 +582,27 @@ test('starter weapons apply their signature attacks', t => {
   assert.ok(gambler.bullets[0].type.blastRadius > 0);
 });
 
-test('each focused route reaches epic on floor two and legendary on floor three', () => {
-  for (const route of ['集火', '诱爆', '过载']) {
-    const state = createRound(progress);
-    for (const [floor, xp] of [[1, 163], [2, 78], [3, 75]]) {
-      state.floor = floor;
-      enterFloor(state);
-      state.xp += xp;
-      let draft;
-      while ((draft = advanceLevels(state))) {
-        assert.equal(draft, characterOffer(state));
-        assert.equal(new Set(draft.choices.map(c => c.key)).size, 3);
-        const card = draft.choices.find(c => c.route === route);
-        assert.equal(runTalents[card.key].tier, ['rare','epic','legendary'][floor - 1]);
-        const count = state.picks.length;
-        card.apply();
-        draft.choices[1].apply();
-        assert.equal(state.picks.length, count + 1);
-        assert.equal(state.surge, 0);
-      }
-    }
-    assert.deepEqual(state.picks.map(p => p.level), [3, 6, 9, 12, 15]);
-    assert.equal(state.relicCount, 0);
-  }
+test('core reward is offered once at the third rest area and does not consume level drafts', async () => {
+  const { nextTalentLevel } = await import('../src/runTalents.js');
+  const state = createRound(progress);
+  state.floor = 2;
+  enterFloor(state, true);
+  assert.equal(advanceLevels(state), undefined);
+  state.floor = 3;
+  enterFloor(state);
+  assert.equal(advanceLevels(state), undefined);
+  const next = nextTalentLevel(state);
+  enterFloor(state, true);
+  const reward = advanceLevels(state);
+  assert.equal(reward.kind, 'red');
+  assert.equal(reward.choices.length, 3);
+  assert.ok(reward.choices.every(c => runTalents[c.key].tier === 'red'));
+  reward.choices[0].apply();
+  assert.equal(nextTalentLevel(state), next);
+  assert.equal(advanceLevels(state), undefined);
+  state.cycle = 2;
+  enterFloor(state, true);
+  assert.equal(advanceLevels(state), undefined);
 });
 
 test('hat explosions and R piercing require the selected ranks and reset next run', () => {
@@ -980,24 +978,47 @@ test('upgrade stalls use tiered costs and any mix of matching materials', () => 
   }
 });
 
-test('exchange menu changes nothing until confirmation', () => {
+test('interaction exchanges immediately, consumes shards first and reports each material', () => {
   const state = createRound(progress);
   enterFloor(state, true);
   const item = approach(state, 'exchange');
-  assert.equal(interact(state), item);
+  assert.equal(interact(state), undefined);
+  assert.match(state.notice, /材料不足/);
   changeRelic(state, 'gear');
   changeRelic(state, 'ammo');
   state.shards.common = 1;
-  let options;
-  showExchange(state, item, (mode, title, description, entries) => { options = entries; }, () => {});
-  for (const i of [0, 1, 2]) options[i].select();
-  assert.equal(state.relicCount, 2);
-  assert.equal(state.shards.common, 1);
-  options.find(o => o.label === '确认兑换').select();
+  interact(state);
   assert.equal(state.shards.common, 0);
   assert.equal(state.relicCount, 1);
-  assert.equal(state.effects.haste, 0.15);
-  assert.equal(state.effects.power, 0);
+  assert.equal(item.bought, 1);
+  assert.match(state.notice, /碎片 ×1/);
+  assert.match(state.notice, /加速齿轮 ×1/);
+  assert.match(state.notice, /强化弹头 ×1/);
+  assert.match(state.notice, /获得/);
+});
+
+test('exchange payment uses shards first and samples relic copies without overdrawing', async () => {
+  const { exchangePayment } = await import('../src/exchange.js');
+  const state = createRound(progress);
+  enterFloor(state, true);
+  const item = state.objects.find(o => o.kind === 'exchange' && o.lower === 'common');
+  changeRelic(state, 'gear', 4);
+  state.shards.common = 5;
+  let payment = exchangePayment(state, item);
+  assert.equal(payment.shards, 3);
+  assert.equal(payment.materials.size, 0);
+  assert.ok(exchange(state, item, payment.materials, payment.shards));
+  assert.equal(state.relics.get('gear'), 4);
+  state.shards.common = 1;
+  payment = exchangePayment(state, item);
+  assert.equal(payment.shards, 1);
+  assert.equal(payment.materials.get('gear'), 2);
+  state.shards.common = 0;
+  payment = exchangePayment(state, item);
+  assert.equal(payment.materials.get('gear'), 3);
+  changeRelic(state, 'gear', -3);
+  assert.equal(exchangePayment(state, item), null);
+  assert.equal(state.relics.get('gear'), 1);
 });
 
 test('each sector has one independent shop and three chests, with early loot near spawn', () => {
@@ -1353,14 +1374,14 @@ test('aftermath enemies use the slower movement and pay reduced rewards', () => 
   assert.equal(state.cores, 0);
 });
 
-test('large XP grants respect floor locks, rank caps and one legendary per run', () => {
+test('large XP grants respect floor locks, rank caps and never offer cores', () => {
   for (const floor of [1, 2, 3]) {
     const state = createRound(progress);
     state.floor = floor;
     state.xp = 1200;
     let draft;
     while ((draft = advanceLevels(state))) {
-      assert.equal(draft.choices.length, 3);
+      assert.ok(draft.choices.length >= 1 && draft.choices.length <= 3);
       for (const c of draft.choices) {
         const def = runTalents[c.key];
         assert.ok(draftRules.tiers[def.tier].floor <= floor);
@@ -1368,8 +1389,8 @@ test('large XP grants respect floor locks, rank caps and one legendary per run',
       }
       draft.choices[0].apply();
     }
-    assert.equal(state.picks.length, draftRules.maxPicks);
-    assert.equal(state.picks.filter(p => runTalents[p.key].tier === 'legendary').length, floor === 3 ? 1 : 0);
+    assert.ok(state.picks.length > 10);
+    assert.equal(state.picks.filter(p => runTalents[p.key].tier === 'red').length, 0);
     assert.ok(state.xp < state.xpNeeded);
   }
 });

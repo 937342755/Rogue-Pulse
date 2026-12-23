@@ -32,38 +32,33 @@ export function exchange(state, item, materials, shards) {
   return true;
 }
 
-export function showExchange(state, item, enterPanel, resume) {
-  const materials = new Map();
-  let shards = 0;
-  const target = relics[item.key];
-  const tier = rarities[item.lower];
+// 从实际库存生成付款方案，碎片优先，遗物按件数无放回随机抽取。
+export function exchangePayment(state, item) {
   const cost = campaign.upgradeCost[item.lower];
-
-  function render() {
-    const total = [...materials.values()].reduce((sum, value) => sum + value, shards);
-    const options = [];
-    function material(icon, label, count, selected, add) {
-      options.push({
-        icon, label, color: tier.color, detail: `已选 ${selected} / 持有 ${count}`,
-        disabled: total >= cost || selected >= count,
-        select: () => { add(); render(); }
-      });
-    }
-    material(item.lower + 'Shard', tier.name + '碎片', state.shards[item.lower], shards, () => shards++);
-    for (const [key, count] of state.relics) {
-      if (relics[key].tier !== item.lower) continue;
-      const selected = materials.get(key) ?? 0;
-      material(key, relics[key].name, count, selected, () => materials.set(key, selected + 1));
-    }
-    options.push(
-      { icon: item.key, label: '确认兑换', disabled: total !== cost, select: () => {
-        if (exchange(state, item, materials, shards)) resume();
-      } },
-      { label: '清空选择', disabled: !total, select: () => { materials.clear(); shards = 0; render(); } },
-      { label: '返回', select: resume }
-    );
-    enterPanel('exchange', `${rarities[target.tier].name} · ${target.name}`,
-      `${target.detail}\n每次选 1 份${tier.name}材料 · 已选 ${total}/${cost} · 剩余 ${remainingStock(item)} 次\n确认后消耗所选遗物和碎片，移除对应遗物效果`, options);
+  const shards = Math.min(cost, state.shards[item.lower]);
+  const pool = [...state.relics].filter(([key]) => relics[key].tier === item.lower);
+  if (pool.reduce((n, [, count]) => n + count, shards) < cost) return null;
+  const materials = new Map();
+  for (let n = shards; n < cost; n++) {
+    let roll = Math.random() * pool.reduce((sum, [, count]) => sum + count, 0);
+    const entry = pool.find(([, count]) => (roll -= count) < 0);
+    materials.set(entry[0], (materials.get(entry[0]) ?? 0) + 1);
+    entry[1]--;
   }
-  render();
+  return { materials, shards };
+}
+
+export function autoExchange(state, item) {
+  const payment = exchangePayment(state, item);
+  if (!payment) {
+    state.notice = '材料不足 · 需要 ' + campaign.upgradeCost[item.lower] + ' 份' + rarities[item.lower].name + '碎片或遗物';
+    state.noticeTime = 3;
+    return false;
+  }
+  if (!exchange(state, item, payment.materials, payment.shards)) return false;
+  const spent = [...payment.materials].map(([key, count]) => relics[key].name + ' ×' + count);
+  if (payment.shards) spent.unshift(rarities[item.lower].name + '碎片 ×' + payment.shards);
+  state.notice = '消耗 ' + spent.join('、') + '\n获得 ' + relics[item.key].name;
+  state.noticeTime = 5;
+  return true;
 }

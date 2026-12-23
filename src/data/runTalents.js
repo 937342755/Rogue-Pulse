@@ -1,10 +1,16 @@
+import { rarities } from './progression.js';
+
+// 红色是天赋专用品质，不会加入遗物、商店或碎片池。
+export const talentRarities = { ...rarities, red: { name: '核心', color: '#ff476b' } };
+
 // 每 3 级给一次选择，只有候选品质受层数限制。
 export const draftRules = {
-  interval: 3, maxPicks: 10,
+  interval: 3,
   tiers: {
     rare: { floor: 1, points: 0 },
     epic: { floor: 2, points: 2 },
-    legendary: { floor: 3, points: 3 }
+    legendary: { floor: 3, points: 3 },
+    red: { floor: 3, points: 0 }
   }
 };
 
@@ -28,7 +34,7 @@ export const runTalents = {
     ranks: ['触发压制时引爆目标，对它和周围敌人造成 1.5 倍单发伤害。']
   },
   lockOn: {
-    skill: 'attack', route: '集火', name: '火力锁定', tier: 'legendary',
+    skill: 'attack', route: '集火', name: '火力锁定', tier: 'red',
     ranks: ['每次触发压制，下一轮三连发伤害提高 50%，额外穿透 1 人。可转火，不叠存。']
   },
 
@@ -49,7 +55,7 @@ export const runTalents = {
     ranks: ['普攻命中帽子范围内的敌人，为爆炸增加 1 点基础伤害。每轮至多一次，每顶帽子最多 3 点。']
   },
   dualDecoy: {
-    skill: 'e', route: '诱爆', name: '双面诱饵', tier: 'legendary',
+    skill: 'e', route: '诱爆', name: '双面诱饵', tier: 'red',
     ranks: ['帽子爆炸时在脚下留下一顶副帽，0.8 秒后以相同威力再炸一次。副帽不嘲讽，不触发后续效果。']
   },
 
@@ -70,7 +76,7 @@ export const runTalents = {
     ranks: ['R 期间每次完成空仓装填，延长过载 1.5 秒。每次开大最多延长 3 秒。']
   },
   overBlast: {
-    skill: 'r', route: '过载', name: '超载弹头', tier: 'legendary',
+    skill: 'r', route: '过载', name: '超载弹头', tier: 'red',
     ranks: ['R 期间，每轮三连发的首次主弹命中都会引发范围爆炸，造成 1.8 倍单发伤害。']
   }
 };

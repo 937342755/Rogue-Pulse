@@ -1,7 +1,7 @@
 import { nextTalentLevel } from './runTalents.js';
 import { iconElement } from './itemIcons.js';
 import { drawTalentCard, talentIcon, talentTarget } from './talentView.js';
-import { runTalents, draftRules } from './data/runTalents.js';
+import { runTalents, draftRules, talentRarities } from './data/runTalents.js';
 import { cooldown } from './skills.js';
 import { rarities, relics } from './data/progression.js';
 import { campaign } from './data/balance.js';
@@ -185,7 +185,7 @@ export function syncHud(state) {
       groundItem.style.setProperty('--item-color', item.color);
     }
     const hint = item ? '' : interactionHint(state, nearby);
-    const prompt = state.noticeTime > 0 && nearby?.kind === 'printer' ? state.notice
+    const prompt = state.noticeTime > 0 && ['printer', 'exchange'].includes(nearby?.kind) ? state.notice
       : hint || (state.noticeTime > 0 ? state.notice : '');
     ui.prompt.textContent = touch ? prompt.replaceAll('空格', '点「互动」') : prompt;
     ui.prompt.hidden = !ui.prompt.textContent;
@@ -230,18 +230,18 @@ function updateBag(state) {
   }
   if (bagTab === 'talents') {
     const next = nextTalentLevel(state);
-    const header = row(`局内天赋 · ${state.picks.length} / ${draftRules.maxPicks}`, next ? `下次选择 Lv.${next} · 每 ${draftRules.interval} 级三选一` : '本局天赋已选完');
+    const header = row(`局内天赋 · 已投入 ${state.picks.length} 次`, next ? `下次选择 Lv.${next} · 每 ${draftRules.interval} 级选择` : '可选天赋已满级');
     header.className = 'bag-talent-heading';
     const entries = Object.entries(state.talentRanks).map(([key, rank]) => {
       const talent = runTalents[key];
       return {
-        name: talent.name, tier: rarities[talent.tier], icon: () => talentIcon(talent, state.characterId),
+        name: talent.name, tier: talentRarities[talent.tier], icon: () => talentIcon(talent, state.characterId),
         summary: (talent.route || '通用') + ' · ' + talentTarget(talent, state.characterId),
         caption: `当前等级 ${rank} / ${talent.ranks.length}`, detail: talent.ranks[rank - 1]
       };
     });
     if (entries.length) renderBagGrid(ui.contents, entries, true);
-    else row('尚未获得天赋', '同一路线投入两次，第二层起可选史诗。选过该路线史诗，第三层起可选传说。每局只可选一个传说。');
+    else row('尚未获得天赋', '每 3 级选择天赋。第二层起可选史诗，第三层通关进入休息区选择核心，每局一个。');
     return;
   }
   if (bagTab === 'history') {

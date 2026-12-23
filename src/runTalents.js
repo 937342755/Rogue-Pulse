@@ -1,12 +1,16 @@
-import { draftRules, runTalents } from './data/runTalents.js';
-import { rarities } from './data/progression.js';
+import { draftRules, runTalents, talentRarities } from './data/runTalents.js';
 
 const entries = Object.entries(runTalents);
+const isRed = t => t.tier === 'red';
+export const normalPicks = state => state.picks.filter(p => !isRed(runTalents[p.key])).length;
 const routes = [...new Set(entries.map(([, talent]) => talent.route))];
 const randomItem = pool => pool[Math.floor(Math.random() * pool.length)];
 
 export function nextTalentLevel(state) {
-  return state.picks.length < draftRules.maxPicks ? (state.picks.length + 1) * draftRules.interval : null;
+  const legend = entries.some(([key, t]) => t.tier === 'legendary' && state.talentRanks[key]);
+  const remaining = entries.some(([key, t]) => (state.talentRanks[key] ?? 0) < t.ranks.length
+    && !isRed(t) && (t.tier !== 'legendary' || !legend));
+  return remaining ? (normalPicks(state) + 1) * draftRules.interval : null;
 }
 
 // 按路线先抽，避免某条路线因条目较多而淹没其他路线。已投入的路线优先展示进阶。
@@ -19,7 +23,7 @@ function candidates(state) {
     const started = branch.some(([key, t]) => t.starter && ranks[key]);
     const hasEpic = branch.some(([key, t]) => t.tier === 'epic' && ranks[key]);
     const pool = branch.filter(([key, t]) => {
-      if (ranks[key] >= t.ranks.length) return false;
+      if (isRed(t) || ranks[key] >= t.ranks.length) return false;
       if (!started) return t.starter || t.standalone;
       const gate = draftRules.tiers[t.tier];
       if ((state.cycle === 1 && state.floor < gate.floor) || points < gate.points) return false;
@@ -49,17 +53,20 @@ function candidates(state) {
 export function runOffer(state) {
   const saved = state.talentOffer;
   if (saved && typeof saved.choices[0]?.apply === 'function') return saved;
-  const level = nextTalentLevel(state);
-  if (!level || state.level < level) return;
-  const offer = { level, kind: 'character' };
+  const hasRed = entries.some(([key, t]) => isRed(t) && state.talentRanks[key]);
+  const red = saved?.kind === 'red' || (!hasRed && state.phase === 'rest' && (state.floor >= 3 || state.cycle > 1));
+  const level = red ? state.level : nextTalentLevel(state);
+  if (!level || (!red && state.level < level)) return;
+  const offer = { level, kind: red ? 'red' : 'character' };
   // 刷新时 JSON 只保存数据。用原来的三个 ID 重建回调，保持牌面和顺序。
-  const cards = saved ? saved.choices.map(({ key }) => [key, runTalents[key]]) : candidates(state);
+  const cards = saved ? saved.choices.map(({ key }) => [key, runTalents[key]]) : red ? entries.filter(([, t]) => isRed(t)) : candidates(state);
+  if (!cards.length) return;
   offer.choices = cards.map(([key, talent]) => {
     const rank = (state.talentRanks[key] ?? 0) + 1;
     const { name, route, tier, ranks } = talent;
     const detail = ranks[rank - 1];
     return {
-      key, route, rank, tier: rarities[tier],
+      key, route, rank, tier: talentRarities[tier],
       label: name + (ranks.length > 1 ? (rank === 1 ? ' Ⅰ' : ' Ⅰ → Ⅱ') : ''),
       detail: route + ' · ' + (rank === 1 ? '解锁' : '升级') + '\n' + detail,
       apply() {

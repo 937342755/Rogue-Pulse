@@ -2,7 +2,7 @@ import { bossHealthRate, dangerArmor } from './danger.js';
 import { populateMap } from './map.js';
 import { printerInputs, printItem } from './machines.js';
 import { resetAim } from './aim.js';
-import { stockExchange } from './exchange.js';
+import { stockExchange, autoExchange } from './exchange.js';
 import { changeRelic, coreStock, drawRelic, convertGold, remainingStock, creditReward, supplyBudget, raiseMapPrices } from './economy.js';
 import { createTerrain, resolveCover } from './terrain.js';
 import { campaign, world, earlyMob, earlySkirmish, enemies } from './data/balance.js';
@@ -191,7 +191,7 @@ export function interactionHint(state, obj) {
   if (obj.kind === 'exchange') {
     const item = relics[obj.key];
     if (!remainingStock(obj)) return name + ' · 已售罄';
-    return `${name} · ${item.detail}\n空格选择 ${campaign.upgradeCost[obj.lower]} 份${rarities[obj.lower].name}遗物或碎片 · 剩余 ${remainingStock(obj)} 次`;
+    return `${name} · ${item.detail}\n空格兑换 · 消耗 ${campaign.upgradeCost[obj.lower]} 份${rarities[obj.lower].name}材料，碎片优先、不足随机消耗遗物 · 剩余 ${remainingStock(obj)} 次`;
   }
   if (obj.price && state.gold < obj.price) return `${name} · 还差 ${obj.price - state.gold} 金币`;
   if (obj.kind === 'chest') return `空格开箱 · ${obj.price} 金币 · 获得一件随机遗物`;
@@ -239,7 +239,10 @@ export function interact(state, { nextDifficulty } = {}) {
     }
     return printerInputs(state, obj).length ? obj : undefined;
   }
-  if (obj.kind === 'exchange') return remainingStock(obj) ? obj : undefined;
+  if (obj.kind === 'exchange') {
+    if (remainingStock(obj)) autoExchange(state, obj);
+    return;
+  }
   if (state.gold < (obj.price ?? 0)) return;
   const player = state.player;
   let message = objectName(state, obj);

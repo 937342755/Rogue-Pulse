@@ -10,6 +10,8 @@ import { drawScout } from './scout.js';
 import { shooterReloadTime } from './shooter.js';
 import { skillIcon } from './skillIcons.js';
 import { cooldown } from './skills.js';
+import { runTalents } from './data/runTalents.js';
+import { talentIcon } from './talentView.js';
 import {
   attackPower, attackRange, attackSpeed, canSurviveLethalHit, critChance, critMultiplier,
   healingMultiplier, playerArmor, playerSpeed, rifleSpeed, skillHaste
@@ -165,6 +167,18 @@ export function renderProfile(container, state) {
     };
     return button;
   }
+  const core = Object.entries(state.talentRanks).find(([key]) => runTalents[key]?.tier === 'red');
+  const coreTalent = core && runTalents[core[0]];
+  const coreButton = control({
+    name: coreTalent ? coreTalent.name : '核心待解锁',
+    meta: coreTalent ? '核心 · ' + coreTalent.route : '待解锁',
+    color: '#ff476b',
+    detail: coreTalent ? coreTalent.ranks[core[1] - 1] : '通关第三层并进入休息区后，从三个路线核心中选择一个，每局限一个。'
+  }, '', 'profile-core');
+  coreButton.append(node('small', '', '核心'));
+  if (coreTalent) coreButton.append(talentIcon(coreTalent, state.characterId));
+  else coreButton.append(node('span', '', '待解锁'));
+  left.children[0].append(coreButton);
   const current = statuses(state);
   for (const entry of current) {
     const button = control(entry, growthIcon(entry.icon), 'profile-effect');

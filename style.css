@@ -1081,6 +1081,14 @@ main:has(#game) > footer {
   position: absolute; left: 0; top: 0; padding: .15em .75em .15em .4em; font-style: italic;
   background: #26326a; clip-path: polygon(0 0,100% 0,85% 100%,0 100%);
 }
+#contents .profile-core {
+  position: absolute; right: .8cqw; top: .8cqw; z-index: 1;
+  display: grid; place-items: center; gap: .15cqw; width: 6.7cqw; min-height: 6.5cqw;
+  border: 1px solid #b74368; background: #100d27ed; color: #ff87ae; font-size: max(9px,1.1cqw);
+}
+#contents .profile-core small { font-size: inherit; color: #ff87ae; }
+.profile-core .talent-icon { width: 4cqw; }
+#contents .profile-core:is(:hover,[aria-expanded="true"]) { border-color: #ff476b; background: #3c1439; }
 .profile-hp { display: grid; grid-template-columns: 1fr auto; gap: .4cqw; color: #ffa2bd; }
 .profile-hp b { color: #ffedf5; }
 .profile-bar { grid-column: 1 / -1; --fill: #ff5785; height: .95cqw; background: #311e40; }

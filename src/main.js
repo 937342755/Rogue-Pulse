@@ -1,4 +1,5 @@
 import { renderGrowth } from './growth.js';
+import { normalPicks } from './runTalents.js';
 import { loadRun, saveRun, clearRun } from './runSave.js';
 import { showMachine } from './machines.js';
 import { setupDisplay } from './display.js';
@@ -6,7 +7,6 @@ import { buyWithCores, refreshShop, settleCores } from './economy.js';
 import { bindAim, resetAim } from './aim.js';
 import { kits } from './data/skills.js';
 import { cast } from './skills.js';
-import { showExchange } from './exchange.js';
 import { campaign, difficulties, viewport } from './data/balance.js';
 import { openCatalog } from './catalogView.js';
 import { preloadItems } from './itemIcons.js';
@@ -263,21 +263,22 @@ function checkUpgrade() {
     routes[route] = (routes[route] ?? 0) + 1;
   }
   const invested = Object.entries(routes).map(([route, count]) => route + ' ×' + count).join('　');
-  const hint = talent.choices.some(c => c.tier === rarities.legendary)
+  const hint = talent.kind === 'red' ? '第三层通关奖励 · 三条路线任选其一 · 本局限一项'
+    : talent.choices.some(c => c.tier === rarities.legendary)
     ? invested + '　·　传说本局限选一项'
     : invested || '路线可混搭，同路线投入两次后，第二层起可选史诗';
-  enterPanel('upgrade', '选择天赋', hint, choices);
+  enterPanel('upgrade', talent.kind === 'red' ? '选择核心' : '选择天赋', hint, choices);
   const headline = document.getElementById('headline');
   headline.dataset.level = 'Lv.' + state.level;
-  headline.dataset.step = (state.picks.length + 1) + ' / ' + draftRules.maxPicks;
+  headline.dataset.step = talent.kind === 'red' ? '通关奖励' : '第 ' + (normalPicks(state) + 1) + ' 次';
 }
 
 function interactNearby() {
   const phase = state.phase;
   const action = interact(state);
+  if (phase !== 'rest' && state.phase === 'rest') checkUpgrade();
   if (phase !== state.phase) resetTouchAim();
   if (action?.kind === 'scrapper' || action?.kind === 'printer') showMachine(state, action, enterPanel, resume);
-  if (action?.kind === 'exchange') showExchange(state, action, enterPanel, resume);
   if (action === 'chooseDifficulty') showDifficulty(true);
   if (action === 'cores') showCoreShop();
   if (action === 'forge') showForge();
