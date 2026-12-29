@@ -1,0 +1,161 @@
+{
+  "schema": "generate2dsprite.master.v1",
+  "tool": {
+    "name": "master_still",
+    "version": "1.1.3"
+  },
+  "created": "2026-12-29T03:37:43.354Z",
+  "name": "home-scout-v2",
+  "subject": "a silver-haired bunny-cap rifle girl, full body",
+  "identity_recap": "silver-haired bunny-cap rifle girl, full body (A charming young adult female cyberpunk shooter with a confident gentle expression, luminous blue eyes, very long wavy silver-white hair fading to pastel blue at the tips, a blue K-shaped hair clip, a pink bunny-eared cap with a simple sleepy bunny face, an oversized white off-shoulder jacket over a dark navy outfit, compact dark shorts, dark navy ankle boots with cyan accents, a small pink bunny backpack. She carries one compact angular black submachine gun with bright cobalt-blue panels and a long dark suppressor, held low across her torso pointing left. Distinct elegant curls and separated hair locks, a readable face and hands, clean mechanical weapon silhouette. Cute full-body proportions about three heads tall, large expressive eyes and a small sturdy body. The pose must feel composed and capable)",
+  "facing": "left",
+  "view": "three-quarter front view, at eye level, no perspective foreshortening",
+  "finish": "pixel",
+  "class": "hero",
+  "framing": {
+    "canvas": [
+      1024,
+      1024
+    ],
+    "subject_height_px": 788,
+    "top_margin_px": 138,
+    "lead_px": 0,
+    "preset": "hero",
+    "subject_bbox": [
+      249,
+      138,
+      775,
+      926
+    ],
+    "anchor": [
+      488.0,
+      926.0
+    ],
+    "opaque_area_px": 185248,
+    "width_limited": false
+  },
+  "key": "#00FF00",
+  "files": {
+    "master": {
+      "path": "master.png",
+      "sha256": "e5f1a9d2cedfb3ed997668f6b043455a276d048c9ba774f3ced3ccbb492573c7",
+      "bytes": 355263,
+      "size": [
+        1024,
+        1024
+      ]
+    },
+    "cutout": {
+      "path": "master_rgba.png",
+      "sha256": "a25e1011d8a5ba6593d2cf1acd0ff865f11a4890b55696d5adaec15e76714e29",
+      "bytes": 421463,
+      "size": [
+        1024,
+        1024
+      ]
+    },
+    "source": {
+      "path": "source.png",
+      "sha256": "2de930121d6b859b8aaa82b2518b2d2d982d7e311cbce990eef62ac293bd320c",
+      "bytes": 1439818,
+      "size": [
+        1254,
+        1254
+      ]
+    },
+    "spec": {
+      "path": "spec.json",
+      "sha256": "2881b715010671d8103ceb304220a5cbd945755efeaccbe80bab5cbeb3dc0f03",
+      "bytes": 2635
+    },
+    "prompt": {
+      "path": "prompt.txt",
+      "sha256": "519ce70084c8629a395021a0d982b13408a13fdef45ca421dbbe92868ab08ef0",
+      "bytes": 2475
+    }
+  },
+  "references": [],
+  "transform": {
+    "mapping": "master = scale * source + offset (continuous pixel coordinates: pixel i spans [i, i + 1))",
+    "source_size": [
+      1254,
+      1254
+    ],
+    "source_subject_bbox": [
+      268,
+      128,
+      944,
+      1142
+    ],
+    "crop_box": [
+      262,
+      122,
+      950,
+      1148
+    ],
+    "crop_margin_px": 6,
+    "scale": 0.777120315581854,
+    "offset": [
+      41.06508875739644,
+      38.528599605522686
+    ],
+    "canvas": [
+      1024,
+      1024
+    ],
+    "resampler": "lanczos",
+    "premultiplied": true,
+    "alpha_floor_px": 3268,
+    "subject_parts": 1,
+    "ignored_parts": 0,
+    "ignored_px": 0,
+    "source_touches": [],
+    "key_rgb": [
+      0,
+      255,
+      0
+    ]
+  },
+  "route": "host-image_gen",
+  "provenance": {
+    "command": "prompt",
+    "run": "../prompt",
+    "take": null,
+    "source_name": "source.png",
+    "source_sha256": "2de930121d6b859b8aaa82b2518b2d2d982d7e311cbce990eef62ac293bd320c",
+    "media": null,
+    "media_cli_source": null,
+    "edit": null
+  },
+  "matte": {
+    "requested": "soft",
+    "key_estimate": {
+      "key": [
+        2.0,
+        248.0,
+        2.0
+      ],
+      "source": "border_median",
+      "valid": true,
+      "ring_share": 1.0,
+      "coverage": 0.8031613032872161,
+      "distance_from_declared": 7.55
+    },
+    "quality": "soft",
+    "interior_despill": true,
+    "qa": {
+      "opaque_key_px": 0,
+      "outer_ring_spill_fraction": 0.0,
+      "semitransparent_fraction": 0.02712531760963594,
+      "enclosed_key_pockets": 0,
+      "key_hued_px": 0,
+      "visible_px": 309342
+    },
+    "key_choice": {
+      "status": "ok",
+      "overlap_share": 0.0,
+      "rule": "reject a key when more than 0.5% of subject pixels have key dominance >= 40; first acceptable candidate wins"
+    }
+  },
+  "warnings": []
+}

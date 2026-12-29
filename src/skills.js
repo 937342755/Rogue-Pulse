@@ -1,3 +1,4 @@
+import { abyssBonus } from './data/specialItems.js';
 import { manualSkillRange, manualTarget } from './aim.js';
 import { distance, extraTriggers } from './math.js';
 import { hit } from './effects.js';
@@ -32,7 +33,8 @@ function reach(skill, fx) {
 }
 
 export function cooldown(state, key) {
-  return state.kit[key].cd * resistanceMultiplier(skillHaste(state, key));
+  return state.kit[key].cd * resistanceMultiplier(skillHaste(state, key))
+    * (1 + abyssBonus(state, 'hungryEngine', 'cooldown'));
 }
 
 // 预览和释放共用同一落点。左键只接管指向型攻击，自身技能仍以玩家为中心。

@@ -1,3 +1,6 @@
+import { zeroRules } from './data/zeroSector.js';
+import { guardianArmor } from './encounters.js';
+import { abyssBonus } from './data/specialItems.js';
 import { relics } from './data/progression.js';
 import { combatBalance } from './data/balance.js';
 import { shooterRules } from './data/shooter.js';
@@ -6,14 +9,15 @@ import { shooterRules } from './data/shooter.js';
 export function attackPower(state) {
   const fx = state.effects;
   const power = 1 + (fx.attack ?? 0) + (fx.power ?? 0) + state.relicCount * (fx.relicPower ?? 0);
-  return power * (state.surge > 0 ? combatBalance.surge.damage : 1);
+  return power * (1 + abyssBonus(state, 'forbiddenClock', 'basic'))
+    * (1 + abyssBonus(state, 'hungryEngine', 'basic')) * (state.surge > 0 ? combatBalance.surge.damage : 1);
 }
 
 export function attackSpeed(state) {
   const { effects: fx, player } = state;
-  const haste = 1 + (state.overdrive > 0 ? fx.afterCast ?? 0 : 0) + (fx.haste ?? 0) + state.relicCount * (fx.relicHaste ?? 0)
+  const haste = 1 + (state.elapsed < state.stimulantUntil ? fx.eliteHaste ?? 0 : 0) + (state.overdrive > 0 ? fx.afterCast ?? 0 : 0) + (fx.haste ?? 0) + state.relicCount * (fx.relicHaste ?? 0)
     + (fx.rage ?? 0) * (1 - player.hp / player.maxHp);
-  return haste * (state.surge > 0 ? combatBalance.surge.haste : 1);
+  return haste * (1 + abyssBonus(state, 'hungryEngine', 'haste')) * (state.surge > 0 ? combatBalance.surge.haste : 1);
 }
 
 export function rifleSpeed(shooter) {
@@ -27,12 +31,11 @@ export function resistanceMultiplier(points) {
 export function playerArmor(state) {
   const padding = relics.padding;
   const count = state.relics.get('padding') ?? 0;
-  return (state.effects.armor ?? 0) + padding.armor * Math.min(count, padding.fullStrengthCopies)
-    + padding.extraArmor * Math.max(0, count - padding.fullStrengthCopies);
+  return (state.effects.armor ?? 0) + padding.armor * count + abyssBonus(state, 'leadStar', 'armor');
 }
 
 export function healingMultiplier(state) {
-  return Math.max(0, 1 + (state.effects.healing ?? 0));
+  return Math.max(0, 1 + (state.effects.healing ?? 0)) * (1 + abyssBonus(state, 'lastChalice', 'healing'));
 }
 
 export function restoreHealth(state, amount) {
@@ -51,8 +54,14 @@ export function canSurviveLethalHit(state) {
 
 export function damagePlayer(state, damage) {
   const { player } = state;
+  if (damage > 0) {
+    if (state.effects.stressSpeed) state.stressUntil = state.elapsed + relics.stressBeacon.duration;
+    if (state.effects.batteryShield) state.shieldReadyAt = state.elapsed + relics.guardBattery.delay;
+  }
+  damage *= 1 + abyssBonus(state, 'brokenIdol', 'incoming');
   const absorbed = Math.min(player.shield, damage);
   player.shield -= absorbed;
+  player.batteryCharge = Math.max(0, (player.batteryCharge ?? 0) - absorbed);
   const hit = damage - absorbed;
   if (hit >= player.hp && canSurviveLethalHit(state)) {
     player.hp = 1;
@@ -65,8 +74,9 @@ export function damagePlayer(state, damage) {
 export function playerSpeed(state) {
   const slow = state.player.slowIn > 0 ? state.player.slowAmount : 0;
   const resistance = Math.min(1, Math.max(0, state.effects.slowResistance ?? 0));
-  return state.character.speed * (1 + state.effects.speed + (state.effects.bootSpeed ?? 0))
-    * (1 - slow * (1 - resistance));
+  const stress = state.elapsed < state.stressUntil ? state.effects.stressSpeed ?? 0 : 0;
+  return state.character.speed * (1 + stress + state.effects.speed + (state.effects.bootSpeed ?? 0))
+    * (1 + abyssBonus(state, 'leadStar', 'speed')) * (1 - slow * (1 - resistance));
 }
 
 export function applyPlayerSlow(state, amount, duration) {
@@ -78,7 +88,7 @@ export function applyPlayerSlow(state, amount, duration) {
 
 export function skillHaste(state, key) {
   const training = key ? (state.skillLevels[key] - 1) * 15 : 0;
-  return Math.max(0, (state.effects.skillHaste ?? 0) + (state.effects.cooling ?? 0) * 100 + training);
+  return Math.max(0, (state.effects.skillHaste ?? 0) + (state.effects.cooling ?? 0) * 100 + training + abyssBonus(state, 'forbiddenClock', 'skillHaste'));
 }
 
 export function attackRange(state, base) {
@@ -95,5 +105,10 @@ export function critMultiplier(state) {
 }
 
 export function enemyDamageMultiplier(state, enemy) {
-  return resistanceMultiplier((enemy.armor ?? 0) - Math.max(0, state.effects.armorPenetration ?? 0));
+  // 命中、范围、反应和持续伤害仅在最终扣血处套用一次全伤。
+  const perStep = abyssBonus(state, 'lastChalice', 'damagePerStep');
+  const missing = perStep ? Math.floor(10 * (state.player.maxHp - state.player.hp) / state.player.maxHp + 1e-9) : 0;
+  const bonus = abyssBonus(state, 'brokenIdol', 'damage') + missing * perStep;
+  const weak = enemy.zeroCore && enemy.weakUntil > enemy.age ? zeroRules.weakDamage : 1;
+  return weak * (1 + bonus) * resistanceMultiplier((enemy.armor ?? 0) + guardianArmor(state, enemy) - Math.max(0, state.effects.armorPenetration ?? 0));
 }

@@ -26,7 +26,7 @@ export const characters = {
   berserker: {
     name: '近战', maxHp: 150, speed: 190, radius: 12,
     passive: '基础护甲 +15，远距伤害 −20%', effects: { armor: 15, rangedPenalty: 0.2 },
-    paths: ['近战', '吸血', '反伤'],
+    paths: ['近战', '击杀回复', '反伤'],
     color: '#ff9279', outline: '#843e37', attack: 'axe'
   },
   gambler: {

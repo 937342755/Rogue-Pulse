@@ -1,0 +1,322 @@
+{
+  "schema": "generate2dmap.terrain_tile_bundle.v2",
+  "source": {
+    "path": "../ground.png",
+    "sha256": "8a4c94462b2c73305711349968b5d4e5cd32857c4571ea9d18ae61508804523d",
+    "bytes": 2343148,
+    "size": [
+      1536,
+      1024
+    ],
+    "mode": "RGB",
+    "bit_depth": 8,
+    "conversion": "RGB -> RGBA"
+  },
+  "grid": {
+    "rows": 2,
+    "cols": 3,
+    "rounding": "exact",
+    "source_cell_size": [
+      512,
+      512
+    ],
+    "output_tile_size": [
+      224,
+      224
+    ]
+  },
+  "tile": {
+    "shape": "square",
+    "layer": "base",
+    "footprint": [
+      [
+        0.0,
+        0.0
+      ],
+      [
+        224.0,
+        0.0
+      ],
+      [
+        224.0,
+        224.0
+      ],
+      [
+        0.0,
+        224.0
+      ]
+    ]
+  },
+  "terrains": {
+    "upper": {
+      "display_name": "upper",
+      "row": 0,
+      "kind": "fill",
+      "variants": [
+        {
+          "path": "upper-1.png",
+          "source_cell": [
+            0,
+            0
+          ],
+          "source_box": [
+            0,
+            0,
+            512,
+            512
+          ],
+          "resized": true,
+          "mean_luminance": 0.154048,
+          "contrast": 0.047447,
+          "border": {
+            "checked": true,
+            "frame": false,
+            "frames": [],
+            "max_delta": 0.0
+          },
+          "sha256": "0bebe35ceb28fac146fbded923d3c4bf4e6e9a4586f0807e9c011b828f60663b"
+        },
+        {
+          "path": "upper-2.png",
+          "source_cell": [
+            0,
+            1
+          ],
+          "source_box": [
+            512,
+            0,
+            1024,
+            512
+          ],
+          "resized": true,
+          "mean_luminance": 0.173778,
+          "contrast": 0.044063,
+          "border": {
+            "checked": true,
+            "frame": false,
+            "frames": [],
+            "max_delta": 0.0
+          },
+          "sha256": "09b66c2169c1f5d2ff960b887cc8894924d790d2f5c6dd117e0da370997ff41d"
+        },
+        {
+          "path": "upper-3.png",
+          "source_cell": [
+            0,
+            2
+          ],
+          "source_box": [
+            1024,
+            0,
+            1536,
+            512
+          ],
+          "resized": true,
+          "mean_luminance": 0.140663,
+          "contrast": 0.046128,
+          "border": {
+            "checked": true,
+            "frame": false,
+            "frames": [],
+            "max_delta": 0.0
+          },
+          "sha256": "f1090a24ef6f7711c6993b2b5115138f82f56ac0e3c0158d96661a1dbd6dfff9"
+        }
+      ],
+      "variant_difference_min": 0.069541
+    },
+    "lower": {
+      "display_name": "lower",
+      "row": 1,
+      "kind": "fill",
+      "variants": [
+        {
+          "path": "lower-1.png",
+          "source_cell": [
+            1,
+            0
+          ],
+          "source_box": [
+            0,
+            512,
+            512,
+            1024
+          ],
+          "resized": true,
+          "mean_luminance": 0.141409,
+          "contrast": 0.029333,
+          "border": {
+            "checked": true,
+            "frame": false,
+            "frames": [],
+            "max_delta": 0.0
+          },
+          "sha256": "239a02e5f62873787d3c334ac865853835004769185f3f4b505b37f2e12e5e32"
+        },
+        {
+          "path": "lower-2.png",
+          "source_cell": [
+            1,
+            1
+          ],
+          "source_box": [
+            512,
+            512,
+            1024,
+            1024
+          ],
+          "resized": true,
+          "mean_luminance": 0.131238,
+          "contrast": 0.03538,
+          "border": {
+            "checked": true,
+            "frame": false,
+            "frames": [],
+            "max_delta": 0.0
+          },
+          "sha256": "27c3d427d4c49cd213b172d07ababb26b47bb2cbb82772702af28b19d0b7fbd2"
+        },
+        {
+          "path": "lower-3.png",
+          "source_cell": [
+            1,
+            2
+          ],
+          "source_box": [
+            1024,
+            512,
+            1536,
+            1024
+          ],
+          "resized": true,
+          "mean_luminance": 0.149265,
+          "contrast": 0.039778,
+          "border": {
+            "checked": true,
+            "frame": false,
+            "frames": [],
+            "max_delta": 0.0
+          },
+          "sha256": "5094955b05b77ecac3041efc9e84932b59965d7e7b9aac7db2b2129786793628"
+        }
+      ],
+      "variant_difference_min": 0.045152
+    }
+  },
+  "processing": {
+    "background_mode": "opaque",
+    "background_mode_requested": "opaque",
+    "cell_shape": "square",
+    "resampler": "lanczos",
+    "grid_rounding": "exact",
+    "edge_policy": "isolated",
+    "wrap_aware_resize": false
+  },
+  "qc": {
+    "min_contrast": 0.025,
+    "min_variant_difference": 0.025,
+    "max_border_delta": 0.1,
+    "min_shape_coverage": 0.97,
+    "max_shape_spill": 0.03,
+    "max_seam_ratio": null,
+    "warnings": [],
+    "passed": true,
+    "seamless_verified": false
+  },
+  "qa": {
+    "status": "pass",
+    "method": "Grid slices of the atlas, background handled per --background-mode, resized to the tile size (Lanczos or nearest; wrap-aware for the seamless policy). Luminance contrast and mean thumbnail differences; drawn frames along opposite edges; footprint coverage and spill for iso/hex base tiles; for the seamless policy, premultiplied wrap and Wang-join steps normalised by the art's own steps near each edge.",
+    "notProven": [
+      "visual quality, style match and readability at game zoom",
+      "that each variant reads as the named terrain",
+      "seamlessness: no exact seam proof exists for image tiles (seamless_verified stays false)"
+    ],
+    "checks": [
+      {
+        "id": "contrast",
+        "status": "pass",
+        "value": 0.029333,
+        "threshold": 0.025
+      },
+      {
+        "id": "variant_difference",
+        "status": "pass",
+        "value": 0.045152,
+        "threshold": 0.025
+      },
+      {
+        "id": "border_frame",
+        "status": "pass",
+        "value": 0,
+        "threshold": 0.1
+      },
+      {
+        "id": "shape_coverage",
+        "status": "skipped",
+        "value": null,
+        "threshold": 0.97
+      },
+      {
+        "id": "shape_spill",
+        "status": "skipped",
+        "value": null,
+        "threshold": 0.03
+      },
+      {
+        "id": "wrap_seams",
+        "status": "skipped",
+        "value": null,
+        "threshold": null
+      },
+      {
+        "id": "wang_seams",
+        "status": "skipped",
+        "value": null,
+        "threshold": null
+      }
+    ],
+    "inputs": [
+      {
+        "path": "../ground.png",
+        "sha256": "8a4c94462b2c73305711349968b5d4e5cd32857c4571ea9d18ae61508804523d",
+        "bytes": 2343148
+      }
+    ],
+    "outputs": [
+      {
+        "path": "upper-1.png",
+        "sha256": "0bebe35ceb28fac146fbded923d3c4bf4e6e9a4586f0807e9c011b828f60663b",
+        "bytes": 100015
+      },
+      {
+        "path": "upper-2.png",
+        "sha256": "09b66c2169c1f5d2ff960b887cc8894924d790d2f5c6dd117e0da370997ff41d",
+        "bytes": 94169
+      },
+      {
+        "path": "upper-3.png",
+        "sha256": "f1090a24ef6f7711c6993b2b5115138f82f56ac0e3c0158d96661a1dbd6dfff9",
+        "bytes": 94136
+      },
+      {
+        "path": "lower-1.png",
+        "sha256": "239a02e5f62873787d3c334ac865853835004769185f3f4b505b37f2e12e5e32",
+        "bytes": 83801
+      },
+      {
+        "path": "lower-2.png",
+        "sha256": "27c3d427d4c49cd213b172d07ababb26b47bb2cbb82772702af28b19d0b7fbd2",
+        "bytes": 89597
+      },
+      {
+        "path": "lower-3.png",
+        "sha256": "5094955b05b77ecac3041efc9e84932b59965d7e7b9aac7db2b2129786793628",
+        "bytes": 73863
+      }
+    ],
+    "tool": {
+      "name": "extract_terrain_tiles.py",
+      "version": "1.1.3"
+    }
+  }
+}

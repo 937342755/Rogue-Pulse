@@ -1,0 +1,29 @@
+{
+  "schema": "generate2dsprite.master_run.v1",
+  "tool": {
+    "name": "master_still",
+    "version": "1.1.3"
+  },
+  "command": "prompt",
+  "created": "2026-12-29T03:28:33.133Z",
+  "name": "home-scout-v2",
+  "class": "hero",
+  "finish": "pixel",
+  "facing": "left",
+  "key": "#00FF00",
+  "prompt": {
+    "path": "prompt.txt",
+    "sha256": "519ce70084c8629a395021a0d982b13408a13fdef45ca421dbbe92868ab08ef0",
+    "bytes": 2475
+  },
+  "spec": {
+    "path": "spec.json",
+    "sha256": "be449dd709c78106bc2d630e6763f9fa7773a4b9607e16b859a43aa594f15527",
+    "bytes": 1777
+  },
+  "references": [],
+  "media": null,
+  "takes": [],
+  "status": "ok",
+  "warnings": []
+}

@@ -11,6 +11,19 @@ export function dangerInterval(level, bossDefeated = false) {
 export function bossHealthRate(level) { return 1.02 ** level; }
 export function dangerArmor(level) { return Math.min(60, level); }
 
+// 出生、危险升级和存档恢复共用同一公式，避免场上旧怪和新怪数值分叉。
+export function enemyArmor(kind, floor, danger, enhanced = false) {
+  const base = kind === 'boss' ? campaign.bossArmor[floor - 1]
+    : kind === 'elite' && enhanced ? 20 : 0;
+  return base + dangerArmor(danger);
+}
+
+export function syncEnemyArmor(state) {
+  for (const enemy of new Set([...(state.enemies ?? []), state.boss].filter(Boolean))) {
+    enemy.armor = enemyArmor(enemy.kind, state.floor, state.danger, enemy.enhanced ?? (enemy.kind === 'elite' && state.danger >= 3));
+  }
+}
+
 export function dangerHealth(level) {
   return (1 + campaign.danger.healthPerLevel) ** level;
 }
@@ -43,7 +56,7 @@ export function advanceDanger(state, delta) {
     const boss = enemy.kind === 'boss';
     const rate = boss ? bossHealthRate : dangerHealth;
     const growth = rate(state.danger) / rate(previous);
-    enemy.armor = (enemy.armor ?? 0) + (dangerArmor(state.danger) - dangerArmor(previous)) * (boss ? 0.5 : 1);
+    enemy.armor = enemyArmor(enemy.kind, state.floor, state.danger, enemy.enhanced);
     enemy.hp *= growth;
     enemy.maxHp *= growth;
   }

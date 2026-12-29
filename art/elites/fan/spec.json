@@ -1,0 +1,22 @@
+{
+  "schema": "generate2dsprite.master_spec.v1",
+  "name": "elites",
+  "subject": "Cybernetic animal elite enemies",
+  "identity": "Original compact beast mechs, black iron joints, bone white faceplates, bright armor panels, glowing red eyes, massive signature weapons. Strong clear silhouettes readable at tiny sizes.",
+  "pose": null,
+  "recap": "Cybernetic animal elite enemies (Original compact beast mechs, black iron joints, bone white faceplates, bright armor panels, glowing red eyes, massive signature weapons. Strong clear silhouettes readable at tiny sizes)",
+  "facing": "front",
+  "facing_parts": null,
+  "view": null,
+  "class": "mob",
+  "finish": "pixel",
+  "key": "#0000FF",
+  "genre": null,
+  "pronoun": "they",
+  "identity_ref": null,
+  "style_ref": null,
+  "allowed_text": null,
+  "extra_bans": [],
+  "opaque_parts": null,
+  "extra": null
+}

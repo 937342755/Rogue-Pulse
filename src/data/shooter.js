@@ -6,9 +6,6 @@ export const shooterRules = {
   pressureHits: 4, pressureTime: 3
 };
 
-// 白色基础属性共用，其他品质按角色选择。这里不包含任何局内天赋。
-export const shooterRelicKeys = [
-  'quickMagazine', 'coolant', 'heart', 'longSight', 'powerCell', 'armor',
-  'grenade', 'splitter', 'charge', 'bloodCell', 'criticalChip',
-  'barrel', 'reactor', 'lifeCore'
-];
+export function magazineCapacity(state) {
+  return shooterRules.capacity + (state?.effects.extraAmmo ?? 0);
+}

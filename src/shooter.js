@@ -1,10 +1,11 @@
-import { shooterRules as rules } from './data/shooter.js';
+import { relics } from './data/progression.js';
+import { magazineCapacity, shooterRules as rules } from './data/shooter.js';
 import { distance } from './math.js';
 import { areaHit } from './effects.js';
 
-export function createShooter() {
+export function createShooter(state) {
   return {
-    ammo: rules.capacity, reload: 0, reloadTotal: 0, magazine: 0, volley: 0,
+    ammo: magazineCapacity(state), reload: 0, reloadTotal: 0, magazine: 0, volley: 0,
     overdrive: 0, extended: 0, locked: false, roll: 0, movement: { x: 1, y: 0 },
     hats: [], target: null, breaks: 0
   };
@@ -12,7 +13,7 @@ export function createShooter() {
 
 function refill(state) {
   const shooter = state.shooter;
-  shooter.ammo = rules.capacity;
+  shooter.ammo = magazineCapacity(state);
   shooter.reload = shooter.reloadTotal = 0;
   shooter.magazine++;
   shooter.volley = 0;
@@ -102,6 +103,9 @@ function refundLastRound(state, volley) {
 
 export function spendRound(state, volley) {
   const shooter = state.shooter;
+  // 每次实际耗弹只判定一次，多弹道和穿透不会额外返还。
+  const copies = state.relics.get('ammoReturn');
+  if (copies && Math.random() < 1 - (1 - relics.ammoReturn.chance) ** copies) return;
   if (--shooter.ammo > 0) return;
   volley.last = true;
   shooter.reload = shooter.reloadTotal = shooterReloadTime(state);

@@ -1,0 +1,19 @@
+{
+  "name": "home-scout-v2",
+  "subject": "a silver-haired bunny-cap rifle girl, full body",
+  "identity": "A charming young adult female cyberpunk shooter with a confident gentle expression, luminous blue eyes, very long wavy silver-white hair fading to pastel blue at the tips, a blue K-shaped hair clip, a pink bunny-eared cap with a simple sleepy bunny face, an oversized white off-shoulder jacket over a dark navy outfit, compact dark shorts, dark navy ankle boots with cyan accents, a small pink bunny backpack. She carries one compact angular black submachine gun with bright cobalt-blue panels and a long dark suppressor, held low across her torso pointing left. Distinct elegant curls and separated hair locks, a readable face and hands, clean mechanical weapon silhouette. Cute full-body proportions about three heads tall, large expressive eyes and a small sturdy body. The pose must feel composed and capable.",
+  "pose": "Relaxed three-quarter standing idle, both feet firmly planted on one ground line, muzzle pointing gently down to the left, no firing, no dramatic lean.",
+  "facing": "left",
+  "view": "three-quarter front view, at eye level, no perspective foreshortening",
+  "class": "hero",
+  "finish": "pixel",
+  "key": "#00FF00",
+  "genre": "a neon pixel cyberpunk arcade roguelike main menu",
+  "extra_bans": [
+    "no scenery, UI, letters or numbers",
+    "no giant glow, particles or ground shadow",
+    "no cropped ears, hair, feet or weapon",
+    "no tactical helmet or realistic military proportions",
+    "do not sexualize the outfit"
+  ]
+}

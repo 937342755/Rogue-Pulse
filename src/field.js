@@ -1,15 +1,18 @@
+import { drawZeroSector } from './zeroView.js';
+import { drawGround, drawRest, coverTexture, drawCover } from './mapArt.js';
+import { drawEnvironment, drawEncounterHazards } from './encounterView.js';
 import { drawBossHazards } from './boss.js';
 import { drawItemIcon } from './itemIcons.js';
 import { remainingStock } from './economy.js';
 import { campaign, viewport, world } from './data/balance.js';
-import { rarities, relics } from './data/progression.js';
+import { itemRarities as rarities, relics } from './data/progression.js';
 import { canSummonBoss, nearestObject, objectName } from './expedition.js';
 
 const colors = {
   cores: '#89f2ff', scrapper: '#78ffb2', printer: '#db91ff', camp: '#55f6d4', chest: '#ffe581', forge: '#86cfff', gate: '#ff9b86', exit: '#9be8da', shop: '#5bbaff', relic: '#ceabff',
-  potion: '#95eda8', heal: '#95eda8', bossKey: '#ffd66c'
+  powerStation: '#7bdcd8', potion: '#95eda8', heal: '#95eda8', bossKey: '#ffd66c', goldShop: '#ffd36d'
 };
-const symbols = { cores: '核', exchange: '升', scrapper: '收', printer: '印', camp: '营', chest: '箱', forge: '锻', gate: '首', bossKey: '钥', exit: '出', shop: '店', relic: '◆', potion: '+', heal: '+' };
+const symbols = { powerStation: '能', goldShop: '金', cores: '核', exchange: '升', scrapper: '收', printer: '印', camp: '营', chest: '箱', forge: '锻', gate: '首', bossKey: '钥', exit: '出', shop: '店', relic: '◆', potion: '+', heal: '+' };
 const grids = ['#0a1124', '#16102a', '#091d2c', '#221325', '#17132e', '#210c24'];
 const gateLocked = (state, obj) => obj.kind === 'gate' && !canSummonBoss(state);
 
@@ -19,20 +22,32 @@ export function drawTerrain(ctx, state) {
   const height = rest ? 380 : world.height;
   ctx.save();
   ctx.translate((world.width - width) / 2, (world.height - height) / 2);
+  if (rest && drawRest(ctx, state.player)) {
+    ctx.restore();
+    return;
+  }
   ctx.fillStyle = rest ? '#142823' : grids[state.floor - 1];
   ctx.fillRect(0, 0, width, height);
-  ctx.strokeStyle = '#63caff12';
+  const textured = !rest && drawGround(ctx, state);
+  ctx.strokeStyle = textured ? '#63caff06' : '#63caff12';
   ctx.lineWidth = 1;
   ctx.beginPath();
   for (let x = 20; x < width; x += 40) { ctx.moveTo(x, 0); ctx.lineTo(x, height); }
   for (let y = 20; y < height; y += 40) { ctx.moveTo(0, y); ctx.lineTo(width, y); }
   ctx.stroke();
+  drawZeroSector(ctx, state);
+  drawEnvironment(ctx, state);
   if (!rest) drawMapPulses(ctx, state, width, height);
   ctx.strokeStyle = rest ? '#63bda7' : '#c8ad72';
   ctx.lineWidth = 4;
   ctx.strokeRect(2, 2, width - 4, height - 4);
+  const cover = !rest && coverTexture(state.floor);
   for (const { x, y, r } of state.terrain) {
     if (Math.abs(x - state.player.x) > viewport.width / 2 + r + 2 || Math.abs(y - state.player.y) > viewport.height / 2 + r + 2) continue;
+    if (cover) {
+      drawCover(ctx, cover, x, y, r);
+      continue;
+    }
     ctx.beginPath();
     ctx.arc(x, y, r, 0, 2 * Math.PI);
     ctx.fillStyle = '#1a2945';
@@ -95,7 +110,7 @@ function drawMapPulses(ctx, state, width, height) {
 // 未打开的宝箱和药水也可能携带随机 key，不能据此透露奖励。
 export function objectIcon(obj) {
   switch (obj.kind) {
-    case 'relic': case 'shop': case 'printer': case 'exchange': return relics[obj.key].icon;
+    case 'relic': case 'shop': case 'printer': case 'exchange': return obj.key ? relics[obj.key].icon : null;
     case 'potion': case 'bossKey': case 'chest': case 'heal': case 'scrapper': case 'cores': return obj.kind;
     default: return null;
   }
@@ -121,7 +136,8 @@ function drawLoot(ctx, obj, state, color, active, icon) {
   if (!active && pickup) return;
   let label = objectName(state, obj);
   if (obj.kind === 'exchange') {
-    label += remainingStock(obj) ? ` · ${rarities[obj.lower].name}×${campaign.upgradeCost[obj.lower]}` : ' · 售罄';
+    label = active ? label + (remainingStock(obj) ? ` · ${rarities[obj.lower].name}×${campaign.upgradeCost[obj.lower]} · 剩余${remainingStock(obj)}次` : ' · 售罄')
+      : `${rarities[obj.tier].name}兑换 · ${remainingStock(obj)}次`;
   } else if (obj.price) label += ' · ' + obj.price + ' 金';
   ctx.font = 'bold 13px "Microsoft YaHei",sans-serif';
   const width = ctx.measureText(label).width + 10;
@@ -159,7 +175,8 @@ export function drawObjects(ctx, state) {
   for (const obj of state.objects) {
     if (Math.abs(obj.x - state.player.x) > viewport.width / 2 + 120 || Math.abs(obj.y - state.player.y) > viewport.height / 2 + 50) continue;
     const locked = gateLocked(state, obj);
-    const color = locked ? '#88958f' : ['exchange', 'shop', 'relic', 'printer'].includes(obj.kind) ? rarities[relics[obj.key].tier].color : colors[obj.kind];
+    const color = obj.kind === 'powerStation' ? (obj.status === 'complete' ? '#6bffe1' : obj.status === 'active' ? '#ffd46c' : '#7bdcd8') : locked ? '#88958f' : ['exchange', 'shop', 'relic', 'printer'].includes(obj.kind)
+      ? rarities[relics[obj.key]?.tier ?? obj.tier].color : colors[obj.kind];
     const active = obj === selected;
     const icon = objectIcon(obj);
     if (icon) {
@@ -230,8 +247,17 @@ export function drawDanger(ctx, state) {
     ctx.font = 'bold 15px sans-serif';
     ctx.fillText('落雷 · 离开橙圈', bolt.x, bolt.y - bolt.radius - 10);
   }
+  drawEncounterHazards(ctx, state);
   drawBossHazards(ctx, state.boss);
   for (const shot of state.hostile) {
+    if (state.floor === 1) {
+      ctx.strokeStyle = '#ff397999';
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.moveTo(shot.x - shot.vx * 0.085, shot.y - shot.vy * 0.085);
+      ctx.lineTo(shot.x, shot.y);
+      ctx.stroke();
+    }
     ctx.fillStyle = '#ff4777';
     ctx.strokeStyle = '#ffd4dd';
     ctx.lineWidth = 1.5;
@@ -270,7 +296,7 @@ export function drawRadar(ctx, state) {
       continue;
     }
     const size = ['gate', 'camp'].includes(obj.kind) ? 7 : ['scrapper', 'printer'].includes(obj.kind) ? 5 : obj.kind === 'chest' ? 4 : 3;
-    mark(obj, gateLocked(state, obj) ? '#88958f' : colors[obj.kind], size);
+    mark(obj, obj.kind === 'powerStation' ? (obj.status === 'complete' ? '#6bffe1' : '#ffd46c') : gateLocked(state, obj) ? '#88958f' : colors[obj.kind], size);
   }
   if (state.relay) mark(state.relay, colors.camp, 7);
   if (state.boss?.hp > 0) mark(state.boss, colors.gate, 7);

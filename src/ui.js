@@ -1,9 +1,11 @@
+import { hasZeroSector, poweredStations } from './zeroSector.js';
 import { nextTalentLevel } from './runTalents.js';
 import { iconElement } from './itemIcons.js';
 import { drawTalentCard, talentIcon, talentTarget } from './talentView.js';
 import { runTalents, draftRules, talentRarities } from './data/runTalents.js';
 import { cooldown } from './skills.js';
-import { rarities, relics } from './data/progression.js';
+import { abyssPreview } from './data/specialItems.js';
+import { itemRarities as rarities, relics } from './data/progression.js';
 import { campaign } from './data/balance.js';
 import { dangerInterval, dangerNames } from './danger.js';
 import { bossKillsNeeded, canSummonBoss, groundItemInfo, interactionHint, nearestObject } from './expedition.js';
@@ -11,7 +13,7 @@ import { weaponTypes } from './data/weapons.js';
 
 import { renderProfile, renderMaterials } from './bagProfile.js';
 import { touchInput } from './touch.js';
-import { shooterRules } from './data/shooter.js';
+import { magazineCapacity } from './data/shooter.js';
 
 const ui = { controls: document.getElementById('controls') };
 for (const id of ['cores','abilities','danger','danger-bar','danger-label','danger-next','danger-info','stage','gold','objective','prompt','bag-toggle','inventory','close-bag','contents']) {
@@ -76,10 +78,10 @@ function syncRelayHud(state) {
   const outside = relay && Math.hypot(state.player.x - relay.x, state.player.y - relay.y) > relay.radius;
   const needsCapture = state.bossDefeated && charge < 100;
   relayHud.dataset.status = settled ? 'settled' : needsCapture && outside ? 'capture' : 'charging';
-  relayLabel.textContent = settled ? '信标已稳定' : needsCapture ? '占领信标' : '信标充能';
+  relayLabel.textContent = settled ? (state.zeroSector ? '零域核心已稳定' : '信标已稳定') : needsCapture ? '占领信标' : '信标充能';
   showRelayCharge(charge);
   relayInstruction.textContent = settled ? '安全搜刮期开始' : charge === 100 ? '击败首领'
-    : outside ? '进入信标圈充能' : '充能中';
+    : outside ? '进入信标圈充能' : needsCapture ? `占领加速 ×${campaign.relayAfterBossRate}` : '充能中';
 }
 let visibleAcquisition;
 
@@ -124,12 +126,16 @@ export function formatTime(seconds) {
 export function syncHud(state) {
   syncRelayHud(state);
   floorIntro.hidden = !ui.overlay.hidden || !ui.inventory.hidden || state.phase !== 'explore' || state.floorTime >= 5;
+  if (floorIntro.children.length >= 2) {
+    floorIntro.children[0].textContent = hasZeroSector(state) ? '恢复供能 · 开启核心 · 平复零域' : '探索异动 · 定位信标 · 平复失序';
+    floorIntro.children[1].textContent = hasZeroSector(state) ? '寻找三座供能站，击败守卫后前往中央核心' : '寻找钥匙，完成击杀目标后开启信标';
+  }
   const touch = touchInput.matches;
   touchControls.hidden = !touch || !ui.overlay.hidden || !ui.inventory.hidden;
   const rest = state.phase === 'rest';
   ammoHud.hidden = !ui.overlay.hidden || rest || !state.shooter;
   if (!ammoHud.hidden) {
-    const count = `${state.shooter.ammo} / ${shooterRules.capacity}`;
+    const count = `${state.shooter.ammo} / ${magazineCapacity(state)}`;
     if (ammoCount.textContent !== count) ammoCount.textContent = count;
     reloadLabel.hidden = !state.shooter.reload;
   }
@@ -155,20 +161,23 @@ export function syncHud(state) {
       const safeLeft = Math.ceil(state.safeUntil - state.elapsed);
       objective = safeLeft > 0 ? `安全搜刮 ${formatTime(safeLeft)} · 可随时离开` : '安全期结束 · 到青色营地离开';
     }
-    if (rest) objective = `休息区 · 上方星核商店 · 下方升阶 · 离开时每 ${campaign.goldPerXp} 金换 1 经验`;
+    if (rest) objective = `休息区 · 左上金币商店 · 上方星核 · 右上分解 · 下方升阶 · 离开时每 ${campaign.goldPerXp} 金换 1 经验`;
     if (state.trap) objective = '包围圈即将收拢，寻找缺口！';
     const required = bossKillsNeeded(state);
     const unlocked = canSummonBoss(state);
     bossUnlock.hidden = state.phase !== 'explore';
     if (!bossUnlock.hidden) {
-      bossUnlockLabel.textContent = `击杀 ${Math.min(state.floorKills, required)} / ${required} · ${unlocked ? "信标已解锁" : state.hasBossKey ? "已持有钥匙" : "寻找信标钥匙"}`;
-      bossUnlockBar.max = required;
-      bossUnlockBar.value = state.floorKills;
+      const zero = hasZeroSector(state);
+      bossUnlockLabel.textContent = zero ? '恢复供能 ' + poweredStations(state) + ' / 3 · ' + (unlocked ? '中央核心已解锁' : '跟随箭头寻找供能站或守卫') : `击杀 ${Math.min(state.floorKills, required)} / ${required} · ${unlocked ? "信标已解锁" : state.hasBossKey ? "已持有钥匙" : "寻找信标钥匙"}`;
+      bossUnlockBar.max = zero ? 3 : required;
+      bossUnlockBar.value = zero ? poweredStations(state) : state.floorKills;
       if (!unlocked && !state.trap) objective = '';
     }
     if (state.boss) {
       objective = `${campaign.bosses[state.floor - 1]} · ${Math.ceil(state.boss.hp)} / ${Math.ceil(state.boss.maxHp)}`;
       objective += ' · ' + ['开场', '强化', '暴走'][state.boss.phase - 1];
+      if (state.boss.zeroCore) objective += state.boss.weakUntil > state.boss.age
+        ? ' · 弱点 ' + Math.ceil(state.boss.weakUntil - state.boss.age) + ' 秒 · 承伤 +30%' : ' · 等待外壳展开';
       if (state.boss.rage) objective += ' · 狂暴 ' + state.boss.rage;
     }
     if (state.relay) {
@@ -257,10 +266,12 @@ let hideBagPreview = () => {};
 export function renderBagItems(container, entries) {
   renderBagGrid(container, entries.map(({ key, amount, source }) => {
     const item = relics[key];
+    const total = item.tier === 'abyss' && !source && amount > 1;
     return {
       name: item.name, tier: rarities[item.tier], icon: () => iconElement(item.icon),
       count: amount, source, summary: '持有 ×' + amount,
-      caption: '单件效果' + (source ? ' · ' + source : ''), detail: item.detail
+      caption: total ? '累计效果 · 不可移除' : '单件效果' + (source ? ' · ' + source : ''),
+      detail: total ? abyssPreview(key, amount).join('，') : item.detail
     };
   }));
 }
@@ -381,7 +392,9 @@ window.addEventListener('blur', () => { confirmHeld = false; confirmReleases++; 
 
 export function showPanel(title, description, options) {
   const upgrade = ui.actions.dataset.mode === 'upgrade';
-  choiceReadyAt = performance.now() + (upgrade ? 500 : 0);
+  // 触屏互动抬手时打开商店，忽略随后落到新面板的兼容点击。
+  const openingShop = ['goldShop', 'cores', 'machine'].includes(ui.actions.dataset.mode) && ui.overlay.hidden && touchInput.matches;
+  choiceReadyAt = performance.now() + (upgrade ? 500 : openingShop ? 200 : 0);
   const releaseNeeded = confirmReleases + (confirmHeld ? 1 : 0);
   ui.abilities.hidden = ui.danger.hidden = true;
   ui.inventory.hidden = ui['bag-toggle'].hidden = ui.objective.hidden = ui.prompt.hidden = true;
@@ -411,6 +424,14 @@ export function showPanel(title, description, options) {
       if (color) name.style.color = color;
       name.textContent = label;
       button.append(name);
+      if (option.benefit) {
+        for (const type of ['benefit', 'penalty']) {
+          const line = document.createElement('small');
+          line.className = type;
+          line.textContent = option[type];
+          button.append(line);
+        }
+      }
       if (detail) {
         const caption = document.createElement('small');
         caption.textContent = detail;

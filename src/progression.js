@@ -3,6 +3,12 @@ import { experience } from './data/progression.js';
 import { runOffer } from './runTalents.js';
 import { pathLevels, paths } from './data/paths.js';
 
+export function experienceNeeded(level) {
+  if (level < experience.lateLevel) return experience.start + experience.increase * (level - 1);
+  const previous = experience.start + experience.increase * (experience.lateLevel - 2);
+  return Math.min(Number.MAX_SAFE_INTEGER, Math.ceil(previous * experience.lateGrowth ** (level - experience.lateLevel + 1)));
+}
+
 // 未开放角色仍可用旧路线做开发对照。
 export function characterOffer(state) {
   if (state.shooter) return runOffer(state);
@@ -43,7 +49,7 @@ export function advanceLevels(state, { relicBuild = campaign.relicBuild } = {}) 
   while (state.xp >= state.xpNeeded) {
     state.xp -= state.xpNeeded;
     state.level++;
-    state.xpNeeded = Math.min(experience.limit, state.xpNeeded + experience.increase);
+    state.xpNeeded = experienceNeeded(state.level);
     // 基础升级保留一点生命上限，专属机制只由局内天赋授予。
     if (relicBuild) state.player.maxHp++;
     if (relicBuild && !state.shooter) continue;

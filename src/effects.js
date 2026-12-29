@@ -1,5 +1,5 @@
 import { distance } from './math.js';
-import { critChance, critMultiplier, enemyDamageMultiplier, restoreHealth } from './stats.js';
+import { critChance, critMultiplier, enemyDamageMultiplier } from './stats.js';
 
 function hurt(enemy, damage) {
   enemy.hp = Math.round((enemy.hp - damage) * 1e6) / 1e6;
@@ -35,9 +35,7 @@ export function hit(state, enemy, damage, guaranteedCrit = false) {
       state.volleyReady = true;
     }
   }
-  // 只计算直接命中的有效伤害，溢出伤害不产生治疗。
   const actualDamage = damage * enemyDamageMultiplier(state, enemy);
-  if (fx.lifesteal && enemy.hp > 0) restoreHealth(state, Math.min(enemy.hp, actualDamage) * fx.lifesteal);
   hurt(enemy, actualDamage);
   if (fx.surprise && Math.random() < fx.surprise) areaHit(state, enemy, 85, damage);
   const duration = 1 + (fx.duration ?? 0);

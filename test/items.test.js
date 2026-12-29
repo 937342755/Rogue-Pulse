@@ -5,7 +5,7 @@ import { createHash } from 'node:crypto';
 import { catalogEntries, filteredItems } from '../src/catalog.js';
 import { openCatalog } from '../src/catalogView.js';
 import { purposes, itemIconIds, iconSource, preloadItems } from '../src/itemIcons.js';
-import { rarities, relics } from '../src/data/progression.js';
+import { itemRarities, rarities, relics } from '../src/data/progression.js';
 import { createRound } from '../src/combat.js';
 import { renderMaterials, renderProfile } from '../src/bagProfile.js';
 import { weaponTypes } from '../src/data/weapons.js';
@@ -31,15 +31,15 @@ test('every configured item maps to its own 40px transparent PNG', () => {
 
 test('catalog distinguishes playable drops from inactive data and combines filters', () => {
   const all = filteredItems('all', 'all', 'tier');
-  assert.equal(all.length, 35);
-  assert.equal(all.filter(item => item.available).length, 21);
+  assert.equal(all.length, 55);
+  assert.equal(all.filter(item => item.available).length, 40);
   for (const [id, item] of Object.entries(relics)) {
     assert.ok(purposes[item.category]);
     assert.equal(item.icon, id);
     assert.equal(all.find(entry => entry.id === id).detail, item.detail);
     assert.equal(objectIcon({ kind: 'relic', key: id }), id);
   }
-  for (const tier of Object.keys(rarities)) {
+  for (const tier of Object.keys(itemRarities)) {
     for (const purpose of Object.keys(purposes)) {
       const expected = all.filter(item => item.category === purpose && item.tier === tier);
       assert.deepEqual(filteredItems(tier, purpose, 'tier'), expected);
@@ -58,12 +58,13 @@ globalThis.Image = class {
   cloneNode() { return { src: this.src }; }
 };
 
-test('real elite drop, nearby label below sprite and pickup reuse one cached icon', () => {
+test('real elite drop, nearby label below sprite and pickup reuse one cached icon', t => {
   preloadItems();
   const before = loads;
   const state = createRound({});
   const { x, y } = state.player;
   state.objects = [];
+  t.mock.method(Math, 'random', () => 0);
   dropLoot(state, { kind: 'elite', x, y });
   const drop = state.objects[0];
   const icons = [], labels = [];
@@ -119,26 +120,26 @@ test('catalog grid, guide switch, locked details, keyboard paging and back', () 
   const [, nav, center, details, foot] = root.children;
   const [toolbar, grid] = center.children;
   const press = code => key({ code, preventDefault() {} });
-  assert.equal(nav.children.length, 9);
-  assert.equal(grid.children.length, 35);
+  assert.equal(nav.children.length, 11);
+  assert.equal(grid.children.length, 55);
   assert.equal(grid.children[0]['aria-pressed'], 'true');
   press('KeyS');
   assert.equal(document.activeElement, grid.children[5]);
   press('PageDown');
   assert.equal(document.activeElement, grid.children[25]);
   press('KeyE');
-  assert.equal(grid.children.length, 7);
+  assert.equal(grid.children.length, 11);
   assert.equal(grid.children[0]['aria-pressed'], 'true');
   toolbar.children[3].click();
-  assert.equal(grid.children.length, 1);
-  assert.equal(grid.children[0].children[0].src, iconSource('boots'));
+  assert.equal(grid.children.length, 2);
+  assert.ok(grid.children.some(cell => cell.children[0].src === iconSource('boots')));
   nav.children[2].click();
   const locked = grid.children.find(cell => cell.children[0].src === iconSource('ice'));
   locked.click();
   assert.equal(details.children[0].children[0].children[0].src, iconSource('ice'));
   assert.equal(details.children.at(-1).children[1].textContent, '暂不可获取');
   foot.children[0].click();
-  assert.equal(grid.children.length, 13);
+  assert.equal(grid.children.length, 14);
   nav.children[0].click();
   assert.equal(grid.children.length, 15);
   foot.children.at(-1).click();
@@ -156,7 +157,7 @@ test('bag and acquisition history keep per-item IDs and actual descriptions', as
     cell.click();
     assert.equal(info.hidden, false);
     assert.equal(info.children[0].children[0].src, iconSource(key));
-    assert.equal(info.children[1].textContent, rarities[relics[key].tier].name + ' · 持有 ×2');
+    assert.equal(info.children[1].textContent, itemRarities[relics[key].tier].name + ' · 持有 ×2');
     assert.equal(info.children.at(-1).textContent, relics[key].detail);
     cell.onpointerleave({ pointerType: 'mouse' });
     assert.equal(info.hidden, true);
@@ -164,7 +165,7 @@ test('bag and acquisition history keep per-item IDs and actual descriptions', as
 });
 
 test('profile shows live bonuses, protection and three distinct skill details without levels', () => {
-  const state = createRound({ lifesteal: 1 });
+  const state = createRound({});
   state.player.hp = 72;
   state.player.protectedUntil = 15;
   state.elapsed = 3;
@@ -176,9 +177,9 @@ test('profile shows live bonuses, protection and three distinct skill details wi
   const [, hp, effects] = left.children;
   const [stats, info, skills] = right.children;
   assert.equal(hp.children[2].value, 72);
-  assert.equal(stats.children.length, 12);
+  assert.equal(stats.children.length, 11);
   const values = Object.fromEntries(stats.children.map(cell => cell.children.map(el => el.textContent)));
-  assert.equal(values['吸血'], '0.5%');
+  assert.equal(values['吸血'], undefined);
   assert.equal(values['攻速加成'], '+66.75%');
   assert.equal(effects.children.length, 2);
   effects.children[0].click();
@@ -209,7 +210,8 @@ test('materials show the current core and shard balances with the matching icons
   const [core, shards] = bag.children[0].children;
   assert.equal(core.children[0].src, iconSource('cores'));
   assert.equal(core.children[2].textContent, 9);
-  assert.equal(shards.children.length, 4);
+  assert.equal(shards.children.length, 5);
+  assert.equal(shards.children[4].children[0].src, iconSource('specialShard'));
   for (const [i, key] of Object.keys(rarities).entries()) {
     const [image, label, amount] = shards.children[i].children;
     assert.equal(image.src, iconSource(key + 'Shard'));

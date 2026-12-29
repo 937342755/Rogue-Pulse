@@ -1,0 +1,22 @@
+{
+  "schema": "generate2dsprite.master_spec.v1",
+  "name": "fog",
+  "subject": "cyber forest machine monsters",
+  "identity": "Ivory armored forest demon robots, charcoal joints, luminous hot coral optics, thick dark outline, chunky graphic shapes readable at tiny size",
+  "pose": null,
+  "recap": "cyber forest machine monsters (Ivory armored forest demon robots, charcoal joints, luminous hot coral optics, thick dark outline, chunky graphic shapes readable at tiny size)",
+  "facing": "front",
+  "facing_parts": null,
+  "view": null,
+  "class": "mob",
+  "finish": "pixel",
+  "key": "#00FF00",
+  "genre": null,
+  "pronoun": "they",
+  "identity_ref": null,
+  "style_ref": null,
+  "allowed_text": null,
+  "extra_bans": [],
+  "opaque_parts": null,
+  "extra": null
+}

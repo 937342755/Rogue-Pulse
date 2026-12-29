@@ -1,0 +1,14 @@
+﻿Create exactly ONE landscape image (5:3 aspect ratio).
+
+Style: premium 16-bit pixel art (SNES era), crisp visible chunky pixels, limited palette, strong dark outline, 3-tone cel shading, no smooth gradients, no blur. No text, no letters, no numbers, no logo, no watermark, no signature, no UI, no border, no frame, no grid.
+
+Subject: tiny cybernetic animal enemies, front view, clearly FACING THE VIEWER: their face, gaze and chest turn straight toward the viewer; forward is out of the picture and their back is never visible. Compact mascot-like hostile beast machines with red eyes and bright colorful shells and heavy near-black outlines. Exaggerated chunky signature weapons and simple silhouettes for very tiny game scale.
+
+All figures isolated with ample padding on every side, one per invisible square cell. No green pigment in bodies. The whole figure is drawn with solid, fully opaque pixels: no transparency, no semi-transparent glow, no soft aura, nothing blended with the background.
+
+Background: solid flat pure green #00FF00 everywhere outside the character, no shadow, no ground, no glow on the background.
+
+ Exactly THREE ROWS of FIVE columns. 13 isolated distinct static character sprite masters, equally spaced, centered in invisible square cells. Bottom right two cells empty green. Generous green gaps. Each fits inside 75% of its cell. In order left to right:
+Top row five: orange fiery spiked imp skull; charging black obsidian boar with giant hot orange tusks; red volcanic frog with huge diagonally upward mortar cannon; jagged amethyst crystal claw beast; lavender floating prism moth with single gun barrel.
+Middle row five: purple spiked crystal starfish with eyes; violet spear horned dragon; magenta geode turtle with huge diagonal artillery tube; white futuristic robotic mantis with red blade claws; white futuristic flying drone with red wings and one central cannon.
+Bottom row first three: white robotic serrated saw with red eye; ivory robotic jet hound with giant red lance; white red sci-fi mech with twin angled rocket pods. Last two slots completely empty.

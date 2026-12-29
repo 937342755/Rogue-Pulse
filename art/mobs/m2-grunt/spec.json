@@ -1,0 +1,22 @@
+{
+  "schema": "generate2dsprite.master_spec.v1",
+  "name": "mobs",
+  "subject": "tiny cybernetic animal enemies",
+  "identity": "Compact mascot-like hostile beast machines with red eyes and bright colorful shells and heavy near-black outlines. Exaggerated chunky signature weapons and simple silhouettes for very tiny game scale.",
+  "pose": null,
+  "recap": "tiny cybernetic animal enemies (Compact mascot-like hostile beast machines with red eyes and bright colorful shells and heavy near-black outlines. Exaggerated chunky signature weapons and simple silhouettes for very tiny game scale)",
+  "facing": "front",
+  "facing_parts": null,
+  "view": null,
+  "class": "mob",
+  "finish": "pixel",
+  "key": "#00FF00",
+  "genre": null,
+  "pronoun": "they",
+  "identity_ref": null,
+  "style_ref": null,
+  "allowed_text": null,
+  "extra_bans": [],
+  "opaque_parts": null,
+  "extra": null
+}

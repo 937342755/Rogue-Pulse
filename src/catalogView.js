@@ -1,6 +1,8 @@
+import { abyssPreview } from './data/specialItems.js';
+import { characters } from './data/characters.js';
 import { categories, guides, catalogEntries, filteredItems } from './catalog.js';
 import { iconElement, purposes } from './itemIcons.js';
-import { rarities, relics } from './data/progression.js';
+import { itemRarities as rarities, relics } from './data/progression.js';
 
 function el(tag, cls, text = '') {
   const node = document.createElement(tag);
@@ -23,6 +25,8 @@ const marks = {
   rare: 'M6 0l6 6-6 6-6-6zM6 3 3 6l3 3 3-3z',
   epic: 'M6 0l2 4h4L9 7l1 5-4-3-4 3 1-5-3-3h4z',
   legendary: 'M0 2l3 3 3-5 3 5 3-3-1 7H1zM1 10h10v2H1z',
+  scarlet: 'M6 0l5 7v3l-3 2H4l-3-2V7zM6 5 4 8l2 2 2-2z',
+  abyss: 'M0 5l4-3h4l4 3v2l-4 3H4L0 7zM3 6l3 3 3-3-3-3zM5 5h2v2H5z',
   attack: 'M11 0v4L6 9 3 6 8 1zM2 5 7 10 6 11 4 9 1 12 0 11 3 8 1 6z',
   survival: 'M6 0l5 2v5l-5 5-5-5V2zM6 3 4 4v2l2 2 2-2V4z',
   mobility: 'M2 1h6v5l3 2v3H1V8h2z',
@@ -37,7 +41,7 @@ function mark(key) {
   return node;
 }
 
-function banner() {
+export function banner() {
   const canvas = el('canvas', 'codex-sky');
   canvas.width = 210;
   canvas.height = 22;
@@ -85,17 +89,24 @@ function showDetails(container, item, category) {
   const title = el('div', 'codex-title');
   title.append(el('h3', '', item.name));
   if (item.id) {
+    const scope = item.scope === 'character' ? item.characters.map(id => characters[id].name).join('、') + '专属'
+      : item.scope === 'inactive' ? '停用' : '通用';
+    title.append(el('span', '', scope));
     title.append(el('span', 'codex-tier', rarities[item.tier].name), el('span', '', purposes[item.category]));
   } else title.append(el('span', '', guides[category]));
   head.append(title);
-  container.append(head, el('h4', '', item.id ? '单件效果' : '说明'), effectText(item.detail));
+  container.append(head, el('h4', '', item.id ? '单件效果' : '说明'));
+  if (item.tier === 'abyss') {
+    const [benefit, penalty] = abyssPreview(item.id);
+    container.append(effectText(benefit), el('div', 'codex-effect penalty', penalty));
+  } else container.append(effectText(item.detail));
   if (item.id) {
     const info = el('div', 'codex-unlock');
     const condition = item.requires ? '需持有' + relics[item.requires].name : '无额外解锁条件';
     info.append(el('h4', '', '获取条件'),
       el('b', item.available ? 'is-open' : '', item.available ? '当前可获取' : '暂不可获取'),
       el('div', '', item.available ? condition + ' · 可叠加' : '当前开放角色的掉落池不含此道具。'));
-    if (item.available) info.append(el('div', '', '地图掉落、商店或同品质打印 1:1'));
+    if (item.available) info.append(el('div', '', item.universal ? item.source : '地图掉落、商店或同品质打印 1:1'));
     container.append(info);
   } else if (item.source) container.append(el('div', 'codex-unlock', item.source));
 }

@@ -1,0 +1,11 @@
+﻿Create exactly ONE landscape 3:2 image.
+
+Style: premium 16-bit pixel art (SNES era), crisp visible chunky pixels, limited palette, strong dark outline, 3-tone cel shading, no smooth gradients, no blur. No text, no letters, no numbers, no logo, no watermark, no signature, no UI, no border, no frame, no grid.
+
+Subject: Cybernetic animal elite enemies, front view, clearly FACING THE VIEWER: their face, gaze and chest turn straight toward the viewer; forward is out of the picture and their back is never visible. Original compact beast mechs, black iron joints, bone white faceplates, bright armor panels, glowing red eyes, massive signature weapons. Strong clear silhouettes readable at tiny sizes.
+
+Five isolated static character master designs arranged on an invisible grid of THREE COLUMNS and TWO ROWS. Each creature fits entirely within its square cell with generous padding on every side. Top row left: purple armored gorilla turret beast with TWO huge round triple-barrel rotary cannons replacing fists aimed at camera, clearly visible orange bores. Top center: orange armored charging mechanical rhinoceros with one enormous upward ivory nose horn and small orange exhaust jets on shoulders. Top right: turquoise tank tortoise, huge hexagon shield shell with bright cyan crystal, small turtle head and stout feet. Bottom left: acid lime green squat mechanical frog with round bulging red eyes, open grinning mouth, a single large diagonal open mortar tube on its back. Bottom center: scarlet red narrow angular wolf robot with high pointed ears, lunging stance, twin huge curved ivory sword blades sweeping upwards from forelegs. Bottom right: completely empty plain blue. No blue pigment in any character. The whole figure is drawn with solid, fully opaque pixels: no transparency, no semi-transparent glow, no soft aura, nothing blended with the background.
+
+Background: solid flat pure blue #0000FF everywhere outside the character, no shadow, no ground, no glow on the background.
+
+

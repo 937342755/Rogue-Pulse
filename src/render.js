@@ -1,3 +1,6 @@
+import { drawZeroWeakness } from './zeroView.js';
+import { drawEnemySprite } from './fogArt.js';
+import { drawEncounterEnemy } from './encounterView.js';
 import { manualTarget } from './aim.js';
 import { drawMeiyan, drawCharm } from './meiyan.js';
 import { drawScout, drawScoutHat } from './scout.js';
@@ -5,7 +8,7 @@ import { droneCount, skillPlan } from './skills.js';
 import { viewport } from './data/balance.js';
 import { drawTerrain, drawObjects, drawDanger, drawRadar, drawAcquisition } from './field.js';
 import { companionPosition } from './weapons.js';
-import { shooterRules } from './data/shooter.js';
+import { magazineCapacity } from './data/shooter.js';
 import { bossGuideTarget } from './expedition.js';
 import { pressureHits, vulnerability } from './shooter.js';
 
@@ -39,32 +42,26 @@ export function draw(ctx, state) {
   }
 
   for (const enemy of state.enemies) {
+    drawZeroWeakness(ctx, enemy);
+    drawEncounterEnemy(ctx, enemy);
     if (enemy.windup) drawRangedWarning(ctx, enemy);
+    if (drawEnemySprite(ctx, state, enemy)) {
+      if (state.shooter) drawPressure(ctx, state, enemy);
+      continue;
+    }
     ctx.fillStyle = enemy.hitIn ? '#fff2ca' : enemy.slowIn ? '#90b9f0' : '#ef7767';
     if (enemy.burning > 0) dot(ctx, enemy.x, enemy.y, 12, '#ff8228');
     if (enemy.frozen > 0) ctx.fillStyle = '#bdf6ff';
     if (enemy.critical > 0) ctx.fillStyle = '#ffe24a';
-    if (enemy.kind === 'ranged') {
-      ctx.fillStyle = '#ffa762';
+    if (['ranged','bomber'].includes(enemy.kind)) {
+      ctx.fillStyle = enemy.kind === 'bomber' ? '#eaaaef' : '#ffa762';
       ctx.beginPath();
       ctx.moveTo(enemy.x, enemy.y - 11);
       ctx.lineTo(enemy.x - 11, enemy.y + 9);
       ctx.lineTo(enemy.x + 11, enemy.y + 9);
       ctx.fill();
     } else if (enemy.kind === 'elite' || enemy.kind === 'boss') {
-      dot(ctx, enemy.x, enemy.y, enemy.r, enemy.kind === 'boss' ? '#fa637f' : enemy.enhanced ? '#ffad46' : '#bd80ff');
-      dot(ctx, enemy.x, enemy.y, enemy.r * 0.62, '#2e1533');
-      dot(ctx, enemy.x, enemy.y, enemy.r * 0.28, '#fff0cb');
-      if (enemy.kind === 'boss') {
-        // 外圈节点随首领阶段变化，末层核心在变形后增加一圈卫星。
-        const count = 2 + state.floor + enemy.phase;
-        for (let i = 0; i < count; i++) {
-          const angle = enemy.age * enemy.phase + 2 * Math.PI * i / count;
-          const radius = state.floor === 6 ? 22 + 3 * (enemy.phase - 1) : 23;
-          dot(ctx, enemy.x + radius * Math.cos(angle), enemy.y + radius * Math.sin(angle),
-            enemy.phase + 1, enemy.phase === 3 ? '#fff095' : '#ffdcde');
-        }
-      }
+      drawLegacyLeader(ctx, state, enemy);
       ctx.fillStyle = '#ffe0b5';
       ctx.fillRect(enemy.x - enemy.r, enemy.y - enemy.r - 8, 2 * enemy.r * enemy.hp / enemy.maxHp, 3);
     } else {
@@ -160,7 +157,7 @@ export function draw(ctx, state) {
 function drawPressure(ctx, state, enemy) {
   const marked = vulnerability(state, enemy) > 0;
   if (!marked && (state.shooter.target !== enemy || !enemy.pressure)) return;
-  const y = enemy.y - enemy.r - 17;
+  const y = enemy.y - enemy.r - (enemy.kind === 'elite' ? 30 : 17);
   const justBroke = enemy.pressureFlash > state.elapsed;
   for (let i = 0; i < pressureHits(state); i++) {
     ctx.fillStyle = justBroke ? '#fff8d4' : marked ? '#ffcc74' : i < enemy.pressure ? '#75e5ff' : '#374555';
@@ -198,7 +195,7 @@ function drawBossGuide(ctx, state) {
   ctx.closePath();
   ctx.lineWidth = 3;
   ctx.strokeStyle = '#0b1228';
-  ctx.fillStyle = state.hasBossKey ? '#ff9b86' : '#ffd66c';
+  ctx.fillStyle = state.zeroSector || state.hasBossKey ? '#ff9b86' : '#ffd66c';
   ctx.stroke();
   ctx.fill();
   ctx.restore();
@@ -207,7 +204,7 @@ function drawBossGuide(ctx, state) {
 function drawAmmoArc(ctx, state) {
   const { player, shooter } = state;
   const reloading = shooter.reload > 0;
-  const progress = reloading ? 1 - shooter.reload / shooter.reloadTotal : shooter.ammo / shooterRules.capacity;
+  const progress = reloading ? 1 - shooter.reload / shooter.reloadTotal : shooter.ammo / magazineCapacity(state);
   const start = -Math.PI / 8;
   const end = Math.PI / 8;
   ctx.save();
@@ -274,4 +271,20 @@ function drawAim(ctx, state) {
     ctx.stroke();
   }
   ctx.restore();
+}
+
+export function drawLegacyLeader(ctx, state, enemy) {
+  dot(ctx, enemy.x, enemy.y, enemy.r, enemy.kind === 'boss' ? '#fa637f' : enemy.enhanced ? '#ffad46' : '#bd80ff');
+  dot(ctx, enemy.x, enemy.y, enemy.r * 0.62, '#2e1533');
+  dot(ctx, enemy.x, enemy.y, enemy.r * 0.28, '#fff0cb');
+  if (enemy.kind === 'boss') {
+    // 外圈节点随首领阶段变化，末层核心在变形后增加一圈卫星。
+    const count = 2 + state.floor + enemy.phase;
+    for (let i = 0; i < count; i++) {
+      const angle = enemy.age * enemy.phase + 2 * Math.PI * i / count;
+      const radius = state.floor === 6 ? 22 + 3 * (enemy.phase - 1) : 23;
+      dot(ctx, enemy.x + radius * Math.cos(angle), enemy.y + radius * Math.sin(angle),
+        enemy.phase + 1, enemy.phase === 3 ? '#fff095' : '#ffdcde');
+    }
+  }
 }

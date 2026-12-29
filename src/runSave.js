@@ -1,4 +1,36 @@
+import { createEnvironment } from './environment.js';
+import { eliteRole } from './data/encounters.js';
+import { experienceNeeded } from './progression.js';
+import { relics } from './data/progression.js';
+import { syncEnemyArmor } from './danger.js';
+import { ensureRestScrapper } from './machines.js';
+import { ensureGoldShop } from './goldShop.js';
+import { ensureExchange } from './exchange.js';
+import { ensureCoreShop } from './economy.js';
 const key = 'rogue-pulse-run-v1';
+
+export function migrateRun(state) {
+  if (state.progressionVersion === 2) return state;
+  // 保留当前等级和经验条比例，超出一条的待结算经验也同比保留。
+  const needed = experienceNeeded(state.level);
+  state.xp = Math.floor(state.xp / Math.max(1, state.xpNeeded) * needed);
+  state.xpNeeded = needed;
+  delete state.effects.lifesteal;
+  const copies = state.relics.get('bloodCell') ?? 0;
+  if (copies) {
+    state.relics.delete('bloodCell');
+    state.relics.set('armor', (state.relics.get('armor') ?? 0) + copies);
+    state.effects.armor = (state.effects.armor ?? 0) + relics.armor.effects.armor * copies;
+  }
+  // 地面、未售商品和最近获得记录也映射到替代道具。
+  for (const collection of [state.objects, state.coreStock, state.relicHistory]) {
+    for (const item of collection ?? []) if (item.key === 'bloodCell') item.key = 'armor';
+  }
+  if (state.character.paths) state.character.paths = state.character.paths.map(p => p === '吸血' ? '击杀回复' : p);
+  state.killHealing = { kills: 0, readyAt: 0 };
+  state.progressionVersion = 2;
+  return state;
+}
 
 // 引用表保留首领、目标和三选一商店组的对象身份。
 export function saveRun(state) {
@@ -39,7 +71,34 @@ export function loadRun() {
       else if (n.type === 'object') for (const [a,b] of n.data) if (a !== '__proto__') target[a] = decode(b);
     });
     const state = decode(saved.root);
-    return state?.player?.hp > 0 && state.relics instanceof Map && Array.isArray(state.objects) ? state : null;
+    if (!(state?.player?.hp > 0 && state.relics instanceof Map && Array.isArray(state.objects))) return null;
+    migrateRun(state);
+    // 旧强化弹头提供普攻伤害。只迁移该道具份额，保留其他来源。
+    const itemsChanged = state.itemVersion !== 5;
+    if (itemsChanged) {
+      const bonus = (state.relics.get('ammo') ?? 0) * relics.ammo.effects.attack;
+      state.effects.power = Number(((state.effects.power ?? 0) - bonus).toFixed(6));
+      state.effects.attack = Number(((state.effects.attack ?? 0) + bonus).toFixed(6));
+      state.itemVersion = 5;
+    }
+    const encountersChanged = state.encounterVersion !== 6;
+    if (encountersChanged) {
+      state.environment ??= state.phase === 'rest' ? [] : createEnvironment(state);
+      state.encounterHazards ??= [];
+      for (const enemy of state.enemies) {
+        if (enemy.kind === 'elite') enemy.role ??= eliteRole(state.floor);
+      }
+      state.encounterVersion = 6;
+    }
+    syncEnemyArmor(state);
+    const machineChanged = ensureRestScrapper(state);
+    const coreChanged=ensureCoreShop(state);
+    const goldChanged=ensureGoldShop(state);
+    const shardChanged=ensureExchange(state);
+    const versionChanged=state.marketVersion!==3;
+    state.marketVersion=3;
+    if (encountersChanged || itemsChanged || machineChanged || coreChanged || goldChanged || shardChanged || versionChanged) saveRun(state);
+    return state;
   } catch { return null; }
 }
 

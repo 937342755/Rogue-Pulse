@@ -1,0 +1,163 @@
+{
+  "schema": "generate2dsprite.master.v1",
+  "tool": {
+    "name": "master_still",
+    "version": "1.1.3"
+  },
+  "created": "2026-12-29T08:17:22.716Z",
+  "name": "mobs",
+  "subject": "tiny cybernetic animal enemies",
+  "identity_recap": "tiny cybernetic animal enemies (Compact mascot-like hostile beast machines with red eyes and bright colorful shells and heavy near-black outlines. Exaggerated chunky signature weapons and simple silhouettes for very tiny game scale)",
+  "facing": "front",
+  "view": "front view",
+  "finish": "pixel",
+  "class": "mob",
+  "framing": {
+    "canvas": [
+      1024,
+      1024
+    ],
+    "subject_height_px": 471,
+    "top_margin_px": 406,
+    "lead_px": 100,
+    "preset": "mob",
+    "subject_bbox": [
+      217,
+      405,
+      806,
+      878
+    ],
+    "anchor": [
+      511.0,
+      878.0
+    ],
+    "opaque_area_px": 213545,
+    "width_limited": false
+  },
+  "key": "#00FF00",
+  "files": {
+    "master": {
+      "path": "master.png",
+      "sha256": "8f34a6a8b516f06dcf9b3bd8c09ee27651edac0af15645c27d9ddf5409b6beb2",
+      "bytes": 261380,
+      "size": [
+        1024,
+        1024
+      ]
+    },
+    "cutout": {
+      "path": "master_rgba.png",
+      "sha256": "a4c82775d5c28da28c5dff9aed61f6d065035662a9e8f2e37e67dba2231aa098",
+      "bytes": 303243,
+      "size": [
+        1024,
+        1024
+      ]
+    },
+    "source": {
+      "path": "source.png",
+      "sha256": "36a4215dee108c932f1f91ba246b0d297920b78ba207c2114e51bca18db0ff14",
+      "bytes": 166372,
+      "size": [
+        314,
+        313
+      ]
+    },
+    "spec": {
+      "path": "spec.json",
+      "sha256": "55779502a80bc8cbe3f5a0ac09ae545fba79ceb3351451a53eb7b01682a0ed38",
+      "bytes": 884
+    },
+    "prompt": {
+      "path": "prompt.txt",
+      "sha256": "68cb0d123b59853e6fd488fa4fb6352aad6ae5820b0cd67e0dfdbd188fbf43b4",
+      "bytes": 1381
+    }
+  },
+  "references": [],
+  "transform": {
+    "mapping": "master = scale * source + offset (continuous pixel coordinates: pixel i spans [i, i + 1))",
+    "source_size": [
+      314,
+      313
+    ],
+    "source_subject_bbox": [
+      16,
+      51,
+      300,
+      278
+    ],
+    "crop_box": [
+      10,
+      45,
+      306,
+      284
+    ],
+    "crop_margin_px": 6,
+    "scale": 2.0748898678414096,
+    "offset": [
+      184.1674008810573,
+      300.1806167400881
+    ],
+    "canvas": [
+      1024,
+      1024
+    ],
+    "resampler": "lanczos",
+    "premultiplied": true,
+    "alpha_floor_px": 3238,
+    "subject_parts": 1,
+    "ignored_parts": 0,
+    "ignored_px": 0,
+    "source_touches": [],
+    "key_rgb": [
+      0,
+      255,
+      0
+    ]
+  },
+  "route": "host-image_gen",
+  "provenance": {
+    "command": "prompt",
+    "run": "../prompt",
+    "take": null,
+    "source_name": "m2-charger.png",
+    "source_sha256": "36a4215dee108c932f1f91ba246b0d297920b78ba207c2114e51bca18db0ff14",
+    "media": null,
+    "media_cli_source": null,
+    "edit": null
+  },
+  "matte": {
+    "requested": "soft",
+    "key_estimate": {
+      "key": [
+        2.0,
+        250.0,
+        3.0
+      ],
+      "source": "border_median",
+      "valid": true,
+      "ring_share": 1.0,
+      "coverage": 0.4899065953073808,
+      "distance_from_declared": 6.16
+    },
+    "quality": "soft",
+    "interior_despill": true,
+    "qa": {
+      "opaque_key_px": 0,
+      "outer_ring_spill_fraction": 0.0,
+      "semitransparent_fraction": 0.02635726969811848,
+      "enclosed_key_pockets": 0,
+      "key_hued_px": 0,
+      "visible_px": 50119
+    },
+    "key_choice": {
+      "status": "ok",
+      "overlap_share": 0.0,
+      "rule": "reject a key when more than 0.5% of subject pixels have key dominance >= 40; first acceptable candidate wins"
+    }
+  },
+  "warnings": [
+    "the subject is upscaled x2.07 (227 px source height): detail will be soft; ask the route for a larger figure"
+  ]
+}

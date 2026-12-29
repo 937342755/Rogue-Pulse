@@ -1,4 +1,5 @@
 import { drawScout } from './scout.js';
+import { drawTitleArt } from './titleArt.js';
 
 // 低分辨率绘制分层天际线，和战斗角色共用像素网格。
 const canvas = document.getElementById('skyline');
@@ -67,15 +68,17 @@ export function drawTitle(now) {
   sky.fillRect(184, 143, 136, 1);
   for (let x = 176; x < 320; x += 16) sky.fillRect(x, 151, 8, 1);
   sky.save();
-  // 整数像素上的一像素呼吸位移，保持原角色素材和等比缩放。
+  // 整数像素上的一像素呼吸位移，新旧资源共用同一场景与动画时钟。
   const bob = Math.round(Math.sin(t * 1.4));
   sky.fillStyle = '#4df8ff';
   for (let i = 0; i < 3; i++) {
     sky.fillRect(222 + i * 19, 135 + Math.round(Math.sin(t + i) * 2), 2, 1);
   }
-  sky.translate(247, 111 + bob);
-  sky.scale(-1.9, 1.9);
-  drawScout(sky, { time: t, stride: 0, facing: 1, shot: -10, storm: -10, rollAt: -10 }, null, false);
+  if (!drawTitleArt(sky, bob)) {
+    sky.translate(247, 111 + bob);
+    sky.scale(-1.9, 1.9);
+    drawScout(sky, { time: t, stride: 0, facing: 1, shot: -10, storm: -10, rollAt: -10 }, null, false);
+  }
   sky.restore();
   const shade = sky.createLinearGradient(0, 0, 213, 0);
   shade.addColorStop(0, '#0d1026');

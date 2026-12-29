@@ -1,0 +1,161 @@
+{
+  "schema": "generate2dsprite.master.v1",
+  "tool": {
+    "name": "master_still",
+    "version": "1.1.3"
+  },
+  "created": "2026-12-29T06:32:30.046Z",
+  "name": "fog",
+  "subject": "cyber forest machine monsters",
+  "identity_recap": "cyber forest machine monsters (Ivory armored forest demon robots, charcoal joints, luminous hot coral optics, thick dark outline, chunky graphic shapes readable at tiny size)",
+  "facing": "front",
+  "view": "front view",
+  "finish": "pixel",
+  "class": "mob",
+  "framing": {
+    "canvas": [
+      1024,
+      1024
+    ],
+    "subject_height_px": 471,
+    "top_margin_px": 406,
+    "lead_px": 100,
+    "preset": "mob",
+    "subject_bbox": [
+      287,
+      406,
+      737,
+      877
+    ],
+    "anchor": [
+      512.5,
+      877.0
+    ],
+    "opaque_area_px": 136476,
+    "width_limited": false
+  },
+  "key": "#00FF00",
+  "files": {
+    "master": {
+      "path": "master.png",
+      "sha256": "dff8d80b88dfea76ff24e35b9e5abc02b79fcd2580e91ebb0afb439409c3a014",
+      "bytes": 223896,
+      "size": [
+        1024,
+        1024
+      ]
+    },
+    "cutout": {
+      "path": "master_rgba.png",
+      "sha256": "656b8965a7a46a8696d9cba8a84d41d5e6bc0440e168ae7e62b812363b18e649",
+      "bytes": 263261,
+      "size": [
+        1024,
+        1024
+      ]
+    },
+    "source": {
+      "path": "source.png",
+      "sha256": "cdc73ebe736a5bb3bca6475a7e6695e708b6b7b2142364382b44fec1b0389d80",
+      "bytes": 711223,
+      "size": [
+        627,
+        724
+      ]
+    },
+    "spec": {
+      "path": "spec.json",
+      "sha256": "dd6c3d97916d6ff4bcba3961718388a7f834052b80dccf19a4d28c4361e161df",
+      "bytes": 766
+    },
+    "prompt": {
+      "path": "prompt.txt",
+      "sha256": "7b054aa928b1f4da5e8ce3d8cd4e41995e71d7eb64378607d24926bd46d0d034",
+      "bytes": 1323
+    }
+  },
+  "references": [],
+  "transform": {
+    "mapping": "master = scale * source + offset (continuous pixel coordinates: pixel i spans [i, i + 1))",
+    "source_size": [
+      627,
+      724
+    ],
+    "source_subject_bbox": [
+      12,
+      39,
+      614,
+      670
+    ],
+    "crop_box": [
+      6,
+      33,
+      620,
+      676
+    ],
+    "crop_margin_px": 6,
+    "scale": 0.7464342313787639,
+    "offset": [
+      278.3660855784469,
+      376.8890649762282
+    ],
+    "canvas": [
+      1024,
+      1024
+    ],
+    "resampler": "lanczos",
+    "premultiplied": true,
+    "alpha_floor_px": 3032,
+    "subject_parts": 1,
+    "ignored_parts": 0,
+    "ignored_px": 0,
+    "source_touches": [],
+    "key_rgb": [
+      0,
+      255,
+      0
+    ]
+  },
+  "route": "host-image_gen",
+  "provenance": {
+    "command": "prompt",
+    "run": "../prompt",
+    "take": null,
+    "source_name": "boss.png",
+    "source_sha256": "cdc73ebe736a5bb3bca6475a7e6695e708b6b7b2142364382b44fec1b0389d80",
+    "media": null,
+    "media_cli_source": null,
+    "edit": null
+  },
+  "matte": {
+    "requested": "soft",
+    "key_estimate": {
+      "key": [
+        2.0,
+        249.0,
+        2.0
+      ],
+      "source": "border_median",
+      "valid": true,
+      "ring_share": 1.0,
+      "coverage": 0.45496180179227574,
+      "distance_from_declared": 6.63
+    },
+    "quality": "soft",
+    "interior_despill": true,
+    "qa": {
+      "opaque_key_px": 0,
+      "outer_ring_spill_fraction": 0.0,
+      "semitransparent_fraction": 0.026677556565476865,
+      "enclosed_key_pockets": 0,
+      "key_hued_px": 0,
+      "visible_px": 247324
+    },
+    "key_choice": {
+      "status": "ok",
+      "overlap_share": 0.0,
+      "rule": "reject a key when more than 0.5% of subject pixels have key dominance >= 40; first acceptable candidate wins"
+    }
+  },
+  "warnings": []
+}

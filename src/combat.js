@@ -1,4 +1,8 @@
+import { confineZeroBattle, updatePowerStations } from './zeroSector.js';
+import { ordinaryRole } from './data/encounters.js';
+import { updateEnvironment } from './environment.js';
 import { creditReward } from './economy.js';
+import { isPlayerKill, registerHealingKill, updateKillHealing } from './killHealing.js';
 import { advanceDanger, dangerDamage, dangerSpeed } from './danger.js';
 import { kits } from './data/skills.js';
 import { shorten, updateSkills } from './skills.js';
@@ -13,7 +17,7 @@ import { clamp, distance } from './math.js';
 import { createWeapon, updateWeapons, updateProjectiles } from './weapons.js';
 import { hatTarget, shooterKill, updateShooter } from './shooter.js';
 import { shooterRules } from './data/shooter.js';
-import { damagePlayer, playerArmor, playerSpeed, resistanceMultiplier, restoreHealth } from './stats.js';
+import { damagePlayer, healingMultiplier, playerArmor, playerSpeed, resistanceMultiplier, restoreHealth } from './stats.js';
 
 const { width, height } = world;
 
@@ -31,13 +35,13 @@ export function createRound(progress, characterId = defaultCharacter, difficulty
   for (const [key, value] of Object.entries(trait?.[2] ?? {})) effects[key] = (effects[key] ?? 0) + value;
   const weapons = { [character.attack]: createWeapon() };
   const state = {
-    floor: 1, cycle: 1, difficulty, cycleTime: 0, gold: 0, cores: 0, relicCount: 0,
+    itemVersion: 5, progressionVersion: 2, marketVersion: 3, floor: 1, cycle: 1, difficulty, cycleTime: 0, gold: 0, cores: 0, specialShards: 0, relicCount: 0,
     shards: Object.fromEntries(Object.keys(rarities).map(tier => [tier, 0])),
     characterId, character, effects, kit, trait, skillLevels: { e: 1, r: 1 }, cooldowns: { e: 0, r: 0 }, waves: [], overdrive: 0,
     picks: [], talentRanks: {}, crits: 0, droneIn: 0, echoes: [],
     player: { x: width / 2, y: height / 2, r: character.radius, hp: maxHp, maxHp, shield: 0, slowIn: 0, slowAmount: 0, invulnerable: 0 },
     elapsed: 0, surge: 0, weapons, relics: new Map(),
-    relicHistory: [], relicSequence: 0,
+    relicHistory: [], relicSequence: 0, killHealing: { kills: 0, readyAt: 0 },
     level: 1, xp: 0, xpNeeded: experience.start, kills: 0
   };
   enterFloor(state);
@@ -62,7 +66,7 @@ function spawnEnemy(state) {
   const elite = state.phase === 'explore' && state.eliteIn <= 0;
   if (elite) state.eliteIn = campaign.eliteEvery * (state.danger >= 1 ? 0.6 : 1);
   const ranged = state.floorTime > 5 && Math.random() < 0.15 + 0.04 * state.floor;
-  const kind = elite ? 'elite' : ranged ? 'ranged' : 'grunt';
+  const kind = elite ? 'elite' : ordinaryRole(state.floor, ranged);
   const count = elite && state.danger >= 4 ? 2 : 1;
   for (let i = 0; i < count && state.enemies.length < enemies.maxOnScreen; i++) {
     const reinforced = kind === 'grunt' && earlyMob(state, { kind }) && Math.random() < earlySkirmish.reinforcedChance;
@@ -82,8 +86,9 @@ function moveEnemies(state, delta) {
     const target = state.shooter ? hatTarget(state, enemy) : player;
     enemyActions(state, enemy, delta, target);
     const gap = distance(target, enemy) || 1;
-    const speed = enemy.slowIn > 0 ? enemy.speed * enemies.slowedSpeedMultiplier : enemy.speed;
-    const stop = target !== player ? 12 : enemy.kind === 'ranged' ? 210 : 0;
+    const speed = (enemy.slowIn > 0 ? enemy.speed * enemies.slowedSpeedMultiplier : enemy.speed) * (enemy.environmentSlow ?? 1);
+    enemy.environmentSlow = 1;
+    const stop = target !== player ? 12 : ['ranged','bomber'].includes(enemy.kind) ? 210 : 0;
     const moveRate = (state.phase === 'cleared' ? campaign.aftermath.moveRate : 1) * (enemy.kind === 'boss' ? 1 : dangerSpeed(state.danger));
     const step = enemy.frozen > 0 || enemy.windup || enemy.busy ? 0 : Math.min(Math.max(0, gap - stop), speed * moveRate * delta);
     enemy.x += (target.x - enemy.x) * step / gap;
@@ -115,6 +120,7 @@ export function update(state, progress, keys, delta, joystick) {
   player.y = clamp(player.y + (roll ? roll.y * rollDistance : dy * movement), top, height - top);
   if (roll) shooter.roll = Math.max(0, shooter.roll - delta);
   if (!rest) resolveCover(state.terrain, player);
+  confineZeroBattle(state);
   // 按碰撞修正后的实际位移换步，休息区也能走动，顶墙时停止跑步。
   const sprite = state.scout ?? state.meiyan;
   if (sprite) {
@@ -129,18 +135,28 @@ export function update(state, progress, keys, delta, joystick) {
   const safe = aftermath && state.elapsed < state.safeUntil;
   state.elapsed += delta;
   state.floorTime += delta;
+  // 仅补到电池提供的护盾下限，不覆盖其他来源的更高护盾。
+  if (state.effects.batteryShield && state.elapsed >= state.shieldReadyAt) {
+    const gained = Math.max(0, state.effects.batteryShield * healingMultiplier(state) - player.shield);
+    player.shield += gained;
+    player.batteryCharge = (player.batteryCharge ?? 0) + gained;
+  }
   if (safe) {
     updateEffects(state, delta);
     updateSkills(state, delta);
     if (shooter) updateShooter(state, delta);
+    updateKillHealing(state);
     return;
   }
   state.cycleTime += delta * (aftermath ? campaign.aftermath.cycleTimeRate : 1);
   state.eliteIn -= delta;
   advanceDanger(state, delta);
   state.incoming = state.bossIncoming = 0;
-  updateTrap(state, delta);
-  updateLightning(state, delta);
+  updateEnvironment(state, delta);
+  if (!state.zeroSector || state.phase !== 'boss') {
+    updateTrap(state, delta);
+    updateLightning(state, delta);
+  }
   player.invulnerable = Math.max(0, player.invulnerable - delta);
   player.slowIn = Math.max(0, player.slowIn - delta);
 
@@ -168,22 +184,29 @@ export function update(state, progress, keys, delta, joystick) {
   const deaths = [];
   state.enemies = state.enemies.filter(enemy => {
     if (enemy.hp > 0) return true;
+    if (enemy.deathSettled) return false;
+    enemy.deathSettled = true;
     deaths.push(enemy);
+    if (!isPlayerKill(enemy)) return false;
     if (shooter) shooterKill(state, enemy);
+    if (enemy.kind === 'elite' && effects.eliteHaste) {
+      state.stimulantUntil = state.elapsed + relics.stimulant.duration;
+    }
     state.kills += 1;
     if (enemy.kind !== 'boss') state.floorKills++;
     const xpRate = aftermath ? campaign.aftermath.xpRate : earlyMob(state, enemy) ? earlySkirmish.xpRate : 100;
-    creditReward(state, 'xp', experience.perKill * xpRate);
+    creditReward(state, 'xp', experience.perKill * xpRate * (enemy.kind === 'elite' ? experience.eliteMultiplier : 1));
     if (effects.killE) shorten(state, 'e', effects.killE);
     dropLoot(state, enemy);
     if (effects.drain && state.kills % 6 === 0) restoreHealth(state, effects.drain);
-    if (state.relics.has('heart') && state.kills % relics.heart.everyKills === 0) {
-      restoreHealth(state, relics.heart.heal * state.relics.get('heart'));
-    }
+    registerHealingKill(state);
+    updateKillHealing(state);
     return false;
   });
+  updatePowerStations(state);
   // 连锁击杀留到下一步结算，避免递归引爆和重复掉落。
   for (const enemy of deaths) {
+    if (!isPlayerKill(enemy)) continue;
     if (effects.chain && Math.random() < effects.chain) {
       areaHit(state, enemy, 95 * (1 + (effects.area ?? 0)), 4 * (1 + (effects.chainPower ?? 0)));
     }
@@ -194,8 +217,12 @@ export function update(state, progress, keys, delta, joystick) {
     }
   }
 
+  updateKillHealing(state);
   const relay = state.relay;
-  if (relay && distance(relay, player) <= relay.radius) relay.time = Math.min(relay.needed, relay.time + delta);
+  if (relay && distance(relay, player) <= relay.radius) {
+    const rate = state.boss?.hp <= 0 ? campaign.relayAfterBossRate : 1;
+    relay.time = Math.min(relay.needed, relay.time + delta * rate);
+  }
   if (state.boss && state.boss.hp <= 0 && !state.bossDefeated) {
     state.bossDefeated = true;
     state.dangerTime = 0;

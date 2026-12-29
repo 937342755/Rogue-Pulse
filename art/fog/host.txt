@@ -1,0 +1,9 @@
+Create exactly ONE square image (1024x1024).
+
+Style: premium 16-bit pixel art (SNES era), crisp visible chunky pixels, limited palette, strong dark outline, 3-tone cel shading, no smooth gradients, no blur. No text, no letters, no numbers, no logo, no watermark, no signature, no UI, no border, no frame, no grid.
+
+Subject: cyber forest machine monsters, front view, clearly FACING THE VIEWER: their face, gaze and chest turn straight toward the viewer; forward is out of the picture and their back is never visible. Ivory armored forest demon robots, charcoal joints, luminous hot coral optics, thick dark outline, chunky graphic shapes readable at tiny size.
+
+Create a 2 by 2 collection of FOUR separate static designs, one centered within each equal quadrant, each fills 72% of its own quadrant, ample green padding. Top left: small squat scarlet armored beetle with two ivory fangs, four sturdy black legs and angry visor. Top right: flying amber owl sentry with two swept wing blades and one protruding cannon. Bottom left: massive purple horned gorilla sentinel with huge violet punching gauntlets. Bottom right: magnificent crimson stag skull mech overlord with branching gold antlers, white faceplate, black cape and red chest crystal. Bold simple chunky sprites. Background: solid flat pure green #00FF00 everywhere outside the character, no shadow, no ground, no glow on the background.
+
+

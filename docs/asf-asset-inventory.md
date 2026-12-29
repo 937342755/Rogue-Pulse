@@ -1,0 +1,75 @@
+# ASF 审计资源基线
+
+2026-12-29 只读扫描 assets/items，共 69 张。资源 ID 为文件名去除 .png，名称和效果见 [道具表](items.md)。代码像素部件和程序化图形见 [审计报告](asf-audit.md)。
+
+| 文件 | 尺寸 | 格式 |
+|---|---|---|
+| aftershock.png | 40×40 | PNG / RGBA |
+| ammo.png | 40×40 | PNG / RGBA |
+| ammoReturn.png | 40×40 | PNG / RGBA |
+| armor.png | 40×40 | PNG / RGBA |
+| barrel.png | 40×40 | PNG / RGBA |
+| battery.png | 40×40 | PNG / RGBA |
+| bloodCell.png | 40×40 | PNG / RGBA |
+| boots.png | 40×40 | PNG / RGBA |
+| bossKey.png | 40×40 | PNG / RGBA |
+| brokenIdol.png | 40×40 | PNG / RGBA |
+| capacitor.png | 40×40 | PNG / RGBA |
+| catalyst.png | 40×40 | PNG / RGBA |
+| charge.png | 40×40 | PNG / RGBA |
+| chest.png | 40×40 | PNG / RGBA |
+| commonShard.png | 40×40 | PNG / RGBA |
+| coolant.png | 40×40 | PNG / RGBA |
+| copy.png | 40×40 | PNG / RGBA |
+| cores.png | 40×40 | PNG / RGBA |
+| crimsonWall.png | 40×40 | PNG / RGBA |
+| criticalChip.png | 40×40 | PNG / RGBA |
+| ember.png | 40×40 | PNG / RGBA |
+| emberCoil.png | 40×40 | PNG / RGBA |
+| epicShard.png | 40×40 | PNG / RGBA |
+| exchange.png | 40×40 | PNG / RGBA |
+| extendedMag.png | 40×40 | PNG / RGBA |
+| forbiddenClock.png | 40×40 | PNG / RGBA |
+| gear.png | 40×40 | PNG / RGBA |
+| grenade.png | 40×40 | PNG / RGBA |
+| guardBattery.png | 40×40 | PNG / RGBA |
+| heal.png | 40×40 | PNG / RGBA |
+| heart.png | 40×40 | PNG / RGBA |
+| heatSink.png | 40×40 | PNG / RGBA |
+| hungryEngine.png | 40×40 | PNG / RGBA |
+| hydraulicJoint.png | 40×40 | PNG / RGBA |
+| ice.png | 40×40 | PNG / RGBA |
+| lastChalice.png | 40×40 | PNG / RGBA |
+| leadStar.png | 40×40 | PNG / RGBA |
+| legendaryShard.png | 40×40 | PNG / RGBA |
+| lens.png | 40×40 | PNG / RGBA |
+| lifeCapsule.png | 40×40 | PNG / RGBA |
+| lifeCore.png | 40×40 | PNG / RGBA |
+| linkage.png | 40×40 | PNG / RGBA |
+| longSight.png | 40×40 | PNG / RGBA |
+| pack.png | 40×40 | PNG / RGBA |
+| padding.png | 40×40 | PNG / RGBA |
+| penetrator.png | 40×40 | PNG / RGBA |
+| potion.png | 40×40 | PNG / RGBA |
+| powerCell.png | 40×40 | PNG / RGBA |
+| precisionLens.png | 40×40 | PNG / RGBA |
+| printer.png | 40×40 | PNG / RGBA |
+| quickMagazine.png | 40×40 | PNG / RGBA |
+| rangeFinder.png | 40×40 | PNG / RGBA |
+| rareShard.png | 40×40 | PNG / RGBA |
+| reactor.png | 40×40 | PNG / RGBA |
+| relay.png | 40×40 | PNG / RGBA |
+| repeater.png | 40×40 | PNG / RGBA |
+| riftDrill.png | 40×40 | PNG / RGBA |
+| satellite.png | 40×40 | PNG / RGBA |
+| scope.png | 40×40 | PNG / RGBA |
+| scrapper.png | 40×40 | PNG / RGBA |
+| specialShard.png | 40×40 | PNG / RGBA |
+| spikes.png | 40×40 | PNG / RGBA |
+| splitter.png | 40×40 | PNG / RGBA |
+| stimulant.png | 40×40 | PNG / RGBA |
+| stressBeacon.png | 40×40 | PNG / RGBA |
+| surprise.png | 40×40 | PNG / RGBA |
+| tacticalStock.png | 40×40 | PNG / RGBA |
+| undyingHeart.png | 40×40 | PNG / RGBA |
+| xp.png | 40×40 | PNG / RGBA |

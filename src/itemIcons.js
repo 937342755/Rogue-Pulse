@@ -1,7 +1,7 @@
 import { rarities, relics } from './data/progression.js';
 
 export const purposes = { attack: '攻击', survival: '生存', mobility: '机动', tactics: '战术' };
-export const supplyIcons = ['cores', 'chest', 'potion', 'heal', 'xp', 'exchange', 'scrapper', 'printer', 'bossKey'];
+export const supplyIcons = ['cores', 'specialShard', 'chest', 'potion', 'heal', 'xp', 'exchange', 'scrapper', 'printer', 'bossKey'];
 export const itemIconIds = [
   ...Object.values(relics).map(item => item.icon), ...supplyIcons,
   ...Object.keys(rarities).map(tier => tier + 'Shard')

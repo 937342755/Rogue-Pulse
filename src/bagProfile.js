@@ -1,6 +1,6 @@
 import { campaign } from './data/balance.js';
 import { rarities } from './data/progression.js';
-import { shooterRules } from './data/shooter.js';
+import { magazineCapacity, shooterRules } from './data/shooter.js';
 import { weaponTypes } from './data/weapons.js';
 import { branchNames } from './forge.js';
 import { growthIcon } from './growthIcons.js';
@@ -12,6 +12,7 @@ import { skillIcon } from './skillIcons.js';
 import { cooldown } from './skills.js';
 import { runTalents } from './data/runTalents.js';
 import { talentIcon } from './talentView.js';
+import { expectedCores, coreDifficultyRate } from './starEconomy.js';
 import {
   attackPower, attackRange, attackSpeed, canSurviveLethalHit, critChance, critMultiplier,
   healingMultiplier, playerArmor, playerSpeed, rifleSpeed, skillHaste
@@ -37,8 +38,7 @@ function attributes(state) {
     ['crit', '暴击率', percent(critChance(state))],
     ['critDamage', '暴击伤害', percent(critMultiplier(state))],
     ['armorPenetration', '护甲穿透', fx.armorPenetration ?? 0],
-    ['lifesteal', '吸血', percent(fx.lifesteal ?? 0)],
-    ['defense', '护甲', playerArmor(state)],
+    ['defense', '护甲', number(playerArmor(state))],
     ['healing', '治疗护盾', percent(healingMultiplier(state))],
     ['slowResistance', '减速抗性', percent(fx.slowResistance ?? 0)],
     ['speed', '移动速度', Math.round(playerSpeed(state))],
@@ -57,6 +57,8 @@ function statuses(state) {
     icon: 'defense', name: '致命保护', meta: status, color: ready ? '#63f6cd' : '#ffbc69',
     detail: '所有难度均可生效。生命高于 90% 时抵挡一次致命伤害，保留 1 点生命。冷却 60 秒。'
   }];
+  if (state.stressUntil > state.elapsed) list.push({ icon: 'speed', name: '应激装置', meta: seconds(state.stressUntil - state.elapsed), detail: '移速 +' + percent(state.effects.stressSpeed) });
+  if (state.stimulantUntil > state.elapsed) list.push({ icon: 'haste', name: '战斗兴奋剂', meta: seconds(state.stimulantUntil - state.elapsed), detail: '攻速 +' + percent(state.effects.eliteHaste) });
   if (player.shield > 0) list.push({ icon: 'healing', name: '护盾', meta: Math.ceil(player.shield) + ' 点', detail: '受到伤害时优先扣除护盾。' });
   if (player.invulnerable > 0) list.push({ icon: 'health', name: '无敌', meta: seconds(player.invulnerable), detail: '暂时免疫伤害和新的减速效果。' });
   if (player.slowIn > 0) list.push({ icon: 'slowResistance', name: '减速', meta: seconds(player.slowIn), color: '#ff86ac',
@@ -75,8 +77,8 @@ function abilities(state) {
   const ammo = state.shooter;
   const reload = ammo && shooterReloadTime(state) / (ammo.overdrive ? 1 + shooterRules.overdriveReload : 1);
   const list = [{
-    key: 'attack', label: '普攻', name: weapon.name, color: '#62eeff', detail: weapon.detail,
-    meta: ammo ? `弹药 ${ammo.ammo} / ${shooterRules.capacity} · 当前装填用时 ${number(reload)} 秒` : branch || '自动攻击'
+    key: 'attack', label: '普攻', name: weapon.name, color: '#62eeff', detail: ammo ? weapon.detail.replace('18 发', magazineCapacity(state) + ' 发') : weapon.detail,
+    meta: ammo ? `弹药 ${ammo.ammo} / ${magazineCapacity(state)} · 当前装填用时 ${number(reload)} 秒` : branch || '自动攻击'
   }];
   for (const key of ['e', 'r']) {
     const skill = state.kit[key];
@@ -200,9 +202,8 @@ export function renderProfile(container, state) {
 export function renderMaterials(container, state) {
   const root = node('div', 'bag-materials');
   const core = node('div', 'bag-cores');
-  const earned = Math.min(state.eliteKills, campaign.cores.eliteLimit);
-  const hint = state.phase === 'rest' ? '可购买特殊商品或刷新，剩余星核等额转为成长点'
-    : `本层精英奖励 ${earned}/${campaign.cores.eliteLimit} · 击败首领 +${campaign.cores.boss} 枚`;
+  const hint = state.phase === 'rest' ? '星核用于商店刷新，剩余星核等额转为成长点'
+    : `精英30%掉落，成功平均${Number(expectedCores(state,'elite').toFixed(2))}枚 · 首领必掉，平均${Number(expectedCores(state,'boss').toFixed(2))}枚 · 难度×${coreDifficultyRate(state)}`;
   core.append(iconElement('cores'), node('strong', '', '星核'), node('b', '', state.cores), node('small', '', hint));
   const shards = node('div', 'bag-shards');
   for (const [key, tier] of Object.entries(rarities)) {
@@ -211,6 +212,10 @@ export function renderMaterials(container, state) {
     cell.append(iconElement(key + 'Shard'), node('span', '', tier.name + '碎片'), node('b', '', state.shards[key]));
     shards.append(cell);
   }
-  root.append(core, shards, node('small', '', '地图回收机免费分解，打印机优先使用同品质碎片。'));
+  const special = node('div', 'bag-shard');
+  special.style.setProperty('--quality', '#fc8deb');
+  special.append(iconElement('specialShard'), node('span', '', '特殊碎片'), node('b', '', state.specialShards));
+  shards.append(special);
+  root.append(core, shards, node('small', '', '分解猩红获得特殊碎片，每枚可在星核商店兑换一件深渊。'));
   container.append(root);
 }

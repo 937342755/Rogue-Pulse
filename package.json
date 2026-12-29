@@ -9,7 +9,7 @@
   "scripts": {
     "build": "node scripts/build.js",
     "start": "node scripts/serve.js",
-    "test": "node test/game.test.js && node test/growth.test.js && node test/items.test.js"
+    "test": "node test/game.test.js && node test/growth.test.js && node test/items.test.js && node test/progression-v2.test.js && node test/loot-v2.test.js && node test/gold-shop.test.js && node test/economy-v3.test.js && node test/special-items.test.js && node test/item-pools.test.js && node test/encounters.test.js && node test/zero-sector.test.js && node test/fog.test.js"
   },
   "devDependencies": {
     "esbuild": "^0.28.2"

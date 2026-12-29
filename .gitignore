@@ -2,6 +2,14 @@ test/*
 !test/game.test.js
 !test/growth.test.js
 !test/items.test.js
+!test/progression-v2.test.js
+!test/loot-v2.test.js
+!test/gold-shop.test.js
+!test/economy-v3.test.js
+!test/special-items.test.js
+!test/item-pools.test.js
+!test/encounters.test.js
+!test/zero-sector.test.js
 node_modules/
 /dist/
 /sites/rogue-pulse/

@@ -240,7 +240,8 @@ export function updateWeapons(state, progress, delta) {
       }
       weapon.pending -= 1;
       const spacing = type.spacing ?? combatBalance.burstSpacing;
-      weapon.burstIn = Math.min(spacing * (1 - (fx.burstSpeed ?? 0)) / fast, interval / weapon.batchCount);
+      const stock = shooter ? relics.tacticalStock.spacing ** (state.relics.get('tacticalStock') ?? 0) : 1;
+      weapon.burstIn = Math.min(stock * spacing * (1 - (fx.burstSpeed ?? 0)) / fast, interval / weapon.batchCount);
     }
   }
 }

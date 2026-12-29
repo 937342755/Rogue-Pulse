@@ -1,0 +1,163 @@
+{
+  "schema": "generate2dsprite.master.v1",
+  "tool": {
+    "name": "master_still",
+    "version": "1.1.3"
+  },
+  "created": "2026-12-29T08:17:29.860Z",
+  "name": "mobs",
+  "subject": "tiny cybernetic animal enemies",
+  "identity_recap": "tiny cybernetic animal enemies (Compact mascot-like hostile beast machines with red eyes and bright colorful shells and heavy near-black outlines. Exaggerated chunky signature weapons and simple silhouettes for very tiny game scale)",
+  "facing": "front",
+  "view": "front view",
+  "finish": "pixel",
+  "class": "mob",
+  "framing": {
+    "canvas": [
+      1024,
+      1024
+    ],
+    "subject_height_px": 471,
+    "top_margin_px": 406,
+    "lead_px": 100,
+    "preset": "mob",
+    "subject_bbox": [
+      226,
+      406,
+      799,
+      878
+    ],
+    "anchor": [
+      512.5,
+      878.0
+    ],
+    "opaque_area_px": 162981,
+    "width_limited": false
+  },
+  "key": "#00FF00",
+  "files": {
+    "master": {
+      "path": "master.png",
+      "sha256": "c1d790cad90a0b69928832c04fcd320d2006a4dba89714cd4a0ccf717d61efba",
+      "bytes": 256395,
+      "size": [
+        1024,
+        1024
+      ]
+    },
+    "cutout": {
+      "path": "master_rgba.png",
+      "sha256": "f8e11c15b31b222aed83834ee5c111ec6ca9129be1b66dd96259a34fd220691b",
+      "bytes": 303424,
+      "size": [
+        1024,
+        1024
+      ]
+    },
+    "source": {
+      "path": "source.png",
+      "sha256": "4f72db8d22dadb6224baa601537c12928be05ec138c33fdbe52f2e7ba352e085",
+      "bytes": 169977,
+      "size": [
+        314,
+        313
+      ]
+    },
+    "spec": {
+      "path": "spec.json",
+      "sha256": "55779502a80bc8cbe3f5a0ac09ae545fba79ceb3351451a53eb7b01682a0ed38",
+      "bytes": 884
+    },
+    "prompt": {
+      "path": "prompt.txt",
+      "sha256": "68cb0d123b59853e6fd488fa4fb6352aad6ae5820b0cd67e0dfdbd188fbf43b4",
+      "bytes": 1381
+    }
+  },
+  "references": [],
+  "transform": {
+    "mapping": "master = scale * source + offset (continuous pixel coordinates: pixel i spans [i, i + 1))",
+    "source_size": [
+      314,
+      313
+    ],
+    "source_subject_bbox": [
+      8,
+      34,
+      307,
+      280
+    ],
+    "crop_box": [
+      2,
+      28,
+      313,
+      286
+    ],
+    "crop_margin_px": 6,
+    "scale": 1.9146341463414633,
+    "offset": [
+      210.4451219512195,
+      340.9024390243902
+    ],
+    "canvas": [
+      1024,
+      1024
+    ],
+    "resampler": "lanczos",
+    "premultiplied": true,
+    "alpha_floor_px": 3123,
+    "subject_parts": 1,
+    "ignored_parts": 0,
+    "ignored_px": 0,
+    "source_touches": [],
+    "key_rgb": [
+      0,
+      255,
+      0
+    ]
+  },
+  "route": "host-image_gen",
+  "provenance": {
+    "command": "prompt",
+    "run": "../prompt",
+    "take": null,
+    "source_name": "m3-ring.png",
+    "source_sha256": "4f72db8d22dadb6224baa601537c12928be05ec138c33fdbe52f2e7ba352e085",
+    "media": null,
+    "media_cli_source": null,
+    "edit": null
+  },
+  "matte": {
+    "requested": "soft",
+    "key_estimate": {
+      "key": [
+        2.0,
+        249.0,
+        3.0
+      ],
+      "source": "border_median",
+      "valid": true,
+      "ring_share": 0.9984656301145662,
+      "coverage": 0.5406178140452982,
+      "distance_from_declared": 7.0
+    },
+    "quality": "soft",
+    "interior_despill": true,
+    "qa": {
+      "opaque_key_px": 0,
+      "outer_ring_spill_fraction": 0.0,
+      "semitransparent_fraction": 0.03952122353984262,
+      "enclosed_key_pockets": 0,
+      "key_hued_px": 0,
+      "visible_px": 45115
+    },
+    "key_choice": {
+      "status": "ok",
+      "overlap_share": 0.0,
+      "rule": "reject a key when more than 0.5% of subject pixels have key dominance >= 40; first acceptable candidate wins"
+    }
+  },
+  "warnings": [
+    "the subject is upscaled x1.91 (246 px source height): detail will be soft; ask the route for a larger figure"
+  ]
+}

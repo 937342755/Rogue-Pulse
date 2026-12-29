@@ -1,0 +1,16 @@
+﻿Create exactly ONE square image (1024x1024).
+
+Style: premium 16-bit pixel art (SNES era), crisp visible chunky pixels, limited palette, strong dark outline, 3-tone cel shading, no smooth gradients, no blur. No text, no letters, no numbers, no logo, no watermark, no signature, no UI, no border, no frame, no grid.
+
+Subject: tiny cybernetic animal enemies, front view, clearly FACING THE VIEWER: their face, gaze and chest turn straight toward the viewer; forward is out of the picture and their back is never visible. Compact mascot-like hostile beast machines with red eyes and bright colorful shells and heavy near-black outlines. Exaggerated chunky signature weapons and simple silhouettes for very tiny game scale.
+
+All figures isolated with ample padding on every side, one per invisible square cell. No green pigment in bodies. The whole figure is drawn with solid, fully opaque pixels: no transparency, no semi-transparent glow, no soft aura, nothing blended with the background.
+
+Background: solid flat pure green #00FF00 everywhere outside the character, no shadow, no ground, no glow on the background.
+
+
+Exactly SIXTEEN different static master designs arranged in FOUR columns and FOUR rows. Centers at 12.5%,37.5%,62.5%,87.5% in each axis. Generous empty green gutters, no overlap, no labels, no grid lines. Each fits inside 75% of its cell. In order LEFT TO RIGHT:
+Row 1 mist forest insects: red fanged beetle; golden owl moth with central barrel cannon; black violet spider with hooked ivory legs; heavily armored red stag beetle with massive golden mandibles.
+Row 2 rusty wasteland robots: rust orange scrap jaw walker; yellow flying drone with cannon nose and fins; rusty spiked rolling wheel with eyes; tank tread jaw robot with heavy gold armor.
+Row 3: yellow tracked bulldozer with huge triangular ram; coral pink pinching crab; bright turquoise bell jellyfish with central nozzle and tentacles; violet spiny pufferfish.
+Row 4: giant gold plated red king crab; cobalt swordfish with long ivory spike; fiery red lava golem with yellow cracks; orange fire bat with open mouth cannon.

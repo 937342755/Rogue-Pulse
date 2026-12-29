@@ -38,13 +38,13 @@ export function populateMap(state, center) {
         const pool = i === 0 && near.length ? near : sector.filter(cell => !near.includes(cell));
         const point = take(pool);
         sector.splice(sector.indexOf(point), 1);
-        state.objects.push({ ...point, kind: 'chest', price: stagePrice(state, campaign.chestPrice), key: drawRelic(state) });
+        state.objects.push({ ...point, kind: 'chest', price: stagePrice(state, campaign.chestPrice), key: drawRelic(state, undefined, { source: 'chest' }) });
       }
       // 每区随机一个打印机，交错放置回收机，避免机器集中在一角。
       const printer = take(sector);
       sector.splice(sector.indexOf(printer), 1);
       if (!printerPool.length) printerPool.push(...availableRelics(state));
-      const key = drawRelic(state, printerPool);
+      const key = drawRelic(state, printerPool, { source: 'printer' });
       printerPool.splice(printerPool.indexOf(key), 1);
       state.objects.push({ ...printer, kind: 'printer', key });
       if ((row + col + state.floor) % 2 === 0) state.objects.push({ ...take(sector), kind: 'scrapper' });

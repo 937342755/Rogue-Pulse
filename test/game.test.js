@@ -126,14 +126,16 @@ test('early mobs are less frequent, earn more and ranged attacks lock their warn
 test('scout loot and the 15 build talents stay in separate pools', () => {
   const state = createRound(progress);
   const pool = availableRelics(state);
-  assert.equal(catalogEntries('all').length, 21);
+  assert.equal(catalogEntries('all').length, 40);
   assert.equal(catalogEntries('talents').length, 15);
   assert.ok(pool.includes('grenade'));
   assert.ok(!pool.some(key => key in runTalents));
   assert.ok(!availableRelics(createRound(progress, 'engineer')).includes('quickMagazine'));
   for (const rest of [false, true]) {
     enterFloor(state, rest);
-    assert.ok([...state.objects, ...state.coreStock].every(item => !item.key || pool.includes(item.key)));
+    assert.ok(state.objects.every(item => !item.key || pool.includes(item.key) ||
+      (item.kind === 'exchange' && relics[item.key].tier === 'scarlet')));
+    assert.ok(state.coreStock.every(item => relics[item.key].tier === 'abyss'));
   }
 });
 
@@ -203,7 +205,7 @@ test('catalog covers all relics, attacks and active skills and printer exchange 
       names.add(entry.name);
     }
   }
-  assert.equal(names.size, catalogEntries('all').length);
+  assert.equal(names.size, catalogEntries('all').filter(item => item.scope !== 'special').length);
 });
 
 test('choosing relaxed after nightmare resets the time scaling and retains gear', () => {
@@ -221,7 +223,7 @@ test('choosing relaxed after nightmare resets the time scaling and retains gear'
   assert.equal(makeEnemy(state, state.player, 'grunt').hp, 1);
 });
 
-test('relay blocks all reinforcements until cleared, including danger spikes', () => {
+test('relay blocks all reinforcements until cleared, including danger spikes', t => {
   const state = createRound(progress);
   const elites = () => state.enemies.filter(enemy => enemy.kind === 'elite');
   state.spawnIn = state.eliteIn = 0;
@@ -240,6 +242,7 @@ test('relay blocks all reinforcements until cleared, including danger spikes', (
   assert.deepEqual(elites(), [existing]);
   assert.deepEqual(state.enemies, [existing, state.boss]);
   existing.hp = 0;
+  t.mock.method(Math, 'random', () => 0);
   update(state, progress, noKeys, step);
   assert.ok(state.objects.some(obj => obj.kind === 'relic'));
   state.boss.hp = 0;
@@ -332,6 +335,10 @@ test('slower enemy shots and wider, less frequent elite volleys', () => {
     enemy.fireIn = 0;
     enemyActions(state, enemy, step);
     if (kind === 'ranged') enemyActions(state, enemy, earlySkirmish.rangedWarning + step);
+    else {
+      enemyActions(state, enemy, 0.7);
+      enemyActions(state, enemy, step);
+    }
     assert.equal(state.hostile.length, count);
     assert.ok(state.hostile.every(shot => Math.abs(speed(shot) - 116.25) < 0.001));
     if (kind === 'elite') {
@@ -360,14 +367,16 @@ test('six bosses, safe rest areas and a player-selected second cycle', () => {
     const fixtures = state.objects.filter(item => ['chest', 'shop'].includes(item.kind));
     const gate = approach(state, 'gate');
     state.hasBossKey = true;
+    if (state.zeroSector) state.zeroSector.stations.forEach(s => { s.status = 'complete'; });
     state.floorKills = bossKillsNeeded(state);
     interact(state);
     assert.equal(state.phase, 'boss');
-    state.boss.fireIn = 0;
+    state.boss.fireIn = state.boss.skillIn = 0;
     update(state, progress, noKeys, step);
-    assert.ok(state.hostile.length > 0);
+    assert.ok(state.boss.zeroCore ? state.boss.hazards.length > 0 : state.hostile.length > 0);
     state.boss.hp = 0;
     update(state, progress, noKeys, step);
+    if (state.relay) {
     assert.equal(state.phase, 'boss');
     const charge = state.relay.time;
     state.player.x = gate.x < world.width / 2 ? world.width - 100 : 100;
@@ -377,6 +386,7 @@ test('six bosses, safe rest areas and a player-selected second cycle', () => {
     state.player.y = gate.y;
     state.relay.time = state.relay.needed - step / 2;
     update(state, progress, noKeys, step);
+    }
     assert.equal(state.phase, 'cleared');
     assert.equal(state.hostile.length, 0);
     const time = state.cycleTime;
@@ -424,6 +434,7 @@ test('final boss changes phases and combines telegraphed attacks', () => {
   const state = createRound(progress);
   state.floor = 6;
   enterFloor(state);
+  state.zeroSector.stations.forEach(s => { s.status = 'complete'; });
   approach(state, 'gate');
   state.hasBossKey = true;
   state.floorKills = bossKillsNeeded(state);
@@ -435,6 +446,8 @@ test('final boss changes phases and combines telegraphed attacks', () => {
   assert.equal(boss.phase, 2);
   boss.hp = boss.maxHp * 0.25;
   boss.age = 120;
+  boss.hazards = [];
+  boss.coreAttacks = 1;
   boss.skillIn = 0;
   enemyActions(state, boss, step);
   assert.equal(boss.phase, 3);
@@ -442,11 +455,12 @@ test('final boss changes phases and combines telegraphed attacks', () => {
   assert.ok(boss.hazards.length >= 2);
 });
 
-test('free recycler and reusable printer preserve tier, prioritize scrap and require consent for random input', () => {
+test('paid recycler and reusable printer preserve tier, prioritize scrap and require consent for random input', () => {
   const state = createRound(progress);
   const machine = approach(state, 'scrapper');
   changeRelic(state, 'gear', 3);
   changeRelic(state, 'barrel');
+  state.gold = 15;
   assert.ok(recycle(state, machine, 'gear'));
   assert.ok(recycle(state, machine, 'barrel'));
   assert.equal(state.shards.legendary, 1);
@@ -463,7 +477,7 @@ test('free recycler and reusable printer preserve tier, prioritize scrap and req
   assert.ok(printItem(state, printer, true));
   assert.equal(printItem(state, printer, true), false);
   assert.equal(state.effects.haste, 0.15);
-  assert.equal(state.effects.power, 0.15);
+  assert.equal(state.effects.attack, 0.15);
   assert.equal(state.shards.legendary, 1);
   assert.equal(state.cores, 0);
   assert.equal(state.gold, 0);
@@ -488,12 +502,13 @@ test('ground pickup requires interaction and gold purchase consumes one group', 
   assert.equal(state.objects.filter(item => item.kind === 'shop').length, 15);
 });
 
-test('trap warns before spawning and elites drop loot', () => {
+test('trap warns before spawning and a successful elite roll drops loot', t => {
   const state = createRound(progress);
   state.spawnIn = state.ringIn = state.eliteIn = 0;
   update(state, progress, noKeys, step);
   assert.ok(state.trap);
   const elite = state.enemies.find(enemy => enemy.kind === 'elite');
+  t.mock.method(Math, 'random', () => 0);
   const before = state.objects.length;
   elite.hp = 0;
   state.trap.time = 0;
@@ -709,7 +724,7 @@ test('ordinary levels only raise maximum health', () => {
 
 test('a large experience award stops exactly at each legacy talent level', () => {
   const state = createRound(progress, 'mage');
-  state.xp = 1200;
+  state.xp = 10000;
   for (const level of [5, 15, 30]) {
     const talent = advanceLevels(state, { relicBuild: false });
     assert.equal(state.level, level);
@@ -870,7 +885,7 @@ test('restores permanent upgrades on a fresh round and tolerates invalid saves',
     assert.equal(restored.heroes.mage.health, 2);
     assert.ok(awaken(restored, 'mage', 1));
     assert.ok(awaken(restored, 'mage', 2));
-    assert.equal(restored.points, 3);
+    assert.equal(restored.points, 0);
     assert.equal(awaken(restored, 'mage', 0), false);
     assert.ok(awaken(restored, 'mage', 1));
     saveProgress(restored);
@@ -1099,10 +1114,10 @@ test('all awakening options can be equipped separately, traits never leak to oth
   }
 });
 
-test('skill forge, cooldown relics and direct damage lifesteal work together', () => {
+test('skill forge and cooldown relics work without healing from direct damage', () => {
   const save = loadProgress();
-  save.points = 18;
-  for (const key of ['health', 'speed', 'haste', 'damage', 'lifesteal', 'defense']) assert.ok(train(save, 'scout', key));
+  save.points = 36;
+  for (const key of ['health', 'speed', 'haste', 'damage', 'healing', 'defense']) assert.ok(train(save, 'scout', key));
   const state = createRound(save);
   assert.equal(state.effects.armor, 2);
   assert.equal(state.effects.haste, 0.15 + 0.015);
@@ -1124,7 +1139,7 @@ test('skill forge, cooldown relics and direct damage lifesteal work together', (
   assert.equal(state.cooldowns.e, 5 * (100 / 155));
   state.shooter.roll = 0;
   for (let frame = 0; frame < 30; frame++) update(state, save, noKeys, step);
-  assert.ok(state.player.hp > 60);
+  assert.equal(state.player.hp, 60);
   assert.ok(state.enemies[0].hp < 100);
 });
 
@@ -1201,24 +1216,24 @@ test('danger advances from spawn without forced boss or diminishing payouts', ()
   assert.ok(approach(state, 'chest').price > campaign.chestPrice);
 });
 
-test('elite core cap resets across floors and does not reduce loot', t => {
+test('elite core drops have no per-floor reward cap', t => {
   const state = createRound(progress);
   const elite = makeEnemy(state, state.player, 'elite');
-  t.mock.method(Math, 'random', () => 0.99);
+  t.mock.method(Math, 'random', () => 0.01);
   const before = state.objects.length;
   for (let i = 0; i < 12; i++) dropLoot(state, elite);
   assert.equal(state.objects.length, before + 12);
-  assert.equal(state.cores, 5);
+  assert.equal(state.cores, 12);
   enterFloor(state, true);
-  assert.equal(state.cores, 5);
+  assert.equal(state.cores, 12);
   approach(state, 'exit');
   interact(state);
   assert.equal(state.danger, 0);
   assert.equal(state.eliteKills, 0);
-  assert.equal(state.cores, 5);
+  assert.equal(state.cores, 12);
 });
 
-test('padding drops become less common at five copies without changing the loot tier', t => {
+test('padding drop selection is unchanged at five or more copies', t => {
   const state = createRound(progress);
   const elite = makeEnemy(state, state.player, 'elite');
   const common = Object.keys(relics).filter(key => relics[key].tier === 'common');
@@ -1226,22 +1241,23 @@ test('padding drops become less common at five copies without changing the loot 
   let rolls;
   t.mock.method(Math, 'random', () => rolls.shift());
   changeRelic(state, 'padding', 4);
-  rolls = [0, paddingRoll];
+  rolls = [0, 0, 0, paddingRoll];
   dropLoot(state, elite);
   assert.equal(state.objects.at(-1).key, 'padding');
   changeRelic(state, 'padding');
-  rolls = [0, paddingRoll, 0.8, 0];
+  rolls = [0, 0, 0, paddingRoll];
   dropLoot(state, elite);
-  assert.equal(state.objects.at(-1).key, 'capacitor');
-  rolls = [0, paddingRoll, 0.2];
+  assert.equal(state.objects.at(-1).key, 'padding');
+  changeRelic(state, 'padding', 15);
+  rolls = [0, 0, 0, paddingRoll];
   dropLoot(state, elite);
   assert.equal(state.objects.at(-1).key, 'padding');
   rolls = [0, paddingRoll];
   assert.equal(drawRelic(state), 'padding');
 });
 
-test('padding copies past five add one armor point each', () => {
-  for (const [copies, armor] of [[5, 25], [10, 30]]) {
+test('padding always adds five armor per copy with no stack cap', () => {
+  for (const [copies, armor] of [[5, 25], [10, 50], [100, 500]]) {
     const state = createRound(progress);
     changeRelic(state, 'padding', copies);
     const { x, y, hp } = state.player;
@@ -1251,7 +1267,7 @@ test('padding copies past five add one armor point each', () => {
   }
 });
 
-test('five-item core store doubles rerolls, leaves sold slots alone and settles balance once', () => {
+test('abyss store requires special shards and core balance settles only once', () => {
   const state = createRound(progress);
   enterFloor(state, true);
   assert.equal(interactAtShop(), 'cores');
@@ -1260,25 +1276,20 @@ test('five-item core store doubles rerolls, leaves sold slots alone and settles 
     return interact(state);
   }
   const [item] = state.coreStock;
-  assert.equal(state.coreStock.length, 5);
+  assert.equal(state.coreStock.length, 3);
   assert.equal(refreshShop(state), false);
   assert.equal(buyWithCores(state, item), false);
   state.cores = 10;
-  assert.ok(buyWithCores(state, item));
-  assert.equal(state.cores, 8);
   assert.equal(buyWithCores(state, item), false);
-  const old = state.coreStock.map(o => o.key);
   assert.ok(refreshShop(state));
-  assert.ok(state.coreStock.slice(1).every(o => !old.includes(o.key)));
-  assert.ok(refreshShop(state));
-  assert.equal(state.refreshCost, 4);
-  assert.equal(state.cores, 5);
-  assert.equal(state.coreStock[0], item);
-  assert.equal(item.sold, true);
+  assert.ok(state.coreStock.every(slot => relics[slot.key].tier === 'abyss'));
+  assert.equal(state.cores,9);
+  assert.notEqual(state.coreStock[0], item);
+  assert.equal(item.sold, false);
   const save = { points: 10 };
-  assert.equal(settleCores(state, save), 5);
+  assert.equal(settleCores(state, save), 9);
   assert.equal(settleCores(state, save), 0);
-  assert.equal(save.points, 15);
+  assert.equal(save.points, 19);
 });
 
 test('relic chance stacks add up to a guaranteed E echo and removing one restores the odds', t => {
@@ -1305,7 +1316,7 @@ test('converted talents are tradeable relics with lower stackable effects', () =
   ];
   for (const [key, stat, value] of effects) {
     const item = relics[key];
-    assert.ok(availableRelics(state).includes(key));
+    assert.ok(availableRelics(createRound(progress, item.characters[0])).includes(key));
     changeRelic(state, key, 2);
     assert.equal(state.effects[stat], value * 2);
     changeRelic(state, key, -1);
@@ -1378,7 +1389,7 @@ test('large XP grants respect floor locks, rank caps and never offer cores', () 
   for (const floor of [1, 2, 3]) {
     const state = createRound(progress);
     state.floor = floor;
-    state.xp = 1200;
+    state.xp = 1000000;
     let draft;
     while ((draft = advanceLevels(state))) {
       assert.ok(draft.choices.length >= 1 && draft.choices.length <= 3);
@@ -1467,6 +1478,7 @@ test('all bosses cycle through live hazards and retain health fraction on danger
     enterFloor(state);
     approach(state, 'gate');
     state.hasBossKey = true;
+    if (state.zeroSector) state.zeroSector.stations.forEach(s => { s.status = 'complete'; });
     state.floorKills = 200;
     interact(state);
     const boss = state.boss;
@@ -1474,7 +1486,7 @@ test('all bosses cycle through live hazards and retain health fraction on danger
     const hp = boss.hp;
     advanceDanger(state, 60);
     assert.ok(Math.abs(boss.hp - hp * 1.02) < 1e-6);
-    assert.equal(boss.armor, (floor - 1) * 5 + 5.5);
+    assert.equal(boss.armor, campaign.bossArmor[floor - 1] + 11);
     let impacts = 0;
     for (let frame = 0; frame < 1200; frame++) {
       state.bossIncoming = 0;

@@ -1,20 +1,22 @@
+import { eliteRole } from './data/encounters.js';
+import { encounterAction } from './encounters.js';
 import { blocked, resolveCover } from './terrain.js';
 import { campaign, earlyMob, earlySkirmish, enemies } from './data/balance.js';
 import { distance } from './math.js';
 import { bossActions } from './boss.js';
-import { dangerArmor, dangerHealth } from './danger.js';
+import { enemyArmor, dangerHealth } from './danger.js';
 import { applyPlayerSlow } from './stats.js';
 
 export function makeEnemy(state, position, kind, reinforced = false) {
   const elite = kind === 'elite';
   const enhanced = elite && state.danger >= 3;
   const scale = 1 + (state.floor - 1) * 0.35;
-  const baseHealth = enhanced ? 32 : elite ? 20 : kind === 'ranged' || reinforced ? 2 : 1;
+  const baseHealth = enhanced ? 32 : elite ? 20 : ['ranged', 'charger', 'bomber'].includes(kind) || reinforced ? 2 : 1;
   const life = baseHealth * scale;
   const bonus = enemies.extraSpeedLimit * state.cycleTime / (state.cycleTime + enemies.speedRampSeconds);
   const hp = Math.max(1, Math.round(life * state.difficulty.health)) * dangerHealth(state.danger);
   const enemy = {
-    ...position, kind, hp, enhanced, reinforced, maxHp: hp, attack: 1, armor: dangerArmor(state.danger) + (enhanced ? 20 : 0),
+    ...position, kind, role: elite ? eliteRole(state.floor) : ['charger','bomber'].includes(kind) ? kind : null, hp, enhanced, reinforced, maxHp: hp, attack: 1, armor: enemyArmor(kind, state.floor, state.danger, enhanced),
     r: enhanced ? 21 : elite ? 17 : 10,
     speed: (enemies.baseSpeed + Math.random() * enemies.speedVariation + bonus) * state.difficulty.speed * (enhanced ? 1.2 : 1),
     fireIn: 1, hitIn: 0, slowIn: 0
@@ -81,6 +83,7 @@ function fire(state, source, angle, baseSpeed, damage) {
 export function enemyActions(state, enemy, delta, target = state.player) {
   const boss = enemy.kind === 'boss';
   const elite = enemy.kind === 'elite';
+  if (encounterAction(state, enemy, delta, target)) return;
   if (!boss && !elite && enemy.kind !== 'ranged') return;
   if (boss) return bossActions(state, enemy, delta);
   const angle = Math.atan2(target.y - enemy.y, target.x - enemy.x);

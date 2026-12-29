@@ -53,18 +53,19 @@ test('one-page cards handle upgrades, insufficient points, MAX, legacy refund an
     getItem: key => data.get(key), setItem: (key, value) => data.set(key, value)
   };
   const progress = loadProgress();
-  progress.points = 40;
-  // 两个旧等级投入 3+5，其后的新等级投入 3。
+  progress.points = 80;
+  // 两个旧等级投入3+5，其后的新等级投入6。
   progress.heroes.scout.health = 2;
   progress.heroes.scout.legacyLevels.health = 2;
   renderGrowth(progress, 'scout', (_id, key) => progress.heroes.scout[key] * talents[key].value, () => {});
   const groups = nodes.actions.children.filter(c => c.className === 'growth-group');
   assert.equal(groups.length, 4);
   const cards = groups.flatMap(g => g.children[1].children);
-  assert.equal(cards.length, 13);
+  assert.equal(cards.length, Object.keys(talents).length);
+  assert.ok(cards.some(card => card.dataset.stat === 'potionDrop'));
   assert.equal(document.activeElement, nodes.actions);
   const icons = cards.map(card => card.querySelector('.growth-icon').innerHTML);
-  assert.equal(new Set(icons).size, 13);
+  assert.equal(new Set(icons).size, cards.length);
   for (const icon of icons) {
     assert.match(icon, /viewBox="0 0 32 32"/);
     assert.equal(icon.match(/<path /g).length, 2);
@@ -92,16 +93,16 @@ test('one-page cards handle upgrades, insufficient points, MAX, legacy refund an
   attack.onclick({ detail: 1 });
   assert.equal(tip.hidden, true);
   assert.equal(progress.heroes.scout.damage, 0);
-  assert.equal(progress.points, 40);
+  assert.equal(progress.points, 80);
   assert.equal(attack.dataset.peek, undefined);
   attack.onpointerenter({ pointerType: 'mouse' });
   attack.onpointerdown({ pointerType: 'mouse' });
   for (let i = 0; i < 10; i++) attack.onclick({ detail: 1 });
-  assert.equal(progress.points, 10);
+  assert.equal(progress.points, 20);
   assert.equal(attack['aria-disabled'], 'true');
   assert.equal(attack.dataset.state, 'max');
   attack.onclick();
-  assert.equal(progress.points, 10);
+  assert.equal(progress.points, 20);
   assert.equal(attack.style['--progress'], '100%');
   assert.equal(attack.querySelector('.growth-badge').textContent, 'MAX');
   assert.equal(tip.dataset.state, 'max');
@@ -112,17 +113,17 @@ test('one-page cards handle upgrades, insufficient points, MAX, legacy refund an
   health.onclick();
   assert.equal(createRound(progress).player.maxHp, 99);
   speed.onclick(); speed.onclick();
-  assert.equal(progress.points, 1);
+  assert.equal(progress.points, 2);
   speed.onclick();
-  assert.equal(progress.points, 1);
+  assert.equal(progress.points, 2);
   assert.equal(speed.dataset.state, 'poor');
   assert.equal(progress.heroes.scout.speed, 2);
   assert.match(nodes.actions.children.at(-2).textContent, /不足/);
   assert.equal(loadProgress().heroes.scout.damage, 10);
   nodes.actions.children.at(-1).children[0].onclick();
-  assert.equal(progress.points, 48);
+  assert.equal(progress.points, 88);
   assert.equal(tip.hidden, true);
-  assert.equal(nodes.description.querySelector('.growth-points').textContent, 48);
+  assert.equal(nodes.description.querySelector('.growth-points').textContent, 88);
   for (const key of Object.keys(talents)) assert.equal(progress.heroes.scout[key], 0);
   assert.equal(createRound(progress).player.maxHp, 90);
   assert.equal(createRound(progress).effects.attack, 0);
@@ -141,7 +142,7 @@ test('one-page cards handle upgrades, insufficient points, MAX, legacy refund an
   nodes.actions.children.at(-1).children.forEach(button => { button.offsetTop = 420; });
   key('Space');
   assert.equal(document.activeElement, attack);
-  assert.equal(progress.points, 48);
+  assert.equal(progress.points, 88);
   key('KeyD');
   assert.equal(document.activeElement, cards[1]);
   key('KeyS');
@@ -150,7 +151,7 @@ test('one-page cards handle upgrades, insufficient points, MAX, legacy refund an
   assert.equal(document.activeElement, health);
   key('Space');
   assert.equal(progress.heroes.scout.health, 1);
-  assert.equal(progress.points, 45);
+  assert.equal(progress.points, 82);
   key('KeyW');
   assert.equal(document.activeElement, attack);
   assert.equal(tip.querySelector('.growth-name').textContent, '攻击力');

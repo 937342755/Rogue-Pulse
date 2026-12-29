@@ -1,5 +1,8 @@
+import { abyssPreview } from './data/specialItems.js';
 import { renderGrowth } from './growth.js';
 import { normalPicks } from './runTalents.js';
+import { showGoldShop } from './goldShop.js';
+import { coreRefreshCost } from './starEconomy.js';
 import { loadRun, saveRun, clearRun } from './runSave.js';
 import { showMachine } from './machines.js';
 import { setupDisplay } from './display.js';
@@ -9,10 +12,11 @@ import { kits } from './data/skills.js';
 import { cast } from './skills.js';
 import { campaign, difficulties, viewport } from './data/balance.js';
 import { openCatalog } from './catalogView.js';
+import { openBestiary } from './bestiary.js';
 import { preloadItems } from './itemIcons.js';
 import { interact } from './expedition.js';
 import { characters, defaultCharacter, playableCharacters } from './data/characters.js';
-import { rarities, relics, talentRules, talents } from './data/progression.js';
+import { rarities, specialRarities, relics, talentRules, talents } from './data/progression.js';
 import { shooterRules } from './data/shooter.js';
 import { weaponTypes } from './data/weapons.js';
 import { createRound, update } from './combat.js';
@@ -88,16 +92,22 @@ function newGame() {
 
 function showMenu() {
   if (hasActiveRound) saveRun(state);
-  enterPanel('menu', '失序脉冲', touchInput.matches ? '摇杆移动 · 轻点操作　 /　 v0.1.1' : 'WASD 移动 / 选择　 ·　 空格确认　 /　 v0.1.1',
+  enterPanel('menu', '失序脉冲', touchInput.matches ? '摇杆移动 · 轻点操作　 /　 v0.1.1' : 'WASD 移动 / 选择　 ·　 空格确认　 /　 v0.2.1',
     [...(hasActiveRound ? [{ label: '继续游戏', detail: `第 ${state.floor} 层 · Lv.${state.level} · ${formatTime(Math.floor(state.elapsed))}`, select: resume }] : []),
       ...(!hasActiveRound ? [{ label: '新游戏', select: newGame }] : []),
       { label: '局外成长', select: solo ? () => showGrowth(defaultCharacter) : showTalents },
       { label: '道具图鉴', select: showCatalog },
+      { label: '怪物图鉴', select: showBestiary },
       ...(hasActiveRound ? [{ label: '新游戏', select: newGame }] : [])]);
   document.getElementById('actions').dataset.saved = String(hasActiveRound);
 }
 
 let catalogKey;
+function showBestiary() {
+  enterPanel('catalog', '怪物图鉴', '', []);
+  catalogKey = openBestiary(showMenu);
+}
+
 function showCatalog() {
   enterPanel('catalog', '道具图鉴', '', []);
   catalogKey = openCatalog(showMenu);
@@ -155,7 +165,7 @@ function trainingValue(id, key) {
   const character = characters[id];
   const talent = talents[key];
   const trait = kits[id].traits[hero.active]?.[2] ?? {};
-  const total = hero[key] * talent.value + (character.effects[talent.effect] ?? 0) + (trait[talent.effect] ?? 0);
+  const total = (talent.base ?? 0) + hero[key] * talent.value + (character.effects[talent.effect] ?? 0) + (trait[talent.effect] ?? 0);
   const number = value => Number(value.toFixed(2));
   if (key === 'health') return character.maxHp + hero[key] * talent.value;
   if (['defense', 'armorPenetration', 'skillHaste'].includes(key)) return number(total);
@@ -207,15 +217,27 @@ function finish(won = false) {
 }
 
 function showCoreShop() {
-  const products = state.coreStock.map(item => ({
-    icon: item.key, label: relics[item.key].name,
-    tier: rarities[item.tier],
-    detail: relics[item.key].detail + '\n' + (item.sold ? '已售罄' : item.cost + ' 星核'),
-    disabled: item.sold || state.cores < item.cost,
-    select: () => { if (buyWithCores(state, item)) showCoreShop(); }
-  }));
-  enterPanel('cores', '星核商店', `持有 ${state.cores} 星核 · 每件限购一次 · 结算时每枚剩余星核换 1 成长点`,
-    [...products, { label: '离开', select: resume }]);
+  const products = state.coreStock.map(item => {
+    const held = state.relics.get(item.key) ?? 0;
+    const next = held + 1;
+    const [benefit, penalty] = item.key ? abyssPreview(item.key, next) : [];
+    const price = campaign.cores.specialCost;
+    return {
+      icon: item.key ?? undefined, label: item.sold ? '已兑换 · 槽位锁定' : relics[item.key].name,
+      tier: specialRarities.abyss,
+      benefit: !item.sold && benefit, penalty: !item.sold && penalty,
+      detail: item.sold ? relics[item.legacyKey ?? item.key]?.name ?? '已兑换'
+        : price + ' 特殊碎片' + (held ? ' · 第' + next + '件' : ''),
+      disabled: item.sold || state.specialShards < price,
+      select: () => { if (buyWithCores(state, item)) showCoreShop(); }
+    };
+  });
+  const cost=coreRefreshCost(state,state.coreRefreshes ?? 0);
+  enterPanel('cores', '星核商店', `星核 ${state.cores} · 特殊碎片 ${state.specialShards ?? 0}\n分解猩红获得特殊碎片 · 显示兑换后合计 · 深渊不可移除，重复效果递减`,
+    [...products, {label:'刷新商品',detail:cost+' 星核',
+      disabled:state.cores<cost || !state.coreStock.some(item=>!item.sold),
+      select:()=>{if(refreshShop(state))showCoreShop();}}, { label: '离开', select: resume }]);
+  saveRun(state);
 }
 
 function showForge() {
@@ -278,9 +300,10 @@ function interactNearby() {
   const action = interact(state);
   if (phase !== 'rest' && state.phase === 'rest') checkUpgrade();
   if (phase !== state.phase) resetTouchAim();
-  if (action?.kind === 'scrapper' || action?.kind === 'printer') showMachine(state, action, enterPanel, resume);
+  if (action?.kind === 'scrapper' || action?.kind === 'printer') showMachine(state, action, (...args) => { saveRun(state); enterPanel(...args); }, resume);
   if (action === 'chooseDifficulty') showDifficulty(true);
   if (action === 'cores') showCoreShop();
+  if (action === 'goldShop') showGoldShop(state, (...args) => { saveRun(state); enterPanel(...args); }, resume);
   if (action === 'forge') showForge();
 }
 
@@ -289,7 +312,7 @@ window.addEventListener('keydown', event => {
   if (event.code === 'Escape' && !event.repeat) {
     if (mode === 'playing' && !document.getElementById('inventory').hidden) document.getElementById('close-bag').click();
     else if (mode === 'playing') pause();
-    else if (mode === 'machine' || mode === 'cores' || mode === 'paused' || mode === 'forge' || mode === 'exchange') resume();
+    else if (mode === 'machine' || mode === 'cores' || mode === 'goldShop' || mode === 'paused' || mode === 'forge' || mode === 'exchange') resume();
     else if (mode === 'difficulty') difficultyBack();
     else if (mode === 'growth' || mode === 'training') trainingBack();
     else if (mode === 'characters') showMenu();

@@ -1,5 +1,6 @@
 import { campaign, enemies } from './data/balance.js';
 import { distance } from './math.js';
+import { zeroRules } from './data/zeroSector.js';
 
 // 每层依次列出开场招式、二阶段追加招式。暴走时强化招式组合。
 const patterns = [
@@ -28,6 +29,9 @@ function castPattern(state, boss, skill, angle) {
     shape, x, y, delay, time: -delay, duration: 0, power, ...extra
   });
   switch (skill) {
+    case 'coreFan':
+      add('fanShot', 0.85, 0.35, { ...origin, angle, radius: 150 });
+      break;
     case 'fan':
       volley(state, boss, angle, rage ? 9 : 5, 0.22, 205, 0.35);
       break;
@@ -86,6 +90,10 @@ function updateHazards(state, boss, dt) {
     if (h.shape === 'dash' || h.jump || h.spin) boss.busy = true;
     if (h.time < 0) return true;
     const active = Math.min(dt, h.time);
+    if (h.shape === 'fanShot') {
+      volley(state, boss, h.angle, boss.phase === 3 ? 7 : 5, 0.24, 175, h.power);
+      return false;
+    }
     if (h.shape === 'shot') {
       volley(state, boss, h.angle, 1, 0, 280, h.power);
       return false;
@@ -136,6 +144,7 @@ export function bossActions(state, boss, delta) {
   boss.speed = campaign.bossSpeed[floor] * state.difficulty.speed * (1 + Math.min(0.25, state.danger * 0.005))
     * [1, 1, 1.1, 1.2][boss.rage];
   updateHazards(state, boss, delta);
+  if (boss.zeroCore) return zeroCoreActions(state, boss, delta);
   const angle = Math.atan2(state.player.y - boss.y, state.player.x - boss.x);
   boss.fireIn -= delta * tempo;
   if (boss.fireIn <= 0) {
@@ -157,6 +166,36 @@ export function bossActions(state, boss, delta) {
   boss.skillIn = 3.8;
 }
 
+// 每轮三次明确预警的攻击，全部消退后给出固定弱点窗口。
+function zeroCoreActions(state, boss, delta) {
+  boss.busy = true;
+  if (boss.weakUntil > boss.age) return;
+  if (boss.weakUntil) {
+    boss.weakUntil = 0;
+    boss.coreAttacks = 0;
+    boss.skillIn = 1;
+  }
+  if ((boss.coreAttacks ?? 0) >= zeroRules.attacksPerCycle) {
+    if (boss.hazards.length) return;
+    boss.weakUntil = boss.age + zeroRules.weakSeconds;
+    state.hostile = state.hostile.filter(shot => !shot.boss);
+    state.notice = '核心外壳展开 · 4 秒弱点 · 承伤 +30%';
+    state.noticeTime = 2;
+    return;
+  }
+  boss.skillIn -= delta;
+  if (boss.skillIn > 0 || boss.hazards.length) return;
+  const pool = boss.phase === 1 ? ['coreFan', 'snipe', 'slam']
+    : boss.phase === 2 ? ['coreFan', 'snipe', 'bomb'] : ['coreFan', 'cross', 'slam'];
+  const skill = pool[(boss.coreAttacks ?? 0) % pool.length];
+  const angle = Math.atan2(state.player.y - boss.y, state.player.x - boss.x);
+  castPattern(state, boss, skill, angle);
+  // 低血量增加组合，但保留所有预警，不缩短弱点时长。
+  if (boss.phase === 3 && skill === 'cross') castPattern(state, boss, 'slam', angle);
+  boss.coreAttacks = (boss.coreAttacks ?? 0) + 1;
+  boss.skillIn = zeroRules.attackInterval;
+}
+
 export function drawBossHazards(ctx, boss) {
   if (!boss || boss.hp <= 0) return;
   for (const h of boss.hazards) {
@@ -169,7 +208,12 @@ export function drawBossHazards(ctx, boss) {
     ctx.lineWidth = 2;
     if (warning) ctx.setLineDash([9, 5]);
     ctx.beginPath();
-    if (h.length) {
+    if (h.shape === 'fanShot') {
+      ctx.moveTo(0, 0);
+      ctx.arc(0, 0, h.radius, h.angle - 0.8, h.angle + 0.8);
+      ctx.closePath();
+      ctx.fill();
+    } else if (h.length) {
       ctx.rotate(h.angle);
       ctx.rect(h.centered ? -h.length : 0, -h.radius, h.length * (h.centered ? 2 : 1), h.radius * 2);
       ctx.fill();

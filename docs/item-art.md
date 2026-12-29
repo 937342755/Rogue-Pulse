@@ -1,6 +1,15 @@
 # 道具图标制作记录
 
-图标使用内置 ImageGen 制作。按以下三组提示生成透明图集，再按不透明区域的连通轮廓切分，等比缩放至 40 × 40。游戏使用 [48 张独立 PNG](../assets/items/)。可对照[图标总览](item-icons.png)和[数据清单](items.md)检查文件名。
+图标使用内置 ImageGen 制作。最初按以下三组提示生成透明图集，再按不透明区域的连通轮廓切分，等比缩放至 40 × 40。第四阶段追加一张五列两行的透明图集，共使用 [58 张独立 PNG](../assets/items/)。可对照[图标总览](item-icons.png)和[数据清单](items.md)检查文件名。
+
+## 第四阶段图集
+
+按不透明轮廓截取后等比缩放，在 40 × 40 透明画布中居中。首行依次为赤红双线圈、机械心脏、三层盾、钻头与粉蓝晶体。次行依次为破碎面具、黑洞重甲、怀表、利齿发动机和紫焰圣杯。
+
+```text
+emberCoil undyingHeart crimsonWall riftDrill specialShard
+brokenIdol leadStar forbiddenClock hungryEngine lastChalice
+```
 
 ## 共用提示
 

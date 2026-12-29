@@ -3,10 +3,10 @@ export const world = { width: 5760, height: 3240 };
 
 // 周目只记录进度，难度由玩家在开始每轮远征前选择。
 export const difficulties = {
-  normal: { name: '标准', health: 1, damage: 1, speed: 1 },
-  relaxed: { name: '轻松', health: 0.75, damage: 0.65, speed: 0.85 },
-  hard: { name: '困难', health: 1.6, damage: 1.3, speed: 1.15 },
-  nightmare: { name: '噩梦', health: 2.5, damage: 1.65, speed: 1.3 }
+  normal: { name: '标准', health: 1, damage: 1, speed: 1, coreRate: 1 },
+  relaxed: { name: '轻松', health: 0.75, damage: 0.65, speed: 0.85, coreRate: 1 },
+  hard: { name: '困难', health: 1.6, damage: 1.3, speed: 1.15, coreRate: 1.3 },
+  nightmare: { name: '噩梦', health: 2.5, damage: 1.65, speed: 1.3, coreRate: 1.6 }
 };
 
 export const enemies = {
@@ -41,15 +41,7 @@ export function earlyMob(state, enemy) {
 export const campaign = {
   floors: ['雾林', '锈原', '暗礁', '熔井', '断层', '零域'],
   bosses: ['守门者', '裂空者', '脉冲核心', '熔炉巨像', '断层监军', '零域主宰'],
-  // 先抽品质再抽具体遗物，扩充图鉴不会稀释其他品质的概率。
-  relicWeights: [
-    { common: 75, rare: 21, epic: 3.5, legendary: 0.5 },
-    { common: 58, rare: 31, epic: 9, legendary: 2 },
-    { common: 44, rare: 35, epic: 16, legendary: 5 },
-    { common: 38, rare: 36, epic: 19, legendary: 7 },
-    { common: 32, rare: 37, epic: 22, legendary: 9 },
-    { common: 26, rare: 38, epic: 24, legendary: 12 }
-  ],
+  // 各来源品质表与掉落率在 data/loot.js 独立配置。
   // 每个区域都有独立的商店和宝箱，防止随机点位扎堆。
   sectors: { columns: 3, rows: 2, chests: 3 },
   market: { priceStep: { chest: 2, shop: 3 }, priceCap: 0.5, coverage: 0.8, goldRate: 120 },
@@ -61,15 +53,19 @@ export const campaign = {
   bossUnlockKills: [200, 200, 200, 200, 200, 200],
   keyHintAfter: 150,
   priceGrowth: 0.12, goldPerXp: 5,
-  cores: { elite: 1, eliteLimit: 5, boss: 5, price: 2, slots: 5 },
-  relayRadius: 300, relaySeconds: [18, 23, 28, 32, 37, 45],
+  cores: { eliteChance: 0.3, elite: [1, 1, 2, 2, 3, 3], boss: [5, 7, 9, 11, 13, 15],
+    dangerStep: 0.02, specialCost: 1, slots: 3, refreshEvery: 2 },
+  relayRadius: 300, relaySeconds: [18, 23, 28, 32, 37, 45], relayAfterBossRate: 2,
   bossHealth: [120, 280, 550, 900, 1400, 2100],
   bossAttack: [15, 18, 21, 24, 27, 30],
-  bossArmor: [0, 5, 10, 15, 20, 25],
+  bossArmor: [10, 15, 20, 25, 30, 35],
   bossSpeed: [60, 65, 70, 75, 80, 85],
   shopPrice: 42, healPrice: 10, healAmount: 25,
+  goldShop: { slots: 3, minPurchases: 3, maxPurchases: 6 },
   purchaseLimits: { common: 6, rare: 4, epic: 4, legendary: 2 },
-  upgradeCost: { common: 3, rare: 4, epic: 5 },
+  upgradeCost: { common: 3, rare: 3, epic: 3, legendary: 3 },
+  shardShop: { purchasesPerSlot: 3 },
+  recyclePrice: { common: 3, rare: 5, epic: 8, legendary: 12, scarlet: 18 },
   lightning: { dwell: 6, roamRadius: 72, warning: 1.4, radius: 82, damage: 25 },
   eliteEvery: 19, ringEvery: 29, ringWarning: 1.6, interactionRange: 46
 };

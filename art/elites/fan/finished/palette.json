@@ -1,0 +1,95 @@
+{
+  "schema": "generate2dsprite.palette.v1",
+  "colors": [
+    {
+      "hex": "#000000"
+    },
+    {
+      "hex": "#040305"
+    },
+    {
+      "hex": "#0e0514"
+    },
+    {
+      "hex": "#150f0e"
+    },
+    {
+      "hex": "#190b24"
+    },
+    {
+      "hex": "#261236"
+    },
+    {
+      "hex": "#201c1d"
+    },
+    {
+      "hex": "#2f2c2c"
+    },
+    {
+      "hex": "#3a234a"
+    },
+    {
+      "hex": "#46196e"
+    },
+    {
+      "hex": "#592d76"
+    },
+    {
+      "hex": "#601c9d"
+    },
+    {
+      "hex": "#4f4a48"
+    },
+    {
+      "hex": "#773c94"
+    },
+    {
+      "hex": "#7822bc"
+    },
+    {
+      "hex": "#b92901"
+    },
+    {
+      "hex": "#736d6e"
+    },
+    {
+      "hex": "#9738d6"
+    },
+    {
+      "hex": "#8b827d"
+    },
+    {
+      "hex": "#e34d02"
+    },
+    {
+      "hex": "#b74df0"
+    },
+    {
+      "hex": "#aa9886"
+    },
+    {
+      "hex": "#cd73ec"
+    },
+    {
+      "hex": "#f58405"
+    },
+    {
+      "hex": "#c8b49b"
+    },
+    {
+      "hex": "#fba10d"
+    },
+    {
+      "hex": "#ddc9af"
+    },
+    {
+      "hex": "#fed229"
+    },
+    {
+      "hex": "#f5e2c5"
+    }
+  ],
+  "transparent_index": 255,
+  "locked": false,
+  "source": "finish_frames pixel: OKLab k-means++ of 1 finished frame(s), 36 colours, seed 0; spaced to OKLab dE >= 0.04 (7 merged)"
+}
