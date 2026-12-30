@@ -1,30 +1,30 @@
-import { advanceDanger, dangerDamage, dangerInterval, dangerSpeed } from '../src/danger.js';
-import { scoutPose } from '../src/scout.js';
-import { parts, palette } from '../src/data/scout.js';
-import { printItem, recycle } from '../src/machines.js';
-import { aimOffset, manualTarget, resetAim } from '../src/aim.js';
-import { cast, skillPlan, updateSkills } from '../src/skills.js';
-import { kits } from '../src/data/skills.js';
-import { exchange, autoExchange } from '../src/exchange.js';
+import { advanceDanger, dangerDamage, dangerInterval, dangerSpeed } from '../src/world/danger.js';
+import { scoutPose } from '../src/characters/scout/scout.js';
+import { parts, palette } from '../src/characters/scout/parts.js';
+import { printItem, recycle } from '../src/shops/machines.js';
+import { aimOffset, manualTarget, resetAim } from '../src/ui/aim.js';
+import { cast, skillPlan, updateSkills } from '../src/combat/skills.js';
+import { kits } from '../src/characters/skills.js';
+import { exchange, autoExchange } from '../src/shops/exchange.js';
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { createRound, spawnPosition, update } from '../src/combat.js';
-import { availableRelics, buyWithCores, changeRelic, drawRelic, refreshShop, settleCores, supplyBudget } from '../src/economy.js';
-import { bossKillsNeeded, dropLoot, enterFloor, groundItemInfo, interact, nearestObject } from '../src/expedition.js';
-import { relics } from '../src/data/progression.js';
-import { enemyActions, makeEnemy, updateHostile } from '../src/threats.js';
-import { catalogEntries } from '../src/catalog.js';
-import { campaign, difficulties, earlySkirmish, viewport, world } from '../src/data/balance.js';
-import { draw } from '../src/render.js';
-import { characters, playableCharacters } from '../src/data/characters.js';
-import { weaponTypes } from '../src/data/weapons.js';
-import { forgeOptions, upgradeSkill, upgradeWeapon } from '../src/forge.js';
-import { runTalents, draftRules } from '../src/data/runTalents.js';
-import { characterOffer, advanceLevels } from '../src/progression.js';
-import { awaken, train, loadProgress, saveProgress } from '../src/save.js';
-import { createWeapon, updateWeapons } from '../src/weapons.js';
-import { hatTarget, shooterVolley, shooterImpact, spendRound, updateShooter, vulnerability } from '../src/shooter.js';
-import { updateEffects } from '../src/effects.js';
+import { createRound, spawnPosition, update } from '../src/combat/combat.js';
+import { availableRelics, buyWithCores, changeRelic, drawRelic, refreshShop, settleCores, supplyBudget } from '../src/shops/economy.js';
+import { bossKillsNeeded, dropLoot, enterFloor, groundItemInfo, interact, nearestObject } from '../src/world/expedition.js';
+import { relics } from '../src/items/definitions.js';
+import { enemyActions, makeEnemy, updateHostile } from '../src/enemies/threats.js';
+import { catalogEntries } from '../src/items/catalog.js';
+import { campaign, difficulties, earlySkirmish, viewport, world } from '../src/core/balance.js';
+import { draw } from '../src/render/render.js';
+import { characters, playableCharacters } from '../src/characters/roster.js';
+import { weaponTypes } from '../src/combat/weaponTypes.js';
+import { forgeOptions, upgradeSkill, upgradeWeapon } from '../src/shops/forge.js';
+import { runTalents } from '../src/characters/scout/talents.js';
+import { characterOffer, advanceLevels } from '../src/progression/progression.js';
+import { awaken, train, loadProgress, saveProgress } from '../src/core/save.js';
+import { createWeapon, updateWeapons } from '../src/combat/weapons.js';
+import { hatTarget, shooterVolley, shooterImpact, spendRound, updateShooter, vulnerability } from '../src/characters/scout/shooter.js';
+import { updateEffects } from '../src/combat/effects.js';
 
 const progress = { health: 0, damage: 0, speed: 0, points: 0, best: 0 };
 const step = 1 / 60;
@@ -598,7 +598,7 @@ test('starter weapons apply their signature attacks', t => {
 });
 
 test('core reward is offered once at the third rest area and does not consume level drafts', async () => {
-  const { nextTalentLevel } = await import('../src/runTalents.js');
+  const { nextTalentLevel } = await import('../src/progression/runTalents.js');
   const state = createRound(progress);
   state.floor = 2;
   enterFloor(state, true);
@@ -660,6 +660,7 @@ test('pressure rupture primes a single transferable locked burst', () => {
 
 test('charged hat counts each burst once and a secondary hat cannot chain', () => {
   const state = createRound(progress);
+  state.effects.crit = 0;
   state.talentRanks = { hatBlast: 2, primeHat: 1, dualDecoy: 1, recoverBeacon: 1 };
   const target = enemyAt(state.player.x, state.player.y, 100);
   state.enemies = [target, { ...target, hp: 6 }];
@@ -974,7 +975,7 @@ test('upgrade stalls use tiered costs and any mix of matching materials', () => 
     for (let count = 0; count <= cost; count++) {
       const state = createRound(progress);
       enterFloor(state, true);
-      const item = state.objects.find(obj => obj.kind === 'exchange' && obj.lower === lower);
+      const item = state.exchangeStock.find(obj => obj.lower === lower);
       assert.equal(relics[item.key].tier, tier);
       state.shards[lower] = cost - count;
       changeRelic(state, key, count);
@@ -994,16 +995,19 @@ test('upgrade stalls use tiered costs and any mix of matching materials', () => 
   }
 });
 
-test('interaction exchanges immediately, consumes shards first and reports each material', () => {
+test('interaction opens shard shop without charging, purchase consumes shards first and reports each material', () => {
   const state = createRound(progress);
   enterFloor(state, true);
-  const item = approach(state, 'exchange');
-  assert.equal(interact(state), undefined);
+  approach(state, 'shardShop');
+  const item = state.exchangeStock[0];
+  assert.equal(interact(state), 'shardShop');
+  assert.equal(autoExchange(state,item),false);
   assert.match(state.notice, /材料不足/);
   changeRelic(state, 'gear');
   changeRelic(state, 'ammo');
   state.shards.common = 1;
-  interact(state);
+  assert.equal(interact(state),'shardShop');
+  assert.ok(autoExchange(state,item));
   assert.equal(state.shards.common, 0);
   assert.equal(state.relicCount, 1);
   assert.equal(item.bought, 1);
@@ -1014,10 +1018,10 @@ test('interaction exchanges immediately, consumes shards first and reports each 
 });
 
 test('exchange payment uses shards first and samples relic copies without overdrawing', async () => {
-  const { exchangePayment } = await import('../src/exchange.js');
+  const { exchangePayment } = await import('../src/shops/exchange.js');
   const state = createRound(progress);
   enterFloor(state, true);
-  const item = state.objects.find(o => o.kind === 'exchange' && o.lower === 'common');
+  const item = state.exchangeStock.find(o => o.lower === 'common');
   changeRelic(state, 'gear', 4);
   state.shards.common = 5;
   let payment = exchangePayment(state, item);
@@ -1386,7 +1390,7 @@ test('aftermath enemies use the slower movement and pay reduced rewards', () => 
   assert.equal(state.cores, 0);
 });
 
-test('large XP grants respect floor locks, rank caps and never offer cores', () => {
+test('large XP grants exhaust all non-core ranks on any floor', () => {
   for (const floor of [1, 2, 3]) {
     const state = createRound(progress);
     state.floor = floor;
@@ -1396,12 +1400,12 @@ test('large XP grants respect floor locks, rank caps and never offer cores', () 
       assert.ok(draft.choices.length >= 1 && draft.choices.length <= 3);
       for (const c of draft.choices) {
         const def = runTalents[c.key];
-        assert.ok(draftRules.tiers[def.tier].floor <= floor);
+        assert.notEqual(def.tier,'red');
         assert.ok(c.rank <= def.ranks.length);
       }
       draft.choices[0].apply();
     }
-    assert.ok(state.picks.length > 10);
+    assert.equal(state.picks.length, Object.values(runTalents).filter(t=>t.tier!=='red').reduce((n,t)=>n+t.ranks.length,0));
     assert.equal(state.picks.filter(p => runTalents[p.key].tier === 'red').length, 0);
     assert.ok(state.xp < state.xpNeeded);
   }
@@ -1441,7 +1445,7 @@ test('danger clock follows floor minutes while global levels persist', () => {
 });
 
 test('fatal protection respects shields, strict threshold and cooldown', async () => {
-  const { damagePlayer } = await import('../src/stats.js');
+  const { damagePlayer } = await import('../src/combat/stats.js');
   const state = createRound(progress);
   const p = state.player;
   p.shield = 100;
@@ -1463,7 +1467,7 @@ test('fatal protection respects shields, strict threshold and cooldown', async (
 });
 
 test('lethal protection works on every difficulty, including restored difficulty objects', async () => {
-  const { damagePlayer } = await import('../src/stats.js');
+  const { damagePlayer } = await import('../src/combat/stats.js');
   for (const difficulty of Object.values(difficulties)) {
     const state = createRound(progress, 'scout', { ...difficulty });
     damagePlayer(state, state.player.maxHp * 2);
@@ -1496,4 +1500,71 @@ test('all bosses cycle through live hazards and retain health fraction on danger
     }
     assert.ok(impacts > 0);
   }
+});
+
+test('ring slow is local, respects resistance and clears immediately outside', async () => {
+  const {playerSpeed}=await import('../src/combat/stats.js');
+  const s=createRound(progress);
+  const base=playerSpeed(s);
+  s.trap={x:s.player.x,y:s.player.y,radius:205};
+  assert.equal(playerSpeed(s),base*0.4);
+  s.effects.slowResistance=0.5;
+  assert.equal(playerSpeed(s),base*0.7);
+  s.player.x+=206;
+  assert.equal(playerSpeed(s),base);
+  s.player.x-=206;
+  s.trap=null;
+  assert.equal(playerSpeed(s),base);
+});
+
+test('epics and upgrades can be drawn immediately, last two and last one stay selectable', async t=>{
+  const {runOffer}=await import('../src/progression/runTalents.js');
+  const s=createRound(progress);
+  s.level=99;
+  t.mock.method(Math,'random',()=>0.999);
+  const first=runOffer(s);
+  assert.ok(first.choices.some(o=>runTalents[o.key].tier==='epic'));
+  assert.equal(new Set(first.choices.map(o=>o.key)).size,3);
+  first.choices[0].apply();
+  for(const [key,def] of Object.entries(runTalents)) if(def.tier!=='red') s.talentRanks[key]=def.ranks.length;
+  delete s.talentRanks.primeHat;
+  delete s.talentRanks.rupture;
+  const two=runOffer(s);
+  assert.equal(two.choices.length,2);
+  two.choices[0].apply();
+  const one=runOffer(s);
+  assert.equal(one.choices.length,1);
+  one.choices[0].apply();
+  assert.equal(runOffer(s),undefined);
+});
+
+test('nonstarter talents activate without magazine or hat blast',()=>{
+  const s=createRound(progress);
+  s.effects.crit=0;
+  const target=enemyAt(s.player.x,s.player.y,100);
+  s.enemies=[target];
+  s.talentRanks={rupture:1};
+  for(let i=0;i<4;i++) shooterImpact(s,target,shooterVolley(s),1,false);
+  assert.equal(s.echoes.length,1);
+  assert.equal(vulnerability(s,target),0);
+  s.echoes=[];
+  s.talentRanks={primeHat:1};
+  cast(s,'e');
+  shooterImpact(s,target,shooterVolley(s),1,false);
+  s.elapsed=2;
+  updateShooter(s,step);
+  assert.equal(target.hp,99);
+});
+
+test('ceasefire after a mimic fight drains shots and blast rings while danger stays paused',()=>{
+  const s=createRound(progress);
+  Object.assign(s,{phase:'cleared',safeUntil:120,bossDefeated:true});
+  s.bullets.push({x:100,y:100,vx:100,vy:0,type:{speed:100},rangeLeft:30});
+  s.rings.push({age:0});
+  update(s,progress,noKeys,0.1);
+  assert.equal(s.bullets[0].x,110);
+  assert.equal(s.rings[0].age,0.1);
+  update(s,progress,noKeys,0.4);
+  assert.equal(s.rings.length+s.bullets.length,0);
+  assert.equal(s.dangerTime,0);
 });

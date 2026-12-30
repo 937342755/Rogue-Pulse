@@ -45,11 +45,11 @@
 
 ## 修改入口
 
-- src/data/progression.js和src/progression.js管理经验及成长配置。
-- src/combat.js和src/killHealing.js管理经验奖励、死亡结算与击杀治疗。
-- src/effects.js删除命中治疗。
-- src/save.js和src/runSave.js迁移永久成长及战局。
-- src/economy.js过滤停用道具并维护道具增减时的治疗计数。
-- src/data/shooter.js、characters.js、paths.js清理角色配置。
-- src/bagProfile.js、growthIcons.js清理属性展示。
+- src/items/definitions.js和src/progression/progression.js管理经验及成长配置。
+- src/combat/combat.js和src/combat/killHealing.js管理经验奖励、死亡结算与击杀治疗。
+- src/combat/effects.js删除命中治疗。
+- src/core/save.js和src/core/runSave.js迁移永久成长及战局。
+- src/shops/economy.js过滤停用道具并维护道具增减时的治疗计数。
+- src/characters/scout/rules.js、characters.js、paths.js清理角色配置。
+- src/ui/bagProfile.js、growthIcons.js清理属性展示。
 - test/game.test.js、growth.test.js、items.test.js、progression-v2.test.js验证行为。

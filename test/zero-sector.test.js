@@ -1,14 +1,14 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createRound, update } from '../src/combat.js';
-import { enterFloor, interact, canSummonBoss, bossGuideTarget, summonBoss } from '../src/expedition.js';
-import { startPowerStation, updatePowerStations, poweredStations, confineZeroBattle } from '../src/zeroSector.js';
-import { zeroRules } from '../src/data/zeroSector.js';
-import { world, difficulties } from '../src/data/balance.js';
-import { bossActions } from '../src/boss.js';
-import { enemyDamageMultiplier } from '../src/stats.js';
-import { hit, areaHit, updateEffects } from '../src/effects.js';
-import { saveRun, loadRun } from '../src/runSave.js';
+import { createRound, update } from '../src/combat/combat.js';
+import { enterFloor, interact, canSummonBoss, bossGuideTarget, summonBoss } from '../src/world/expedition.js';
+import { startPowerStation, updatePowerStations, poweredStations, confineZeroBattle } from '../src/world/zeroSector.js';
+import { zeroRules } from '../src/world/zeroRules.js';
+import { world, difficulties } from '../src/core/balance.js';
+import { bossActions } from '../src/enemies/bosses/boss.js';
+import { enemyDamageMultiplier } from '../src/combat/stats.js';
+import { hit, areaHit, updateEffects } from '../src/combat/effects.js';
+import { saveRun, loadRun } from '../src/core/runSave.js';
 
 function zero() {
   const s = createRound({});

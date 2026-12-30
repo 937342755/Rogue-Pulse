@@ -34,9 +34,9 @@
 
 ## 文件与验证
 
-- src/data/zeroSector.js 配置地图、供能守卫和弱点参数。
-- src/zeroSector.js 管理地图布置、站点启动、完成、指引和战场范围。
-- src/zeroView.js 绘制区域、道路、中央战场及外壳。
+- src/world/zeroRules.js 配置地图、供能守卫和弱点参数。
+- src/world/zeroSector.js 管理地图布置、站点启动、完成、指引和战场范围。
+- src/world/zeroView.js 绘制区域、道路、中央战场及外壳。
 - expedition.js、combat.js、boss.js、environment.js、stats.js 接入流程、攻击、环境停用和承伤。
 - field.js、render.js、ui.js 接入地图标记、供能进度、指引和弱点提示。
 - test/zero-sector.test.js 增加 9 项测试，原全层推进、护甲和环境测试按新流程调整。

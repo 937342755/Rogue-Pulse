@@ -1,15 +1,15 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { campaign, difficulties } from '../src/data/balance.js';
-import { createRound } from '../src/combat.js';
-import { enterFloor, dropLoot, clearFloor, interact } from '../src/expedition.js';
-import { expectedCores, rollCoreReward, coreRefreshCost } from '../src/starEconomy.js';
-import { createGoldShop, refreshGoldShop } from '../src/goldShop.js';
-import { coreStock, refreshShop, buyWithCores, changeRelic, remainingStock } from '../src/economy.js';
-import { exchangePayment, autoExchange } from '../src/exchange.js';
-import { relics } from '../src/data/progression.js';
-import { saveRun, loadRun } from '../src/runSave.js';
-import { loadProgress, train, refundTraining, saveProgress } from '../src/save.js';
+import { campaign, difficulties } from '../src/core/balance.js';
+import { createRound } from '../src/combat/combat.js';
+import { enterFloor, dropLoot, clearFloor, interact } from '../src/world/expedition.js';
+import { expectedCores, rollCoreReward, coreRefreshCost } from '../src/shops/starEconomy.js';
+import { createGoldShop, refreshGoldShop } from '../src/shops/goldShop.js';
+import { restReceipt, coreStock, refreshShop, buyWithCores, changeRelic, remainingStock } from '../src/shops/economy.js';
+import { exchangePayment, autoExchange, refreshExchange } from '../src/shops/exchange.js';
+import { relics } from '../src/items/definitions.js';
+import { saveRun, loadRun } from '../src/core/runSave.js';
+import { loadProgress, train, refundTraining, saveProgress } from '../src/core/save.js';
 
 test('core yields use layer, danger and difficulty with legacy difficulty fallback',()=>{
   const s=createRound({});
@@ -78,9 +78,9 @@ test('refresh price increases every two attempts and restock resets price withou
   assert.equal(s.cores,20);
 });
 
-test('four shard slots have three independent uses, fixed three-material cost and no active reroll',()=>{
+test('four shard slots have three independent uses, fixed three-material cost and no automatic reroll',()=>{
   const s=createRound({});enterFloor(s,true);
-  const slots=s.objects.filter(o=>o.kind==='exchange');
+  const slots=s.exchangeStock;
   assert.deepEqual(slots.map(o=>o.tier),['rare','epic','legendary','scarlet']);
   assert.ok(slots.every(o=>remainingStock(o)===3));
   const [blue,purple]=slots;
@@ -97,8 +97,8 @@ test('four shard slots have three independent uses, fixed three-material cost an
 
 test('shard payment prioritizes fragments, consumes random copies and trades legendary shards for scarlet',t=>{
   const s=createRound({});enterFloor(s,true);
-  const blue=s.objects.find(o=>o.kind==='exchange'&&o.lower==='common');
-  const scarlet=s.objects.find(o=>o.kind==='exchange'&&o.tier==='scarlet');
+  const blue=s.exchangeStock.find(o=>o.lower==='common');
+  const scarlet=s.exchangeStock.find(o=>o.tier==='scarlet');
   s.shards.common=1;
   changeRelic(s,'ammo',2);
   t.mock.method(Math,'random',()=>0);
@@ -134,8 +134,8 @@ test('legacy rest markets migrate once and preserve spent slots across reloads',
   delete s.marketVersion;delete s.specialShards;delete s.coreRefreshes;
   s.refreshCost=4;
   s.coreStock=[{key:'ammo',sold:true},...Array.from({length:4},()=>({key:'gear',sold:false}))];
-  s.objects=s.objects.filter(o=>o.kind!=='exchange'||o.tier!=='scarlet');
-  const blue=s.objects.find(o=>o.kind==='exchange'&&o.tier==='rare');blue.bought=2;
+  s.exchangeStock=s.exchangeStock.filter(o=>o.tier!=='scarlet');
+  const blue=s.exchangeStock.find(o=>o.tier==='rare');blue.bought=2;
   saveRun(s);
   const loaded=loadRun();
   assert.equal(loaded.marketVersion,3);
@@ -143,10 +143,10 @@ test('legacy rest markets migrate once and preserve spent slots across reloads',
   assert.equal(loaded.coreStock[0].sold,true);
   assert.ok(loaded.coreStock.slice(1).every(o=>relics[o.key].tier==='abyss'));
   assert.equal(loaded.specialShards,0);
-  assert.equal(loaded.objects.filter(o=>o.kind==='exchange').length,4);
-  assert.equal(remainingStock(loaded.objects.find(o=>o.kind==='exchange'&&o.tier==='rare')),1);
+  assert.equal(loaded.exchangeStock.length,4);
+  assert.equal(remainingStock(loaded.exchangeStock.find(o=>o.tier==='rare')),1);
   assert.deepEqual(loadRun().coreStock,loaded.coreStock);
-  assert.equal(loadRun().objects.filter(o=>o.kind==='exchange').length,4);
+  assert.equal(loadRun().exchangeStock.length,4);
 });
 
 test('new training costs six and refunds the actual mixed old and new investments after reload',()=>{
@@ -167,4 +167,73 @@ test('new training costs six and refunds the actual mixed old and new investment
   assert.equal(restored.heroes.scout.health,0);
   saveProgress(restored);
   assert.equal(loadProgress().points,41);
+});
+
+test('shard refresh changes only active slots, preserves tiers, charges cores and survives reload',()=>{
+  const s=createRound({});enterFloor(s,true);
+  const slots=s.exchangeStock;
+  slots[0].bought=3;
+  slots[1].bought=2;
+  const before=slots.map(o=>o.key);
+  s.cores=0;
+  assert.equal(refreshExchange(s),false);
+  s.cores=12;
+  assert.ok(refreshExchange(s));
+  assert.equal(s.cores,11);
+  assert.equal(slots[0].key,before[0]);
+  for(let i=1;i<4;i++){
+    assert.notEqual(slots[i].key,before[i]);
+    assert.equal(relics[slots[i].key].tier,slots[i].tier);
+  }
+  assert.deepEqual(slots.map(remainingStock),[0,1,3,3]);
+  const data=new Map();
+  globalThis.localStorage={getItem:k=>data.get(k),setItem:(k,v)=>data.set(k,v)};
+  saveRun(s);
+  const loaded=loadRun();
+  assert.equal(loaded.exchangeRefreshes,1);
+  assert.deepEqual(loaded.exchangeStock,slots);
+  for(const slot of slots)slot.bought=3;
+  assert.equal(refreshExchange(s),false);
+  assert.equal(s.cores,11);
+});
+
+test('rest receipts count repeated gains and expire without advancing the battle clock',t=>{
+  const s=createRound({});
+  enterFloor(s,true);
+  let now=1000;
+  t.mock.method(performance,'now',()=>now);
+  const elapsed=s.elapsed;
+  changeRelic(s,'ammo');
+  now+=1200;
+  changeRelic(s,'ammo');
+  assert.equal(restReceipt(s).added,2);
+  now+=4100;
+  assert.equal(restReceipt(s),null);
+  assert.equal(s.elapsed,elapsed);
+  changeRelic(s,'ammo');
+  assert.equal(restReceipt(s).added,1);
+});
+
+test('legacy ground offers become one entrance and keep stock across reloads',()=>{
+  const data=new Map();
+  globalThis.localStorage={getItem:k=>data.get(k),setItem:(k,v)=>data.set(k,v)};
+  const s=createRound({});
+  enterFloor(s,true);
+  s.exchangeRefreshes=4;
+  s.exchangeStock.forEach((o,i)=>{o.bought=i;});
+  const old=structuredClone(s.exchangeStock);
+  s.objects=s.objects.filter(o=>o.kind!=='shardShop');
+  s.objects.push(...old.map((o,i)=>({...o,x:2700+i*120,y:1730})));
+  delete s.exchangeStock;
+  saveRun(s);
+  for (let i=0;i<2;i++){
+    const restored=loadRun();
+    assert.deepEqual(restored.exchangeStock,old);
+    assert.equal(restored.exchangeRefreshes,4);
+    assert.equal(restored.objects.filter(o=>o.kind==='shardShop').length,1);
+    assert.ok(!restored.objects.some(o=>o.kind==='exchange'));
+    const shop=restored.objects.find(o=>o.kind==='shardShop');
+    Object.assign(restored.player,{x:shop.x,y:shop.y});
+    assert.equal(interact(restored),'shardShop');
+  }
 });

@@ -1,11 +1,11 @@
-import { createRound } from '../src/combat.js';
-import { changeRelic } from '../src/economy.js';
-import { relics } from '../src/data/progression.js';
-import { specialPool } from '../src/data/specialItems.js';
-import { cast, cooldown, updateSkills } from '../src/skills.js';
-import { updateShooter } from '../src/shooter.js';
-import { updateWeapons, updateProjectiles } from '../src/weapons.js';
-import { damagePlayer, playerArmor, playerSpeed, resistanceMultiplier } from '../src/stats.js';
+import { createRound } from '../src/combat/combat.js';
+import { changeRelic } from '../src/shops/economy.js';
+import { relics } from '../src/items/definitions.js';
+import { specialPool } from '../src/items/specialItems.js';
+import { cast, cooldown, updateSkills } from '../src/combat/skills.js';
+import { updateShooter } from '../src/characters/scout/shooter.js';
+import { updateWeapons, updateProjectiles } from '../src/combat/weapons.js';
+import { damagePlayer, playerArmor, playerSpeed, resistanceMultiplier } from '../src/combat/stats.js';
 
 // 隔离换弹和 R 覆盖率。关闭暴击，靶子无行动，不代表常规跑图的胜率。
 function sample(keys, healthRatio = 1) {

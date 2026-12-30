@@ -86,7 +86,7 @@
 - 每张图片均为 40 × 40 RGBA，外沿留有透明边距。地图常规图标 30 像素，选中后 36 像素，获得反馈和背包 40 像素，碎片 24 像素。图鉴按格子大小等比缩放。DOM 用 pixelated，Canvas 关闭平滑。
 - 边框颜色取自 `itemRarities`。普通为 #d5dce1，稀有为 #74baff，史诗为 #d099ff，传说为 #ffc453，猩红为 #ff416c，深渊为 #8b63ff。悬停提亮品质边框，选中切换青色。当前角色池外的道具显示暗色轮廓和锁，点开可查看配置说明。
 - 地图道具靠近后显示名称，脚下道具避开角色。宝箱只显示宝箱图，不提前显示内容。拾取反馈复用原有的获得记录与计时器。背包和最近记录点选图标可查效果。打印机、商店与兑换点显示对应的目标商品。
-- 常规遗物在 `src/data/progression.js` 配置，特殊遗物在 `src/data/specialItems.js` 配置，填入用途 `category`，把同名 PNG 存到 `assets/items/`。特殊补给另在 `src/itemIcons.js` 和 `src/catalog.js` 里登记。用途仅影响图鉴筛选。图标 ID 区分大小写，和展示名称无关。
+- 常规遗物在 `src/items/definitions.js` 配置，特殊遗物在 `src/items/specialItems.js` 配置，填入用途 `category`，把同名 PNG 存到 `assets/items/`。特殊补给另在 `src/items/itemIcons.js` 和 `src/items/catalog.js` 里登记。用途仅影响图鉴筛选。图标 ID 区分大小写，和展示名称无关。
 - 运行 `npm test` 检查映射、文件完整性及交互。执行 `npm run build` 生成单机版。网页入口和单机版均可在地址末尾添加 `#catalog` 直达图鉴。
 
 ## 验收记录
@@ -97,9 +97,9 @@
 
 ## 本次改动文件
 
-- 图标及配置位于 `assets/items/*.png`、`src/data/progression.js`、`src/itemIcons.js`。
-- 图鉴和界面使用 `src/catalog.js`、`src/catalogView.js`、`src/main.js`、`style.css`。
-- 局内接入涉及 `src/field.js`、`src/render.js`、`src/ui.js`、`src/machines.js`、`src/exchange.js`。
+- 图标及配置位于 `assets/items/*.png`、`src/items/definitions.js`、`src/items/itemIcons.js`。
+- 图鉴和界面使用 `src/items/catalog.js`、`src/ui/catalogView.js`、`src/main.js`、`style.css`。
+- 局内接入涉及 `src/world/field.js`、`src/render/render.js`、`src/ui/ui.js`、`src/shops/machines.js`、`src/shops/exchange.js`。
 - 构建和测试涉及 `scripts/build.js`、`scripts/serve.js`、`test/items.test.js`、`package.json`、`.gitignore`。
 - 文档和预览位于 `README.md`、`docs/items.md`、`docs/item-art.md`、`docs/item-icons.png`、`docs/item-drop.png`、`docs/item-pickup.png`、`docs/item-trade.png`。
 - 单文件离线产物为 `dist/Rogue-Pulse.html`。

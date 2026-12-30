@@ -1,17 +1,17 @@
-import { bossKillsNeeded } from '../src/expedition.js';
+import { bossKillsNeeded } from '../src/world/expedition.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { qualityBySource, qualityWeights, validateQualityTables, eliteRelicChance } from '../src/data/loot.js';
-import { createRound } from '../src/combat.js';
-import { drawRelic } from '../src/economy.js';
-import { dropLoot, enterFloor, summonBoss } from '../src/expedition.js';
-import { enemyArmor, dangerArmor, advanceDanger } from '../src/danger.js';
-import { makeEnemy } from '../src/threats.js';
-import { enemyDamageMultiplier } from '../src/stats.js';
-import { relics } from '../src/data/progression.js';
-import { campaign } from '../src/data/balance.js';
-import { hit, areaHit, updateEffects } from '../src/effects.js';
-import { saveRun, loadRun } from '../src/runSave.js';
+import { qualityBySource, qualityWeights, validateQualityTables, eliteRelicChance } from '../src/items/loot.js';
+import { createRound } from '../src/combat/combat.js';
+import { drawRelic } from '../src/shops/economy.js';
+import { dropLoot, enterFloor, summonBoss } from '../src/world/expedition.js';
+import { enemyArmor, dangerArmor, advanceDanger } from '../src/world/danger.js';
+import { makeEnemy } from '../src/enemies/threats.js';
+import { enemyDamageMultiplier } from '../src/combat/stats.js';
+import { relics } from '../src/items/definitions.js';
+import { campaign } from '../src/core/balance.js';
+import { hit, areaHit, updateEffects } from '../src/combat/effects.js';
+import { saveRun, loadRun } from '../src/core/runSave.js';
 
 test('each source has six independent normalized quality tables and invalid data is rejected', () => {
   assert.doesNotThrow(()=>validateQualityTables());

@@ -1,8 +1,8 @@
-import { createRound, update } from '../src/combat.js';
-import { enterFloor } from '../src/expedition.js';
-import { changeRelic, convertGold } from '../src/economy.js';
-import { advanceLevels, experienceNeeded } from '../src/progression.js';
-import { cast } from '../src/skills.js';
+import { createRound, update } from '../src/combat/combat.js';
+import { enterFloor } from '../src/world/expedition.js';
+import { changeRelic, convertGold } from '../src/shops/economy.js';
+import { advanceLevels, experienceNeeded } from '../src/progression/progression.js';
+import { cast } from '../src/combat/skills.js';
 
 // 固定种子、移动路线和逐层装备，用真实战斗逻辑采样经验吞吐。
 // 测试角色免伤以排除死亡中断，因此结果不能作为真人通关速度。

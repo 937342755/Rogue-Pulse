@@ -1,20 +1,20 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { characters } from '../src/data/characters.js';
-import { specialPool, abyssWeight, abyssPreview } from '../src/data/specialItems.js';
-import { relics } from '../src/data/progression.js';
-import { createRound } from '../src/combat.js';
-import { clearFloor, enterFloor, groundItemInfo, interact } from '../src/expedition.js';
-import { changeRelic, availableRelics, buyWithCores, refreshShop } from '../src/economy.js';
-import { recycle, printItem } from '../src/machines.js';
-import { autoExchange } from '../src/exchange.js';
-import { hit, areaHit, updateEffects } from '../src/effects.js';
-import { cooldown } from '../src/skills.js';
-import { saveRun, loadRun } from '../src/runSave.js';
+import { characters } from '../src/characters/roster.js';
+import { specialPool, abyssWeight, abyssPreview } from '../src/items/specialItems.js';
+import { relics } from '../src/items/definitions.js';
+import { createRound } from '../src/combat/combat.js';
+import { clearFloor, enterFloor, groundItemInfo, interact } from '../src/world/expedition.js';
+import { changeRelic, availableRelics, buyWithCores, refreshShop } from '../src/shops/economy.js';
+import { recycle, printItem } from '../src/shops/machines.js';
+import { autoExchange } from '../src/shops/exchange.js';
+import { hit, areaHit, updateEffects } from '../src/combat/effects.js';
+import { cooldown } from '../src/combat/skills.js';
+import { saveRun, loadRun } from '../src/core/runSave.js';
 import {
   attackPower, attackSpeed, playerArmor, playerSpeed, damagePlayer, skillHaste,
   enemyDamageMultiplier, healingMultiplier, restoreHealth, grantShield
-} from '../src/stats.js';
+} from '../src/combat/stats.js';
 
 function close(actual, expected) {
   assert.ok(Math.abs(actual - expected) < 1e-7, actual + ' vs ' + expected);
@@ -102,14 +102,14 @@ test('fees apply per copy, insufficient funds are atomic, no extra scarlet or sh
   }
   assert.deepEqual(s.shards, { common: 1, rare: 1, epic: 1, legendary: 1 });
   assert.equal(s.specialShards, 1);
-  assert.ok(s.objects.filter(o => o.kind === 'exchange').every(o => !o.bought));
+  assert.ok(s.exchangeStock.every(o => !o.bought));
   assert.ok(s.goldShop.stock.every(item => item.remaining === item.limit));
 });
 
 test('legendary mix to scarlet to special shard to permanent abyss, no printing or removal', () => {
   const s = createRound({});
   enterFloor(s, true);
-  const red = s.objects.find(o => o.tier === 'scarlet');
+  const red = s.exchangeStock.find(o => o.tier === 'scarlet');
   s.shards.legendary = 2;
   changeRelic(s, 'reactor');
   assert.ok(autoExchange(s, red));
@@ -187,7 +187,7 @@ test('version 3 placeholders fill only once, preserving locks, quantities and re
   const s = createRound({});
   enterFloor(s, true);
   s.objects = s.objects.filter(o => o.kind !== 'scrapper');
-  const red = s.objects.find(o => o.tier === 'scarlet');
+  const red = s.exchangeStock.find(o => o.tier === 'scarlet');
   red.key = null;
   red.bought = 1;
   s.coreStock.forEach(o => { o.key = null; });
@@ -202,7 +202,7 @@ test('version 3 placeholders fill only once, preserving locks, quantities and re
   assert.equal(loaded.coreStock[0].key, null);
   assert.equal(loaded.coreStock[0].sold, true);
   assert.equal(loaded.objects.filter(o => o.kind === 'scrapper').length, 1);
-  const filled = loaded.objects.find(o => o.tier === 'scarlet');
+  const filled = loaded.exchangeStock.find(o => o.tier === 'scarlet');
   assert.equal(filled.bought, 1);
   assert.equal(relics[filled.key].tier, 'scarlet');
   assert.deepEqual(loadRun().coreStock, loaded.coreStock);
@@ -218,7 +218,7 @@ test('version 3 placeholders fill only once, preserving locks, quantities and re
     assert.equal(saved.specialShards, 2);
     assert.equal(playerArmor(saved), 60);
     assert.deepEqual(saved.coreStock, loaded.coreStock);
-    assert.equal(saved.objects.find(o => o.tier === 'scarlet').key, filled.key);
+    assert.equal(saved.exchangeStock.find(o => o.tier === 'scarlet').key, filled.key);
     saveRun(saved);
   }
 });

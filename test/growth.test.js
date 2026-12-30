@@ -1,9 +1,9 @@
 ﻿import test from 'node:test';
 import assert from 'node:assert/strict';
-import { renderGrowth } from '../src/growth.js';
-import { loadProgress, saveProgress } from '../src/save.js';
-import { createRound } from '../src/combat.js';
-import { talents } from '../src/data/progression.js';
+import { renderGrowth } from '../src/progression/growth.js';
+import { loadProgress, saveProgress } from '../src/core/save.js';
+import { createRound } from '../src/combat/combat.js';
+import { talents } from '../src/items/definitions.js';
 
 // 轻量 DOM 替身验证实际卡片回调、原地刷新和存档，不用于断言浏览器排版。
 class Element {
@@ -133,7 +133,7 @@ test('one-page cards handle upgrades, insufficient points, MAX, legacy refund an
 
   // 模拟同一坐标系的两行节点，走游戏真实的 WASD / 空格路由。
   globalThis.window = { matchMedia: () => ({ matches: false }), addEventListener() {} };
-  const { handleChoiceKey } = await import('../src/ui.js');
+  const { handleChoiceKey } = await import('../src/ui/ui.js');
   const key = code => handleChoiceKey({ code, preventDefault() {} });
   cards.forEach((card, i) => {
     card.offsetLeft = (i % 7) * 100;

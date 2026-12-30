@@ -1,33 +1,35 @@
-import { abyssPreview } from './data/specialItems.js';
-import { renderGrowth } from './growth.js';
-import { normalPicks } from './runTalents.js';
-import { showGoldShop } from './goldShop.js';
-import { coreRefreshCost } from './starEconomy.js';
-import { loadRun, saveRun, clearRun } from './runSave.js';
-import { showMachine } from './machines.js';
-import { setupDisplay } from './display.js';
-import { buyWithCores, refreshShop, settleCores } from './economy.js';
-import { bindAim, resetAim } from './aim.js';
-import { kits } from './data/skills.js';
-import { cast } from './skills.js';
-import { campaign, difficulties, viewport } from './data/balance.js';
-import { openCatalog } from './catalogView.js';
-import { openBestiary } from './bestiary.js';
-import { preloadItems } from './itemIcons.js';
-import { interact } from './expedition.js';
-import { characters, defaultCharacter, playableCharacters } from './data/characters.js';
-import { rarities, specialRarities, relics, talentRules, talents } from './data/progression.js';
-import { shooterRules } from './data/shooter.js';
-import { weaponTypes } from './data/weapons.js';
-import { createRound, update } from './combat.js';
-import { draftRules, runTalents } from './data/runTalents.js';
-import { advanceLevels } from './progression.js';
-import { forgeMenuItem, skillMenuItem } from './forge.js';
-import { draw } from './render.js';
-import { drawTitle } from './title.js';
-import { awaken, loadProgress, saveProgress } from './save.js';
-import { bindAimButtons, bindJoystick, touchInput } from './touch.js';
-import { formatTime, handleChoiceKey, hidePanel, onPause, setupBag, showPanel, syncHud } from './ui.js';
+import { portraitReady } from './ui/home/titleArt.js';
+import { showExchange } from './shops/exchange.js';
+import { abyssPreview } from './items/specialItems.js';
+import { renderGrowth } from './progression/growth.js';
+import { normalPicks } from './progression/runTalents.js';
+import { showGoldShop } from './shops/goldShop.js';
+import { coreRefreshCost } from './shops/starEconomy.js';
+import { loadRun, saveRun, clearRun } from './core/runSave.js';
+import { showMachine } from './shops/machines.js';
+import { setupDisplay } from './ui/display.js';
+import { buyWithCores, refreshShop, settleCores } from './shops/economy.js';
+import { bindAim, resetAim } from './ui/aim.js';
+import { kits } from './characters/skills.js';
+import { cast } from './combat/skills.js';
+import { campaign, difficulties, viewport } from './core/balance.js';
+import { openCatalog } from './ui/catalogView.js';
+import { openBestiary } from './ui/bestiary.js';
+import { preloadItems } from './items/itemIcons.js';
+import { interact } from './world/expedition.js';
+import { characters, defaultCharacter, playableCharacters } from './characters/roster.js';
+import { rarities, specialRarities, relics, talentRules, talents } from './items/definitions.js';
+import { shooterRules } from './characters/scout/rules.js';
+import { weaponTypes } from './combat/weaponTypes.js';
+import { createRound, update } from './combat/combat.js';
+import { runTalents } from './characters/scout/talents.js';
+import { advanceLevels } from './progression/progression.js';
+import { forgeMenuItem, skillMenuItem } from './shops/forge.js';
+import { draw } from './render/render.js';
+import { drawTitle } from './ui/home/title.js';
+import { awaken, loadProgress, saveProgress } from './core/save.js';
+import { bindAimButtons, bindJoystick, touchInput } from './ui/touch.js';
+import { formatTime, handleChoiceKey, hidePanel, onPause, setupBag, showPanel, syncHud } from './ui/ui.js';
 
 const ctx = document.querySelector('#game').getContext('2d');
 preloadItems();
@@ -56,7 +58,7 @@ function enterPanel(nextMode, title, description, options) {
   document.getElementById('actions').dataset.mode = mode;
   document.getElementById('catalog').hidden = mode !== 'catalog';
   keys.clear();
-  showPanel(title, description, options);
+  showPanel(title, description, options, state);
 }
 
 function resume() {
@@ -226,14 +228,14 @@ function showCoreShop() {
       icon: item.key ?? undefined, label: item.sold ? '已兑换 · 槽位锁定' : relics[item.key].name,
       tier: specialRarities.abyss,
       benefit: !item.sold && benefit, penalty: !item.sold && penalty,
-      detail: item.sold ? relics[item.legacyKey ?? item.key]?.name ?? '已兑换'
-        : price + ' 特殊碎片' + (held ? ' · 第' + next + '件' : ''),
+      price: item.sold ? relics[item.legacyKey ?? item.key]?.name ?? '已兑换'
+        : price + ' 特殊碎片' + (state.specialShards < price ? ' · 不足' : '') + (held ? ' · 第' + next + '件' : ''),
       disabled: item.sold || state.specialShards < price,
       select: () => { if (buyWithCores(state, item)) showCoreShop(); }
     };
   });
   const cost=coreRefreshCost(state,state.coreRefreshes ?? 0);
-  enterPanel('cores', '星核商店', `星核 ${state.cores} · 特殊碎片 ${state.specialShards ?? 0}\n分解猩红获得特殊碎片 · 显示兑换后合计 · 深渊不可移除，重复效果递减`,
+  enterPanel('cores', '星核商店', '深渊不可移除 · 显示叠加后效果',
     [...products, {label:'刷新商品',detail:cost+' 星核',
       disabled:state.cores<cost || !state.coreStock.some(item=>!item.sold),
       select:()=>{if(refreshShop(state))showCoreShop();}}, { label: '离开', select: resume }]);
@@ -288,7 +290,7 @@ function checkUpgrade() {
   const hint = talent.kind === 'red' ? '第三层通关奖励 · 三条路线任选其一 · 本局限一项'
     : talent.choices.some(c => c.tier === rarities.legendary)
     ? invested + '　·　传说本局限选一项'
-    : invested || '路线可混搭，同路线投入两次后，第二层起可选史诗';
+    : invested || '全路线随机 · 无前置要求';
   enterPanel('upgrade', talent.kind === 'red' ? '选择核心' : '选择天赋', hint, choices);
   const headline = document.getElementById('headline');
   headline.dataset.level = 'Lv.' + state.level;
@@ -303,11 +305,13 @@ function interactNearby() {
   if (action?.kind === 'scrapper' || action?.kind === 'printer') showMachine(state, action, (...args) => { saveRun(state); enterPanel(...args); }, resume);
   if (action === 'chooseDifficulty') showDifficulty(true);
   if (action === 'cores') showCoreShop();
+  if (action === 'shardShop') showExchange(state, (...args) => { saveRun(state); enterPanel(...args); }, resume);
   if (action === 'goldShop') showGoldShop(state, (...args) => { saveRun(state); enterPanel(...args); }, resume);
   if (action === 'forge') showForge();
 }
 
 window.addEventListener('keydown', event => {
+  if (document.getElementById('boot-screen')) return;
   if (portrait.matches) return;
   if (event.code === 'Escape' && !event.repeat) {
     if (mode === 'playing' && !document.getElementById('inventory').hidden) document.getElementById('close-bag').click();
@@ -470,3 +474,7 @@ syncHud(state);
 if (location.hash === '#catalog') showCatalog();
 else showMenu();
 requestAnimationFrame(frame);
+
+export const ready = portraitReady.then(() => {
+  if (mode === 'menu') drawTitle(performance.now(), true);
+});

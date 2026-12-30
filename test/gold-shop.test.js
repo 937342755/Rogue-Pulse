@@ -1,11 +1,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createRound } from '../src/combat.js';
-import { enterFloor, interact } from '../src/expedition.js';
-import { createGoldShop, ensureGoldShop, buyGoldProduct, refreshGoldShop, showGoldShop } from '../src/goldShop.js';
-import { saveRun, loadRun } from '../src/runSave.js';
-import { relics } from '../src/data/progression.js';
-import { campaign } from '../src/data/balance.js';
+import { createRound } from '../src/combat/combat.js';
+import { enterFloor, interact } from '../src/world/expedition.js';
+import { createGoldShop, ensureGoldShop, buyGoldProduct, refreshGoldShop, showGoldShop } from '../src/shops/goldShop.js';
+import { saveRun, loadRun } from '../src/core/runSave.js';
+import { relics } from '../src/items/definitions.js';
+import { campaign } from '../src/core/balance.js';
 
 function rest() {
   const s=createRound({});
@@ -50,18 +50,18 @@ test('purchases use gold once and only consume the chosen slot quota',()=>{
   assert.equal(s.cores,cores);
   assert.deepEqual(s.goldShop.stock.map(i=>i.remaining),[2,3,3]);
   assert.equal(s.relicCount,1);
-  assert.equal(first.sold,true);
+  assert.equal(first.sold,false);
   assert.equal(second.sold,false);
-  assert.equal(buyGoldProduct(s,first),false);
+  assert.ok(buyGoldProduct(s,first));
   assert.ok(buyGoldProduct(s,second));
   assert.ok(buyGoldProduct(s,third));
-  assert.deepEqual(s.goldShop.stock.map(i=>i.remaining),[2,2,2]);
-  assert.equal(s.relicCount,3);
+  assert.deepEqual(s.goldShop.stock.map(i=>i.remaining),[1,2,2]);
+  assert.equal(s.relicCount,4);
   assert.ok(refreshGoldShop(s));
   assert.equal(s.cores,cores-1);
 });
 
-test('refresh restocks sold slots without resetting quota or spending gold',()=>{
+test('refresh changes available products without resetting quota or spending gold',()=>{
   const s=rest();
   const first=s.goldShop.stock[0],stale=s.goldShop.stock[1];
   buyGoldProduct(s,first);
@@ -69,7 +69,7 @@ test('refresh restocks sold slots without resetting quota or spending gold',()=>
   for(let i=0;i<3;i++){
     assert.ok(refreshGoldShop(s));
     assert.notEqual(s.goldShop.stock[0],first);
-    assert.equal(first.sold,true);
+    assert.equal(first.sold,false);
     assert.equal(s.goldShop.stock[0].sold,false);
     assert.deepEqual(s.goldShop.stock.map(i=>i.remaining),[2,3,3]);
     assert.equal(s.gold,gold);
@@ -106,7 +106,7 @@ test('open, leave and re-open preserve stock and budget, a new floor receives a 
   showGoldShop(s,panel,()=>{});
   assert.equal(s.goldShop,shop);
   assert.equal(shop.stock[0].remaining,2);
-  assert.equal(options[0].disabled,true);
+  assert.equal(options[0].disabled,false);
   const obj=s.objects.find(o=>o.kind==='goldShop');
   Object.assign(s.player,{x:obj.x,y:obj.y});
   assert.equal(interact(s),'goldShop');
@@ -191,6 +191,55 @@ test('old total-budget saves migrate each slot once and preserve known purchases
   const loaded=loadRun();
   assert.equal('purchasesLeft' in loaded.goldShop,false);
   assert.equal(loaded.goldShop.stock[1].remaining,loaded.goldShop.stock[1].limit-1);
-  assert.equal(loaded.goldShop.stock[1].sold,true);
+  assert.equal(loaded.goldShop.stock[1].sold,false);
   assert.deepEqual(loadRun().goldShop,loaded.goldShop);
+});
+
+test('buy three identical items, refresh a six-use slot, then buy its three remaining uses',()=>{
+  const s=rest();
+  const slot=s.goldShop.stock[1];
+  slot.remaining=slot.limit=6;
+  for(let i=0;i<3;i++) assert.ok(buyGoldProduct(s,slot));
+  assert.equal(s.relics.get(slot.key),3);
+  assert.equal(s.gold,1000-3*slot.price);
+  assert.ok(refreshGoldShop(s));
+  const next=s.goldShop.stock[1];
+  assert.notEqual(slot.key,next.key);
+  assert.equal(next.limit,6);
+  assert.equal(next.remaining,3);
+  for(let i=0;i<3;i++) assert.ok(buyGoldProduct(s,next));
+  assert.equal(next.sold,true);
+  assert.equal(buyGoldProduct(s,next),false);
+  assert.deepEqual(s.goldShop.stock.map(o=>o.remaining),[3,0,3]);
+});
+
+test('healing doubles the next quote only on success and carries it through saves and floors', () => {
+  const data = new Map();
+  globalThis.localStorage = {getItem:k=>data.get(k), setItem:(k,v)=>data.set(k,v)};
+  const station = state => state.objects.find(obj => obj.kind === 'heal');
+  const s = rest();
+  const obj = station(s);
+  const base = campaign.healPrice;
+  Object.assign(s.player, {x:obj.x, y:obj.y, hp:s.player.maxHp});
+  interact(s);
+  assert.equal(s.gold, 1000);
+  s.player.hp = 1;
+  s.gold = base - 1;
+  interact(s);
+  assert.equal(s.player.hp, 1);
+  assert.equal(obj.price, base);
+  s.gold = 1000;
+  interact(s);
+  assert.equal(obj.price, base * 2);
+  interact(s);
+  assert.equal(s.gold, 1000 - base * 3);
+  assert.equal(obj.price, base * 4);
+  saveRun(s);
+  const loaded = loadRun();
+  assert.equal(station(loaded).price, base * 4);
+  loaded.floor++;
+  enterFloor(loaded, false);
+  enterFloor(loaded, true);
+  assert.equal(station(loaded).price, base * 4);
+  assert.equal(station(rest()).price, base);
 });

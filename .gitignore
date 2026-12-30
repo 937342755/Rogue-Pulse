@@ -1,4 +1,5 @@
 test/*
+!test/fog.test.js
 !test/game.test.js
 !test/growth.test.js
 !test/items.test.js

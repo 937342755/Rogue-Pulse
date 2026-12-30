@@ -71,8 +71,8 @@
 
 ## 代码入口
 
-- `src/data/specialItems.js`、`src/data/progression.js`、`src/data/balance.js` 管理效果、展示、品质、分解收费。
-- `src/stats.js`、`src/skills.js` 结算深渊增益与代价。
-- `src/expedition.js`、`src/machines.js`、`src/economy.js`、`src/exchange.js`、`src/runSave.js` 处理清场、交易和读档。
-- `src/main.js`、`src/ui.js`、`src/field.js`、`src/bagProfile.js`、`src/catalog.js`、`src/catalogView.js`、`src/itemIcons.js`、`style.css` 与 `assets/items/` 负责显示。
+- `src/items/specialItems.js`、`src/items/definitions.js`、`src/core/balance.js` 管理效果、展示、品质、分解收费。
+- `src/combat/stats.js`、`src/combat/skills.js` 结算深渊增益与代价。
+- `src/world/expedition.js`、`src/shops/machines.js`、`src/shops/economy.js`、`src/shops/exchange.js`、`src/core/runSave.js` 处理清场、交易和读档。
+- `src/main.js`、`src/ui/ui.js`、`src/world/field.js`、`src/ui/bagProfile.js`、`src/items/catalog.js`、`src/ui/catalogView.js`、`src/items/itemIcons.js`、`style.css` 与 `assets/items/` 负责显示。
 - `test/special-items.test.js` 及 game、items、economy-v3 三组测试覆盖新规则。`.gitignore` 为测试脚本补齐跟踪例外，`package.json` 接入测试。

@@ -1,14 +1,14 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { characters } from '../src/data/characters.js';
-import { relics } from '../src/data/progression.js';
-import { magazineCapacity } from '../src/data/shooter.js';
-import { createRound, update } from '../src/combat.js';
-import { availableRelics, changeRelic } from '../src/economy.js';
-import { enterFloor } from '../src/expedition.js';
-import { spendRound, useShooterSkill, updateShooter } from '../src/shooter.js';
-import { attackSpeed, damagePlayer, grantShield, playerSpeed } from '../src/stats.js';
-import { loadRun, saveRun } from '../src/runSave.js';
+import { characters } from '../src/characters/roster.js';
+import { relics } from '../src/items/definitions.js';
+import { magazineCapacity } from '../src/characters/scout/rules.js';
+import { createRound, update } from '../src/combat/combat.js';
+import { availableRelics, changeRelic } from '../src/shops/economy.js';
+import { enterFloor } from '../src/world/expedition.js';
+import { spendRound, useShooterSkill, updateShooter } from '../src/characters/scout/shooter.js';
+import { attackSpeed, damagePlayer, grantShield, playerSpeed } from '../src/combat/stats.js';
+import { loadRun, saveRun } from '../src/core/runSave.js';
 
 test('all characters share eleven white items and only shooter gets magazine mechanics', () => {
   for (const id of Object.keys(characters)) {
@@ -23,7 +23,7 @@ test('all characters share eleven white items and only shooter gets magazine mec
     assert.ok(pool.includes('guardBattery'));
     enterFloor(s, true);
     for (const slot of s.goldShop.stock) assert.ok(pool.includes(slot.key));
-    for (const slot of s.objects.filter(o => o.kind === 'exchange' && o.tier !== 'scarlet')) {
+    for (const slot of s.exchangeStock.filter(o => o.tier !== 'scarlet')) {
       assert.ok(pool.includes(slot.key));
     }
   }

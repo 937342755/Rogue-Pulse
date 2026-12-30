@@ -1,14 +1,14 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createRound, update } from '../src/combat.js';
-import { enterFloor } from '../src/expedition.js';
-import { makeEnemy, enemyActions } from '../src/threats.js';
-import { encounterAction, guardianArmor } from '../src/encounters.js';
-import { createEnvironment, updateEnvironment, environmentBlast } from '../src/environment.js';
-import { ordinaryRole, encounterRules, eliteRole } from '../src/data/encounters.js';
-import { damagePlayer, enemyDamageMultiplier } from '../src/stats.js';
-import { changeRelic } from '../src/economy.js';
-import { saveRun, loadRun } from '../src/runSave.js';
+import { createRound, update } from '../src/combat/combat.js';
+import { enterFloor } from '../src/world/expedition.js';
+import { makeEnemy, enemyActions } from '../src/enemies/threats.js';
+import { encounterAction, guardianArmor } from '../src/enemies/encounters.js';
+import { createEnvironment, updateEnvironment, environmentBlast } from '../src/world/environment.js';
+import { ordinaryRole, encounterRules, eliteRole } from '../src/enemies/rules.js';
+import { damagePlayer, enemyDamageMultiplier } from '../src/combat/stats.js';
+import { changeRelic } from '../src/shops/economy.js';
+import { saveRun, loadRun } from '../src/core/runSave.js';
 
 test('floor content introduces roles and environment gradually', t => {
   const s = createRound({});

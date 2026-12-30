@@ -1,12 +1,12 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createRound, update } from '../src/combat.js';
-import { experienceNeeded, advanceLevels } from '../src/progression.js';
-import { registerHealingKill, updateKillHealing } from '../src/killHealing.js';
-import { changeRelic, availableRelics } from '../src/economy.js';
-import { migrateRun, saveRun, loadRun } from '../src/runSave.js';
-import { loadProgress, train } from '../src/save.js';
-import { hit } from '../src/effects.js';
+import { createRound, update } from '../src/combat/combat.js';
+import { experienceNeeded, advanceLevels } from '../src/progression/progression.js';
+import { registerHealingKill, updateKillHealing } from '../src/combat/killHealing.js';
+import { changeRelic, availableRelics } from '../src/shops/economy.js';
+import { migrateRun, saveRun, loadRun } from '../src/core/runSave.js';
+import { loadProgress, train } from '../src/core/save.js';
+import { hit } from '../src/combat/effects.js';
 
 test('new curve switches exactly at 18 to 19 and handles chained talent choices', () => {
   for (let level = 1; level <= 17; level++) assert.equal(experienceNeeded(level), 10 + (level - 1) * 5);

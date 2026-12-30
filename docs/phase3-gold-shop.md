@@ -10,7 +10,7 @@
 - 六层固定概率为普通75%、稀有21%、史诗3.5%、传说0.5%，不会随层数或危险变化。
 - 固定概率也不受幸运属性改变，仍遵循当前角色道具池。
 - 商品价格沿用现有地图商店规则，基础42金币，按层增加12%并四舍五入。六层价格为42、47、52、57、62、67。没有另设新价格体系，后续可单独调价。
-- 概率配置在src/data/loot.js的goldShop来源，槽位、购买次数、刷新价格在src/data/balance.js的campaign.goldShop。
+- 概率配置在src/items/loot.js的goldShop来源，槽位、购买次数、刷新价格在src/core/balance.js的campaign.goldShop。
 
 ## 交易
 
@@ -38,12 +38,12 @@ test/gold-shop.test.js覆盖固定概率、三槽独立品质、重复商品、�
 
 ## 修改文件
 
-- src/goldShop.js新增交易、存档补齐及界面函数。
-- src/data/balance.js和src/data/loot.js配置商店参数及固定品质。
-- src/economy.js支持固定来源关闭幸运修正。
-- src/expedition.js、field.js和main.js接入休息区入口及互动。
-- src/runSave.js恢复或补齐商店。
-- src/ui.js更新休息区提示及触屏打开保护。
-- src/catalog.js更新星核用于刷新金币商店的说明。
+- src/shops/goldShop.js新增交易、存档补齐及界面函数。
+- src/core/balance.js和src/items/loot.js配置商店参数及固定品质。
+- src/shops/economy.js支持固定来源关闭幸运修正。
+- src/world/expedition.js、field.js和main.js接入休息区入口及互动。
+- src/core/runSave.js恢复或补齐商店。
+- src/ui/ui.js更新休息区提示及触屏打开保护。
+- src/items/catalog.js更新星核用于刷新金币商店的说明。
 - style.css提供三槽与底部操作栏布局。
 - test/gold-shop.test.js和package.json接入测试。

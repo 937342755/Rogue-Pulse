@@ -6,13 +6,13 @@
 
 运行时资源为 assets/title/home-scout-v2.png，160×160、39 色、二值透明，主体目标高度 132。固定脚底锚点为 80、148，首页逻辑画布中的位置为 245、146。使用整数像素的一像素上下浮动，尊重减少动态效果设置。没有制作分帧动作动画。
 
-src/data/titleArt.js 保存版本、位置和路径，src/titleArt.js 负责缓存和加载失败回退，src/title.js 在原场景中调用。战斗角色、背包人物和原像素部件保留。图片首次加载完成前显示原角色，失败时警告一次并继续使用原角色。
+src/ui/home/config.js 保存版本、位置和路径，src/ui/home/titleArt.js 负责缓存和加载失败回退，src/ui/home/title.js 在原场景中调用。战斗角色、背包人物和原像素部件保留。图片首次加载完成前显示原角色，失败时警告一次并继续使用原角色。
 
 scripts/serve.js 仅增加 assets/title 下 PNG 的受限访问。scripts/build.js 读取相同资源并内嵌 data URL，因此离线版不需要额外图片文件。ASF 目录和 Python 不是游戏运行时依赖。
 
 ## 回滚
 
-网页或离线版地址后加 ?titleArt=legacy，只切回原首页形象。也可将 src/data/titleArt.js 的 enabled 设为 false 后重新构建。原素材未删除。
+网页或离线版地址后加 ?titleArt=legacy，只切回原首页形象。也可将 src/ui/home/config.js 的 enabled 设为 false 后重新构建。原素材未删除。
 
 ## 来源、质量和验证
 

@@ -4,13 +4,13 @@
 
 ## 当前结构和绘制流程
 
-项目使用原生 ES 模块、Canvas 2D、HTML 和 CSS。src/data 保存玩法及像素部件配置，src/main.js 驱动页面和主循环，src/combat.js 更新游戏逻辑。src/render.js 为战斗绘制入口，src/field.js 绘制地图、设施、拾取物和危险提示。src/title.js 绘制首页，src/ui.js、bagProfile.js、catalogView.js 和 growth.js 管理 DOM 界面。
+项目使用原生 ES 模块、Canvas 2D、HTML 和 CSS。src/data 保存玩法及像素部件配置，src/main.js 驱动页面和主循环，src/combat/combat.js 更新游戏逻辑。src/render/render.js 为战斗绘制入口，src/world/field.js 绘制地图、设施、拾取物和危险提示。src/ui/home/title.js 绘制首页，src/ui/ui.js、bagProfile.js、catalogView.js 和 growth.js 管理 DOM 界面。
 
 主循环通过 requestAnimationFrame 调度。逻辑帧将最多 0.1 秒拆成不超过 1/60 秒的小步。暂停、背包和手机竖屏时停止战斗逻辑更新，但绘制循环仍运行。首页传入真实时间。战斗动画必须使用战斗时间，避免暂停期间继续播放。
 
 战斗逻辑视口为 960×540，世界为 5760×3240。绘制时把画布平移到玩家中心，实体和碰撞保持世界坐标。CSS 管理居中 16∶9 外框，手机竖屏有旋转提示。后续生成素材的像素尺寸不可作为逻辑尺寸。
 
-src/render.js 先绘制地形与物品，再绘制帽子、敌人、投射物及后续角色和效果层。替换时逐个替换现有绘制调用，保留当前前后遮挡关系，另行验证角色、枪口与特效的层次。
+src/render/render.js 先绘制地形与物品，再绘制帽子、敌人、投射物及后续角色和效果层。替换时逐个替换现有绘制调用，保留当前前后遮挡关系，另行验证角色、枪口与特效的层次。
 
 ## 素材现状
 
@@ -24,20 +24,20 @@ docs 下已有图标总览、掉落、获得反馈、交易和第四阶段截图
 
 | 对象 | 资源和绘制入口 | 当前方式 |
 |---|---|---|
-| 射手 | src/data/scout.js、src/scout.js | 8 个字符像素部件，组合绘制，通常放大 2 倍 |
-| 召唤师旧形象 | src/data/meiyan.js、src/meiyan.js | 8 个字符像素部件，包含符纸与玉器 |
-| 像素绘制工具 | src/pixels.js | 初始化时合并同色像素段，帧循环绘制矩形 |
-| 首页人物 | src/title.js | 复用 drawScout |
-| 背包人物 | src/bagProfile.js | 复用角色绘制 |
-| 普通近战怪 | src/render.js | 16×16 矩形，强化怪带额外色条 |
-| 远程怪 | src/render.js | 三角形，攻击前另绘预警 |
-| 精英 | src/render.js | 多层圆形，增强精英有颜色区分 |
-| 六层 Boss | src/render.js、src/boss.js | 圆形主体，阶段节点、血条和技能危险区 |
-| 子弹、火箭、骰子等 | src/render.js、src/data/weapons.js | 线段、圆形、矩形及部分像素符纸 |
-| 地面、城市、落日 | src/field.js、src/title.js | 网格、程序化脉冲、分层城市剪影 |
-| 障碍物 | src/field.js、src/terrain.js | 圆形外观与独立碰撞逻辑 |
-| 陷阱和危险区 | src/field.js、src/boss.js、src/threats.js | 前摇、范围与伤害状态由逻辑维护 |
-| 技能、路线、成长图标 | src/skillIcons.js、routeIcons.js、growthIcons.js | 程序化小图形，属于另一套资源来源 |
+| 射手 | src/characters/scout/parts.js、src/characters/scout/scout.js | 8 个字符像素部件，组合绘制，通常放大 2 倍 |
+| 召唤师旧形象 | src/characters/meiyan/parts.js、src/characters/meiyan/meiyan.js | 8 个字符像素部件，包含符纸与玉器 |
+| 像素绘制工具 | src/render/pixels.js | 初始化时合并同色像素段，帧循环绘制矩形 |
+| 首页人物 | src/ui/home/title.js | 复用 drawScout |
+| 背包人物 | src/ui/bagProfile.js | 复用角色绘制 |
+| 普通近战怪 | src/render/render.js | 16×16 矩形，强化怪带额外色条 |
+| 远程怪 | src/render/render.js | 三角形，攻击前另绘预警 |
+| 精英 | src/render/render.js | 多层圆形，增强精英有颜色区分 |
+| 六层 Boss | src/render/render.js、src/enemies/bosses/boss.js | 圆形主体，阶段节点、血条和技能危险区 |
+| 子弹、火箭、骰子等 | src/render/render.js、src/combat/weaponTypes.js | 线段、圆形、矩形及部分像素符纸 |
+| 地面、城市、落日 | src/world/field.js、src/ui/home/title.js | 网格、程序化脉冲、分层城市剪影 |
+| 障碍物 | src/world/field.js、src/world/terrain.js | 圆形外观与独立碰撞逻辑 |
+| 陷阱和危险区 | src/world/field.js、src/enemies/bosses/boss.js、src/enemies/threats.js | 前摇、范围与伤害状态由逻辑维护 |
+| 技能、路线、成长图标 | src/ui/skillIcons.js、routeIcons.js、growthIcons.js | 程序化小图形，属于另一套资源来源 |
 | 菜单、面板和按钮 | style.css、各 UI 模块 | CSS 边框、配色、文字与少量 Canvas 装饰 |
 
 射手部件尺寸依次为 head 17×17、hair 9×9、pack 8×8、jacket 9×8、shoe 5×4、rifle 19×9、flare 7×5、bunny 6×6。召唤师部件为 hair 10×18、head 17×17、mantle 15×8、leg 5×5、hand 5×4、tail 15×6、seal 5×10、jade 5×8。
@@ -48,7 +48,7 @@ docs 下已有图标总览、掉落、获得反馈、交易和第四阶段截图
 
 ## 资源引用和离线构建
 
-src/itemIcons.js 按稳定道具 ID 注册路径，网页使用相对路径，Image 缓存用于 Canvas。DOM 使用克隆节点。缺失 ID 会报错，图片失败会输出错误，Canvas 未加载时保留几何标记。现有机制不等于统一的异步资源就绪管理，DOM 回退仍需补齐。
+src/items/itemIcons.js 按稳定道具 ID 注册路径，网页使用相对路径，Image 缓存用于 Canvas。DOM 使用克隆节点。缺失 ID 会报错，图片失败会输出错误，Canvas 未加载时保留几何标记。现有机制不等于统一的异步资源就绪管理，DOM 回退仍需补齐。
 
 scripts/build.js 用 esbuild 打包 src/main.js，读取所有 itemIconIds 对应 PNG，转换为 data URL 并通过 __ITEM_PNG__ 内嵌。CSS 也内嵌，产物为 dist/Rogue-Pulse.html。新增角色图集必须同时进入这一构建链，否则网页可用但 file 协议离线版会缺图。
 

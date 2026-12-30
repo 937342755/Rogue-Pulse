@@ -902,9 +902,9 @@ body { padding: 8px; }
 /* 战斗信息只占边缘，中心留给瞄准和走位。 */
 #relay-hud[data-status="hunt"] { --fill: #ff3659; top: 2%; }
 #relay-hud[data-status="hunt"] #relay-dial { width: clamp(46px,7cqw,72px); }
-/* 雷达底边为画布的 88/540，提示向右利用战场外框留白。 */
+/* 雷达及图例底边为画布的 139/540，提示向右利用战场外框留白。 */
 #field-notices {
-  position: absolute; top: 19%; right: calc((100% - 100cqw) / 2 + 1cqw);
+  position: absolute; top: 27%; right: calc((100% - 100cqw) / 2 + 1cqw);
   width: clamp(144px, 22cqw, 345px); pointer-events: none;
   display: grid; gap: .4em; font-size: clamp(13px,1.75cqw,23px);
 }
@@ -1342,3 +1342,130 @@ main:has(#game) > footer {
   #catalog .beast-card small { font-size: max(8px, 1.25cqw); }
 }
 
+
+/* 休息区三种商店共用布局，交易仍由原按钮处理。 */
+#overlay .panel:has(#actions:is([data-mode="goldShop"],[data-mode="cores"],[data-mode="exchange"])) {
+  display:grid;
+  --accent: #ffce69;
+  width: 96%; height: 50cqw; padding: .75cqw 2cqw 1.4cqw;
+  background: linear-gradient(125deg,#101d39,#100e26 60%,#241636);
+  border: 1px solid #505880; border-top: 3px solid var(--accent);
+  grid-template: 4.4cqw minmax(0,1fr) / auto 1fr; gap: .8cqw;
+}
+#overlay .panel:has(#actions[data-mode="cores"]) { --accent:#db94ff; }
+#overlay .panel:has(#actions:is([data-mode="goldShop"],[data-mode="cores"],[data-mode="exchange"])) #headline {
+  display:flex; align-items:center; gap:.65cqw; margin:0; color:var(--accent); font-size:2.55cqw; white-space:nowrap;
+}
+#headline img { width:4.35cqw; image-rendering:pixelated; }
+#overlay .panel:has(#actions:is([data-mode="goldShop"],[data-mode="cores"],[data-mode="exchange"])) #description {
+  color:#b9c7df; text-align:right; align-self:center; font-size:1.45cqw;
+}
+#overlay #actions:is([data-mode="goldShop"],[data-mode="cores"],[data-mode="exchange"]) {
+  grid-column:1/-1; grid-template-rows:minmax(0,1fr) 5cqw; gap:1.2cqw;
+}
+#overlay #actions:is([data-mode="goldShop"],[data-mode="cores"],[data-mode="exchange"]) .upgrade-card {
+  position:relative; display:flex; flex-direction:column; align-items:center; justify-content:flex-start;
+  background:radial-gradient(ellipse at 50% 28%, color-mix(in srgb,var(--tier) 18%,transparent),transparent 63%),#090e21;
+  border:1px solid #464b74; border-top: .35cqw solid var(--tier);
+  padding:1cqw; border-radius:0; opacity:1; gap:.45cqw; color:#fff; font-size:1.95cqw;
+}
+#overlay #actions:is([data-mode="goldShop"],[data-mode="cores"],[data-mode="exchange"]) .upgrade-card:is(:focus-visible,:hover):enabled {
+  border-color:var(--cyan); box-shadow:inset 0 0 0 1px var(--cyan);
+}
+#overlay #actions:is([data-mode="goldShop"],[data-mode="cores"],[data-mode="exchange"]) .item-icon {
+  flex:none; width:7.6cqw; height:7.6cqw; margin:1.8cqw 0 .4cqw; image-rendering:pixelated;
+}
+#overlay #actions:is([data-mode="goldShop"],[data-mode="cores"],[data-mode="exchange"]) .rarity,
+.market-quota { position:absolute; top:.8cqw; font: bold 1.42cqw monospace; }
+#overlay #actions:is([data-mode="goldShop"],[data-mode="cores"],[data-mode="exchange"]) .rarity {
+  left:1cqw; color:var(--tier); background:none; padding:0;
+}
+.market-quota { right:1cqw; color:#afbddb; }
+#overlay #actions:is([data-mode="goldShop"],[data-mode="cores"],[data-mode="exchange"]) small {
+  font-size:1.48cqw; line-height:1.35; margin:0; flex:none;
+}
+#actions small .refresh-core {
+  display:inline-block; width:1.5em; height:1.5em; margin-left:.12em;
+  vertical-align:middle; image-rendering:pixelated;
+}
+.market-price {
+  margin-top:auto; width:100%; padding:.65cqw 0; color:var(--accent); font:bold 1.7cqw monospace;
+  background:#ffffff0b; border-top:1px solid #394063;
+}
+:disabled .market-price { color:#a1acc7; }
+#overlay #actions:is([data-mode="goldShop"],[data-mode="cores"],[data-mode="exchange"]) button:not(.upgrade-card) {
+  display:flex; align-items:center; justify-content:center; gap:1.2cqw; font-size:1.8cqw;
+}
+
+/* 分解机沿用背包的品质色与图标，右栏在翻页时保持可见。 */
+#overlay .panel:has(#actions.scrapping) {
+  display:grid; grid-template: 4.5cqw minmax(0,1fr) / auto 1fr;
+  width:95%; height:49cqw; max-height:100%; padding:1.5cqw; gap:1cqw;
+  border-top:2px solid var(--cyan); background:#090f24;
+}
+#overlay .panel:has(#actions.scrapping) #headline { font-size:2.6cqw; margin:0; align-self:center; }
+#overlay .panel:has(#actions.scrapping) #description { margin:0; text-align:right; align-self:center; font-size:1.55cqw; }
+#actions.scrapping { display:grid; grid-column:1/-1; grid-template-columns: 1.9fr 1fr; min-height:0; gap:1.3cqw; }
+#actions.scrapping .bag-items {
+  grid-auto-rows: max-content;
+  display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:.7cqw; align-content:start;
+  overflow-y:auto; scrollbar-width:thin; padding:.55cqw; min-height:0;
+}
+#actions.scrapping button { max-width:none; min-height:0; flex:none; font-size:max(10px,1.45cqw); padding:.6cqw .2cqw; }
+#actions.scrapping .bag-items button {
+  padding-block: calc(.6cqw + 10px);
+  position:relative; min-width:0; background:#111933; line-height:1.25; border:1px solid var(--quality); color:#eef6ff;
+}
+#actions.scrapping .bag-items button:is(:hover,[aria-pressed="true"]) {
+  background:#12334b; border-color:var(--cyan); box-shadow: inset 0 -2px var(--cyan);
+}
+#actions.scrapping .bag-items button span {
+  position:absolute; top:0; right:0; background:#080c21eb; color:var(--quality); padding:.15em;
+}
+#actions.scrapping .bag-items img { display:block; width:5cqw; height:5cqw; margin:0 auto .5cqw; }
+#actions.scrapping section {
+  display:flex; flex-direction:column; min-height:0; gap:.7cqw; padding:1.3cqw;
+  text-align:left; font-size:max(10px,1.5cqw); background:#121933; border-top:2px solid var(--quality);
+}
+#actions.scrapping section strong { display:flex; align-items:center; gap:.7cqw; color:var(--quality); font-size:1.85cqw; }
+#actions.scrapping section img { width:5cqw; height:5cqw; }
+#actions.scrapping section span { color:var(--quality); }
+#actions.scrapping section p { font-size:max(11px,1.55cqw); margin:0; overflow:auto; line-height:1.45; }
+#actions.scrapping section b { color:#ffda80; margin-top:auto; }
+#actions.scrapping section button:first-of-type:enabled { background:var(--cyan); color:#061632; font-weight:bold; }
+#actions[data-mode="upgrade"]:has(> :only-child) { grid-template-columns:32%; justify-content:center; }
+#actions[data-mode="upgrade"]:has(> :nth-child(2):last-child) { grid-template-columns:repeat(2,32%); justify-content:center; }
+
+/* 金币、星核、同级碎片和特殊碎片共用交易栏。 */
+#overlay .panel:has(#wallet:not([hidden])) {
+  grid-template-columns:auto minmax(0,1fr) minmax(0,27cqw);
+}
+#overlay .panel:has(#wallet:not([hidden])) #description {
+  margin:0; font-size:max(10px,1.37cqw); line-height:1.2; max-height:100%; overflow:auto;
+}
+#wallet {
+  display:flex; align-items:center; justify-content:safe center; flex-wrap:nowrap; align-self:center; overflow-x:auto; scrollbar-width:thin;
+  gap:.65cqw; font:bold max(10px,1.58cqw) monospace; color:#eef9ff;
+}
+#wallet span { flex:none; display:flex; align-items:center; gap:.15cqw; }
+#wallet img { width:2.65cqw; height:2.65cqw; image-rendering:pixelated; }
+#wallet span:first-child { color:#ffdb73; }
+#wallet span:nth-child(2) { color:var(--cyan); }
+.market-held { margin-top:auto; color:#a5c3de; font: bold max(10px,1.4cqw) monospace; }
+.market-held + .market-price { margin-top:.3cqw; }
+#overlay .panel:has(#actions[data-mode="exchange"]) { --accent:#70f6da; }
+#actions[data-mode="exchange"] {
+  display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); min-height:0;
+}
+#actions[data-mode="exchange"] button { min-width:0; min-height:0; max-width:none; }
+#actions[data-mode="exchange"] .upgrade-card { overflow-y:auto; scrollbar-width:thin; }
+#actions[data-mode="exchange"] button:nth-last-child(-n+2) { grid-column:span 2; }
+#actions[data-mode="exchange"] .market-price { font-size:max(10px,1.48cqw); }
+#actions[data-mode="exchange"] .upgrade-card:disabled { opacity:.83; }
+#actions[data-mode="exchange"] strong { color:var(--tier); }
+#overlay #actions[data-mode="exchange"] small { font-size:max(10px,1.4cqw); }
+#overlay #actions[data-mode="exchange"] .item-icon { width:6cqw; height:6cqw; }
+
+#overlay .panel:has(#actions[data-mode="exchange"]) #actions { grid-template-rows:minmax(0,1fr) 5cqw; }
+#overlay #actions[data-mode="exchange"] button:nth-last-child(-n+2) { padding:.4cqw; }
+#actions[data-mode="exchange"] .market-price { line-height:1.2; white-space:pre-line; }

@@ -4,9 +4,43 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>失序脉冲</title>
-  <link rel="stylesheet" href="./style.css">
+  <!-- game-style -->
+  <style>
+    body { background:#06091a }
+    #boot-screen {
+      position:fixed; inset:0; z-index:2147483647; display:grid; place-content:center;
+      background:radial-gradient(ellipse at 50% 60%,#231544,transparent 66%),#06091a;
+      color:#eefaff; font: bold clamp(12px,2vw,15px) monospace; text-align:center;
+    }
+    #boot-screen .console { width:min(78vw,420px); color:#5afaff; letter-spacing:.25em }
+    #boot-screen strong { display:block; margin:1vh 0; font:bold italic min(11vw,12vh,54px) sans-serif;
+      color:white; text-shadow:-3px 1px #ff378b,3px -1px #13dfef }
+    #boot-screen svg { width:100%; height:min(13vh,66px); stroke:#453668; fill:none }
+    #boot-screen .signal { stroke:#5afaff; stroke-dasharray:85 415; animation:wave 1.6s linear infinite }
+    @keyframes wave { to { stroke-dashoffset:-500 } }
+    @media(prefers-reduced-motion:reduce){ #boot-screen .signal { animation:none } }
+    #boot-screen progress { display:block; width:100%; height:9px; border:0; background:#29294e; accent-color:#54ffff }
+    #boot-screen progress::-webkit-progress-bar { background:#29294e }
+    #boot-screen progress::-webkit-progress-value { background:#54ffff }
+    #boot-screen .caption { display:flex; justify-content:space-between; margin:12px 0; letter-spacing:0 }
+    #boot-screen output { color:#ff83bb }
+    #boot-screen button:not([hidden]) { padding:8px 24px; background:#54ffff; color:#080e25; cursor:pointer }
+  </style>
 </head>
 <body>
+  <div id="boot-screen">
+    <div class="console">
+      ROGUE PULSE
+      <strong>失序脉冲</strong>
+      <svg viewBox="0 0 420 64" aria-hidden="true" stroke-width="3">
+        <path id="trace" d="M0 34H155L170 22L183 45L202 4L219 60L237 24L249 34H420"/>
+        <use href="#trace" class="signal"/>
+      </svg>
+      <progress max="100" value="10" aria-label="启动进度"></progress>
+      <div class="caption"><span role="status">正在加载游戏…</span><output>10%</output></div>
+      <button hidden onclick="location.reload()">重新加载</button>
+    </div>
+  </div>
   <main>
     <header>
       <h1>失序脉冲</h1>
@@ -109,6 +143,7 @@
       <section class="panel" aria-labelledby="headline">
         <div class="wordmark" lang="en">ROGUE PULSE</div>
         <h2 id="headline"></h2>
+        <div id="wallet" hidden></div>
         <p id="description"></p>
         <div class="actions" id="actions"></div>
         <div id="catalog" hidden></div>
@@ -125,9 +160,62 @@
     <button type="button" id="rotate-fullscreen">全屏横向显示</button>
   </aside>
 
+  <script id="startup">
+    // 首屏独立于外部样式和游戏模块。按完成阶段计进度，慢网时允许主动重试。
+    async function bootGame(start, offline = false) {
+      // 首帧开始计时，与资源下载并行，慢网无需额外等待。
+      const minimumDisplay = new Promise(resolve => {
+        requestAnimationFrame(() => setTimeout(resolve, 2000));
+      });
+      const screen = document.getElementById('boot-screen');
+      const retry = screen.querySelector('button');
+      const status = screen.querySelector('[role=status]');
+      const step = (value, text) => {
+        screen.querySelector('progress').value = value;
+        screen.querySelector('output').textContent = value + '%';
+        status.textContent = text;
+      };
+      const slow = setTimeout(() => { retry.hidden = false; }, 12000);
+      try {
+        if (!offline) {
+          step(10, '正在下载界面资源…');
+          await new Promise((resolve, reject) => {
+            const link = document.createElement('link');
+            link.rel = 'stylesheet';
+            link.href = './style.css';
+            link.onload = resolve;
+            link.onerror = reject;
+            document.head.append(link);
+          });
+        }
+        step(30, offline ? '正在加载本地资源…' : '正在下载游戏模块…');
+        const game = await start();
+        step(80, '正在加载首页图像…');
+        await game.ready;
+        step(100, '加载完成');
+        await minimumDisplay;
+        // 保留遮罩拦截点击，首页在下层持续绘制，淡出结束后再开放操作。
+        retry.hidden = true;
+        if (screen.animate && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+          const fade = screen.animate([{ opacity: 1 }, { opacity: 0 }], {
+            duration: 480, easing: 'ease-in-out', fill: 'forwards'
+          });
+          await fade.finished.catch(() => {}); // 动画被取消也要正常进入首页
+        }
+        screen.remove();
+      } catch (error) {
+        console.error('启动失败', error);
+        status.textContent = '资源加载失败，请重试';
+        retry.hidden = false;
+        retry.focus();
+      } finally {
+        clearTimeout(slow);
+      }
+    }
+  </script>
   <script type="module">
-    if (['?scout', '?meiyan'].includes(location.search)) await import('./src/preview.js');
-    else await import('./src/main.js');
+    bootGame(() => ['?scout', '?meiyan'].includes(location.search)
+      ? import('./src/characters/preview.js') : import('./src/main.js'));
   </script>
 </body>
 </html>

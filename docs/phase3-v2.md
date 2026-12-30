@@ -72,10 +72,10 @@ marketVersion=3记录市场升级。旧休息区补齐第四商品槽，原商�
 
 ## 主要文件
 
-- src/starEconomy.js新增数量、难度及刷新费用公式。
-- src/data/balance.js、progression.js配置收入、次数、特殊品质与成长价格。
-- src/expedition.js、goldShop.js、economy.js、exchange.js接入奖励和三家交易。
-- src/runSave.js、save.js处理市场及逐级成长投入记录。
+- src/shops/starEconomy.js新增数量、难度及刷新费用公式。
+- src/core/balance.js、progression.js配置收入、次数、特殊品质与成长价格。
+- src/world/expedition.js、goldShop.js、economy.js、exchange.js接入奖励和三家交易。
+- src/core/runSave.js、save.js处理市场及逐级成长投入记录。
 - src/main.js、field.js、bagProfile.js、catalog.js、ui.js与style.css更新界面和交互。
 - test/economy-v3.test.js及现有测试验证，scripts/check-star-economy.js复现收支情景。
 

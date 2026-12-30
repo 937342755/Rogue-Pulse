@@ -1,17 +1,17 @@
-import { itemHints } from '../src/data/itemHints.js';
+import { itemHints } from '../src/items/itemHints.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readdirSync, readFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
-import { catalogEntries, filteredItems } from '../src/catalog.js';
-import { openCatalog } from '../src/catalogView.js';
-import { purposes, itemIconIds, iconSource, preloadItems } from '../src/itemIcons.js';
-import { itemRarities, rarities, relics } from '../src/data/progression.js';
-import { createRound } from '../src/combat.js';
-import { renderMaterials, renderProfile } from '../src/bagProfile.js';
-import { weaponTypes } from '../src/data/weapons.js';
-import { dropLoot, groundItemInfo, interact } from '../src/expedition.js';
-import { drawObjects, objectIcon } from '../src/field.js';
+import { catalogEntries, filteredItems } from '../src/items/catalog.js';
+import { openCatalog } from '../src/ui/catalogView.js';
+import { purposes, itemIconIds, iconSource, preloadItems } from '../src/items/itemIcons.js';
+import { itemRarities, rarities, relics } from '../src/items/definitions.js';
+import { createRound } from '../src/combat/combat.js';
+import { renderMaterials, renderProfile } from '../src/ui/bagProfile.js';
+import { weaponTypes } from '../src/combat/weaponTypes.js';
+import { dropLoot, groundItemInfo, interact } from '../src/world/expedition.js';
+import { drawObjects, objectIcon } from '../src/world/field.js';
 
 test('every item has a short combat hint without stat values', () => {
   assert.deepEqual(Object.keys(itemHints).sort(), Object.keys(relics).sort());
@@ -53,7 +53,8 @@ test('catalog distinguishes playable drops from inactive data and combines filte
   }
   assert.equal(objectIcon({ kind: 'chest', key: 'boots' }), 'chest');
   assert.equal(objectIcon({ kind: 'potion', key: 'boots' }), 'potion');
-  for (const kind of ['shop', 'exchange', 'printer']) assert.equal(objectIcon({ kind, key: 'gear' }), 'gear');
+  assert.equal(objectIcon({kind:'shardShop'}),'exchange');
+  for (const kind of ['shop', 'printer']) assert.equal(objectIcon({ kind, key: 'gear' }), 'gear');
 });
 
 let loads = 0;
@@ -153,7 +154,7 @@ test('catalog grid, guide switch, locked details, keyboard paging and back', () 
 });
 
 test('bag and acquisition history keep per-item IDs and actual descriptions', async () => {
-  const { renderBagItems } = await import('../src/ui.js');
+  const { renderBagItems } = await import('../src/ui/ui.js');
   const bag = new Element('div');
   renderBagItems(bag, Object.keys(relics).map(key => ({ key, source: '宝箱', amount: 2 })));
   const [info, grid] = bag.children;

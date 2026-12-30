@@ -1,6 +1,6 @@
-import { createRound } from '../src/combat.js';
-import { difficulties } from '../src/data/balance.js';
-import { expectedCores, coreRefreshCost } from '../src/starEconomy.js';
+import { createRound } from '../src/combat/combat.js';
+import { difficulties } from '../src/core/balance.js';
+import { expectedCores, coreRefreshCost } from '../src/shops/starEconomy.js';
 
 // 收支情景表，不代替实际关卡通关数据。每层10只精英、3次刷新，危险按0/10/20/30/40/50取样。
 for(const difficulty of [difficulties.normal,difficulties.hard,difficulties.nightmare]){

@@ -14,7 +14,7 @@
 
 ## 文件与验证
 
-src/data/balance.js 配置 minPurchases 和 maxPurchases。src/goldShop.js 管理 limit 与 remaining，src/expedition.js 的入口提示展示各槽余额。test/gold-shop.test.js 覆盖独立扣除、刷新补货、耗尽禁用、随机边界和旧存档。
+src/core/balance.js 配置 minPurchases 和 maxPurchases。src/shops/goldShop.js 管理 limit 与 remaining，src/world/expedition.js 的入口提示展示各槽余额。test/gold-shop.test.js 覆盖独立扣除、刷新补货、耗尽禁用、随机边界和旧存档。
 
 132 项自动化测试通过。Chrome 的 970×661 和 568×320 触屏模拟均验证第一槽连续购买三次后耗尽，后两槽保持 5 和 6 次，刷新和读档后仍为 0、5、6。数字仅用于测试。离线版已重新构建。
 

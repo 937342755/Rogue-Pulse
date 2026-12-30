@@ -1,0 +1,198 @@
+{
+  "schema": "generate2dmap.prop_pack.v2",
+  "tool": {
+    "name": "extract_prop_pack",
+    "version": "1.1.3"
+  },
+  "input": "../coin.png",
+  "source_size": [
+    1254,
+    1254
+  ],
+  "source_sha256": "c5600980d8a21840eb39f692dcee5094b6667fe8d26ac023e0c9f59bf5739c65",
+  "source_mode": "RGB",
+  "layout_mode": "grid",
+  "boxes_file": null,
+  "labels_file": null,
+  "background_mode": "chroma_key",
+  "art_source": "host_image",
+  "rows": 1,
+  "cols": 1,
+  "threshold": 100,
+  "edge_threshold": 150,
+  "despill_radius": 2,
+  "despill": {
+    "mode": "edge",
+    "applied": "edge",
+    "radius": 2,
+    "margin": 12,
+    "changed_px": 3266
+  },
+  "hygiene": {
+    "mode": "both",
+    "floor": 120,
+    "solid_min": 32,
+    "attach_radius": 2,
+    "connectivity": 8,
+    "floor_px": 0,
+    "detached_px": 0,
+    "detached_components": 0,
+    "max_removed_alpha": 0
+  },
+  "alpha_floor": 120,
+  "alpha_floor_pixels_removed": 0,
+  "trim_border": 0,
+  "edge_clean_depth": 1,
+  "component_mode": "all",
+  "component_padding": 8,
+  "min_component_area": "auto",
+  "edge_touch_margin": 0,
+  "geometry": {
+    "connectivity": 8,
+    "alpha_geometry_threshold": 16,
+    "anchor_mode": "center",
+    "support_band_fraction": 0.25,
+    "anchor_rounding": "whole pixels, half-up",
+    "grid_rounding": "exact",
+    "keep_canvas": true,
+    "world_scale": null
+  },
+  "accepted": [
+    {
+      "index": 0,
+      "label": "coin",
+      "display_name": "coin",
+      "status": "accepted",
+      "image": "coin/prop.png",
+      "sha256": "ae8361ae6b516cba120d239e6b06cd6a9f4df28f646625f7ac33eb6a45750bdc",
+      "output_size": [
+        1254,
+        1254
+      ],
+      "grid": [
+        0,
+        0
+      ],
+      "cell_box": [
+        0,
+        0,
+        1254,
+        1254
+      ],
+      "source_box": [
+        0,
+        0,
+        1254,
+        1254
+      ],
+      "source_rect": [
+        0,
+        0,
+        1254,
+        1254
+      ],
+      "trim_offset": [
+        0,
+        0
+      ],
+      "padding": [
+        101,
+        109,
+        100,
+        104
+      ],
+      "anchor_px": [
+        628,
+        630
+      ],
+      "anchor_source": "measured",
+      "component_mode": "all",
+      "component_count": 1,
+      "min_component_area": 100,
+      "trim_applied": 0,
+      "crop_bbox": [
+        101,
+        109,
+        1154,
+        1150
+      ],
+      "padded_crop_bbox": [
+        0,
+        0,
+        1254,
+        1254
+      ],
+      "selected_component_area": null,
+      "selected_component_bbox": null,
+      "kept_area": 874572,
+      "dropped_components": 0,
+      "dropped_area": 0,
+      "edge_touch": false,
+      "edge_fringe_px": 0
+    }
+  ],
+  "rejected": [],
+  "edge_touch_props": [],
+  "warnings": [],
+  "qa": {
+    "status": "pass",
+    "method": "legacy #FF00FF key (100/150) and edge despill radius 2; alpha hygiene both; 8-connected components (all); checks measured on the published pixels",
+    "notProven": [
+      "that each label names the art in its cell or box",
+      "that a prop is complete: clipping is detected only where art meets the cell edge",
+      "keyed-edge quality beyond the edge fringe count",
+      "that anchors and suggested footprints match gameplay contact (both are measured from alpha)",
+      "runtime placement, collision or occlusion"
+    ],
+    "checks": [
+      {
+        "id": "accepted",
+        "status": "pass",
+        "value": 1,
+        "threshold": ">= 1"
+      },
+      {
+        "id": "edge_touch",
+        "status": "pass",
+        "value": [],
+        "threshold": 0
+      },
+      {
+        "id": "dropped_area",
+        "status": "pass",
+        "value": {},
+        "threshold": 0.01
+      },
+      {
+        "id": "strategy_aspect",
+        "status": "pass",
+        "value": [],
+        "threshold": 1.6
+      },
+      {
+        "id": "edge_fringe",
+        "status": "pass",
+        "value": 0.0,
+        "threshold": 0.02
+      }
+    ],
+    "inputs": [
+      {
+        "path": "../coin.png",
+        "sha256": "c5600980d8a21840eb39f692dcee5094b6667fe8d26ac023e0c9f59bf5739c65",
+        "bytes": 1112936
+      }
+    ],
+    "outputs": [
+      {
+        "path": "coin/prop.png",
+        "sha256": "ae8361ae6b516cba120d239e6b06cd6a9f4df28f646625f7ac33eb6a45750bdc",
+        "bytes": 626542
+      }
+    ],
+    "tool": {
+      "name": "extract_prop_pack",
+      "version": "1.1.3"
+    }
+  }
+}

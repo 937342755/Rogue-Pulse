@@ -19,7 +19,7 @@
 
 ## 品质来源
 
-新增src/data/loot.js，提供chest、elite、enemy、mapShop、coreShop、printer、rest、exchange八种独立来源。各来源都明确传入抽取入口，六层初始数值沿用原品质表。每个表的每一行都是独立对象，调整一种来源不会改变其他来源。
+新增src/items/loot.js，提供chest、elite、enemy、mapShop、coreShop、printer、rest、exchange八种独立来源。各来源都明确传入抽取入口，六层初始数值沿用原品质表。每个表的每一行都是独立对象，调整一种来源不会改变其他来源。
 
 | 层数 | 普通 | 稀有 | 史诗 | 传说 |
 |---:|---:|---:|---:|---:|
@@ -76,11 +76,11 @@ Boss从原先的0/5/10/15/20/25基础护甲、每级危险0.5护甲，改为10/1
 
 ## 文件
 
-- src/data/loot.js新增掉率和分来源品质配置、验证。
-- src/data/balance.js迁出品质表并更新Boss基础护甲。
-- src/economy.js、map.js、exchange.js、expedition.js显式选择来源及分开结算掉率与品质。
-- src/danger.js、threats.js、runSave.js统一护甲计算和加载恢复。
-- src/catalog.js更新精英掉率说明。
+- src/items/loot.js新增掉率和分来源品质配置、验证。
+- src/core/balance.js迁出品质表并更新Boss基础护甲。
+- src/shops/economy.js、map.js、exchange.js、expedition.js显式选择来源及分开结算掉率与品质。
+- src/world/danger.js、threats.js、runSave.js统一护甲计算和加载恢复。
+- src/items/catalog.js更新精英掉率说明。
 - test/loot-v2.test.js、game.test.js、items.test.js及package.json接入验证。
 
 ## 后续

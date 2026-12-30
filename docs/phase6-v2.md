@@ -39,12 +39,12 @@
 
 encounterVersion=6。旧战局只在第一次迁移时补齐缺失的环境、投弹数组和精英角色，随后保存，重载保留位置、落点与倒计时。新层重新生成区域，休息区清空。
 
-- src/data/encounters.js 管理行为、层数候选和数值。
-- src/encounters.js 管理精英动作与护卫临时护甲。
-- src/environment.js 管理环境生成、减速、爆炸和死亡归属。
-- src/encounterView.js 管理角色标签、冲锋与投弹预警、环境显示。
-- src/threats.js、combat.js、expedition.js、runSave.js 接入生成、运行和存档。
-- src/stats.js、render.js、field.js 接入护甲与绘制。
+- src/enemies/rules.js 管理行为、层数候选和数值。
+- src/enemies/encounters.js 管理精英动作与护卫临时护甲。
+- src/world/environment.js 管理环境生成、减速、爆炸和死亡归属。
+- src/enemies/encounterView.js 管理角色标签、冲锋与投弹预警、环境显示。
+- src/enemies/threats.js、combat.js、expedition.js、runSave.js 接入生成、运行和存档。
+- src/combat/stats.js、render.js、field.js 接入护甲与绘制。
 
 ## 验证与遗留
 

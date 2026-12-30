@@ -4,13 +4,13 @@
 
 ## 角色范围
 
-在 src/data/progression.js 配置 scope。universal 为常规通用，character 配合 characters 数组限定角色，inactive 停止新投放。特殊池由 src/data/specialItems.js 独立管理。src/economy.js 的 relicPool 供常规掉落、商店、打印机、兑换与图鉴使用。旧库存保留。未开放角色的专属配置待相应角色重新设计时复核。
+在 src/items/definitions.js 配置 scope。universal 为常规通用，character 配合 characters 数组限定角色，inactive 停止新投放。特殊池由 src/items/specialItems.js 独立管理。src/shops/economy.js 的 relicPool 供常规掉落、商店、打印机、兑换与图鉴使用。旧库存保留。未开放角色的专属配置待相应角色重新设计时复核。
 
-白装只提供属性。强化弹头从普攻伤害改为攻击力，src/runSave.js 用 itemVersion 记录一次性迁移。蓄能片移入稀有。暂不加入破甲针，穿甲弹芯暂停投放，已有裂界尖锥和局外成长保留。旧蓝装保留现有效果。
+白装只提供属性。强化弹头从普攻伤害改为攻击力，src/core/runSave.js 用 itemVersion 记录一次性迁移。蓄能片移入稀有。暂不加入破甲针，穿甲弹芯暂停投放，已有裂界尖锥和局外成长保留。旧蓝装保留现有效果。
 
 ## 弹药与受击
 
-- 弹匣容量由 src/data/shooter.js 的 magazineCapacity 统一计算。扩容每件加 3，拾取不补弹，分解时截断超额弹药。普通装填、R 和换层按新容量补满。E 不填弹。
+- 弹匣容量由 src/characters/scout/rules.js 的 magazineCapacity 统一计算。扩容每件加 3，拾取不补弹，分解时截断超额弹药。普通装填、R 和换层按新容量补满。E 不填弹。
 - 弹药回收器每件独立判定，n 件返还概率为 1 − 0.9ⁿ。每发最多返一发，返还先于空仓判定。战术枪托每件将轮内间隔乘 0.9，不改变整轮冷却。
 - 应激装置受击后 2 秒每件移速加 8%，战斗兴奋剂击杀精英后 6 秒每件攻速加 10%。再次触发刷新时长。防护电池连续 8 秒未受击后补盾至每件 5 点，受治疗护盾倍率影响，护盾吸收伤害也重置计时。切层重置临时状态。
 - 新增 11 张 40×40 透明 PNG。图集中按行依次为精密镜片、散热片、液压关节、生命胶囊、测距仪、扩容弹匣、弹药回收器、战术枪托、应激装置、防护电池、战斗兴奋剂。共 69 张道具和补给图标。

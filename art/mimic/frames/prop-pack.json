@@ -1,0 +1,583 @@
+{
+  "schema": "generate2dmap.prop_pack.v2",
+  "tool": {
+    "name": "extract_prop_pack",
+    "version": "1.1.3"
+  },
+  "input": "../source.png",
+  "source_size": [
+    1536,
+    1024
+  ],
+  "source_sha256": "e90c1a2583cc08e68c35b17d261d6f715106de3f9a015a28e919a3931325c623",
+  "source_mode": "RGB",
+  "layout_mode": "grid",
+  "boxes_file": null,
+  "labels_file": null,
+  "background_mode": "chroma_key",
+  "art_source": "host_image",
+  "rows": 2,
+  "cols": 3,
+  "threshold": 100,
+  "edge_threshold": 150,
+  "despill_radius": 2,
+  "despill": {
+    "mode": "edge",
+    "applied": "edge",
+    "radius": 2,
+    "margin": 12,
+    "changed_px": 8976
+  },
+  "hygiene": {
+    "mode": "both",
+    "floor": 120,
+    "solid_min": 32,
+    "attach_radius": 2,
+    "connectivity": 8,
+    "floor_px": 0,
+    "detached_px": 0,
+    "detached_components": 0,
+    "max_removed_alpha": 0
+  },
+  "alpha_floor": 120,
+  "alpha_floor_pixels_removed": 0,
+  "trim_border": 0,
+  "edge_clean_depth": 1,
+  "component_mode": "all",
+  "component_padding": 8,
+  "min_component_area": "auto",
+  "edge_touch_margin": 0,
+  "geometry": {
+    "connectivity": 8,
+    "alpha_geometry_threshold": 16,
+    "anchor_mode": "center",
+    "support_band_fraction": 0.25,
+    "anchor_rounding": "whole pixels, half-up",
+    "grid_rounding": "nearest",
+    "keep_canvas": true,
+    "world_scale": null
+  },
+  "accepted": [
+    {
+      "index": 0,
+      "label": "mimic0",
+      "display_name": "mimic0",
+      "status": "accepted",
+      "image": "mimic0/prop.png",
+      "sha256": "15a46c9761d1a12f5ee1609e2ab75131b0894f83c1295a606e4feadd78636d75",
+      "output_size": [
+        512,
+        512
+      ],
+      "grid": [
+        0,
+        0
+      ],
+      "cell_box": [
+        0,
+        0,
+        512,
+        512
+      ],
+      "source_box": [
+        0,
+        0,
+        512,
+        512
+      ],
+      "source_rect": [
+        0,
+        0,
+        512,
+        512
+      ],
+      "trim_offset": [
+        0,
+        0
+      ],
+      "padding": [
+        46,
+        72,
+        45,
+        50
+      ],
+      "anchor_px": [
+        257,
+        267
+      ],
+      "anchor_source": "measured",
+      "component_mode": "all",
+      "component_count": 1,
+      "min_component_area": 100,
+      "trim_applied": 0,
+      "crop_bbox": [
+        46,
+        72,
+        467,
+        462
+      ],
+      "padded_crop_bbox": [
+        0,
+        0,
+        512,
+        512
+      ],
+      "selected_component_area": null,
+      "selected_component_bbox": null,
+      "kept_area": 120827,
+      "dropped_components": 0,
+      "dropped_area": 0,
+      "edge_touch": false,
+      "edge_fringe_px": 0
+    },
+    {
+      "index": 1,
+      "label": "mimic1",
+      "display_name": "mimic1",
+      "status": "accepted",
+      "image": "mimic1/prop.png",
+      "sha256": "d7e57657edb04afaafb4b8e46d4b16074048dbdb973e863b9211fbd8b9398ef2",
+      "output_size": [
+        512,
+        512
+      ],
+      "grid": [
+        0,
+        1
+      ],
+      "cell_box": [
+        512,
+        0,
+        1024,
+        512
+      ],
+      "source_box": [
+        512,
+        0,
+        1024,
+        512
+      ],
+      "source_rect": [
+        512,
+        0,
+        1024,
+        512
+      ],
+      "trim_offset": [
+        0,
+        0
+      ],
+      "padding": [
+        38,
+        57,
+        54,
+        50
+      ],
+      "anchor_px": [
+        248,
+        260
+      ],
+      "anchor_source": "measured",
+      "component_mode": "all",
+      "component_count": 1,
+      "min_component_area": 100,
+      "trim_applied": 0,
+      "crop_bbox": [
+        38,
+        57,
+        458,
+        462
+      ],
+      "padded_crop_bbox": [
+        0,
+        0,
+        512,
+        512
+      ],
+      "selected_component_area": null,
+      "selected_component_bbox": null,
+      "kept_area": 122563,
+      "dropped_components": 0,
+      "dropped_area": 0,
+      "edge_touch": false,
+      "edge_fringe_px": 0
+    },
+    {
+      "index": 2,
+      "label": "mimic2",
+      "display_name": "mimic2",
+      "status": "accepted",
+      "image": "mimic2/prop.png",
+      "sha256": "47b33c8ba476234ecceb7bdbcc6e91cbcffc2ebe4dcd49ec8edcab17ef362d85",
+      "output_size": [
+        512,
+        512
+      ],
+      "grid": [
+        0,
+        2
+      ],
+      "cell_box": [
+        1024,
+        0,
+        1536,
+        512
+      ],
+      "source_box": [
+        1024,
+        0,
+        1536,
+        512
+      ],
+      "source_rect": [
+        1024,
+        0,
+        1536,
+        512
+      ],
+      "trim_offset": [
+        0,
+        0
+      ],
+      "padding": [
+        45,
+        57,
+        49,
+        49
+      ],
+      "anchor_px": [
+        254,
+        260
+      ],
+      "anchor_source": "measured",
+      "component_mode": "all",
+      "component_count": 1,
+      "min_component_area": 100,
+      "trim_applied": 0,
+      "crop_bbox": [
+        45,
+        57,
+        463,
+        463
+      ],
+      "padded_crop_bbox": [
+        0,
+        0,
+        512,
+        512
+      ],
+      "selected_component_area": null,
+      "selected_component_bbox": null,
+      "kept_area": 122092,
+      "dropped_components": 0,
+      "dropped_area": 0,
+      "edge_touch": false,
+      "edge_fringe_px": 0
+    },
+    {
+      "index": 3,
+      "label": "mimic3",
+      "display_name": "mimic3",
+      "status": "accepted",
+      "image": "mimic3/prop.png",
+      "sha256": "102c452fb7efa819ec938b188618dfb9b99dbea7f5adb2525d117e342805d745",
+      "output_size": [
+        512,
+        512
+      ],
+      "grid": [
+        1,
+        0
+      ],
+      "cell_box": [
+        0,
+        512,
+        512,
+        1024
+      ],
+      "source_box": [
+        0,
+        512,
+        512,
+        1024
+      ],
+      "source_rect": [
+        0,
+        512,
+        512,
+        1024
+      ],
+      "trim_offset": [
+        0,
+        0
+      ],
+      "padding": [
+        46,
+        94,
+        46,
+        43
+      ],
+      "anchor_px": [
+        256,
+        282
+      ],
+      "anchor_source": "measured",
+      "component_mode": "all",
+      "component_count": 1,
+      "min_component_area": 100,
+      "trim_applied": 0,
+      "crop_bbox": [
+        46,
+        94,
+        466,
+        469
+      ],
+      "padded_crop_bbox": [
+        0,
+        0,
+        512,
+        512
+      ],
+      "selected_component_area": null,
+      "selected_component_bbox": null,
+      "kept_area": 119248,
+      "dropped_components": 0,
+      "dropped_area": 0,
+      "edge_touch": false,
+      "edge_fringe_px": 0
+    },
+    {
+      "index": 4,
+      "label": "mimic4",
+      "display_name": "mimic4",
+      "status": "accepted",
+      "image": "mimic4/prop.png",
+      "sha256": "e49cbc472cbaf8d9bf045d667cf481349081359b884985346b61539b67af79a6",
+      "output_size": [
+        512,
+        512
+      ],
+      "grid": [
+        1,
+        1
+      ],
+      "cell_box": [
+        512,
+        512,
+        1024,
+        1024
+      ],
+      "source_box": [
+        512,
+        512,
+        1024,
+        1024
+      ],
+      "source_rect": [
+        512,
+        512,
+        1024,
+        1024
+      ],
+      "trim_offset": [
+        0,
+        0
+      ],
+      "padding": [
+        16,
+        30,
+        16,
+        40
+      ],
+      "anchor_px": [
+        256,
+        251
+      ],
+      "anchor_source": "measured",
+      "component_mode": "all",
+      "component_count": 1,
+      "min_component_area": 100,
+      "trim_applied": 0,
+      "crop_bbox": [
+        16,
+        30,
+        496,
+        472
+      ],
+      "padded_crop_bbox": [
+        0,
+        0,
+        512,
+        512
+      ],
+      "selected_component_area": null,
+      "selected_component_bbox": null,
+      "kept_area": 144739,
+      "dropped_components": 0,
+      "dropped_area": 0,
+      "edge_touch": false,
+      "edge_fringe_px": 0
+    },
+    {
+      "index": 5,
+      "label": "mimic5",
+      "display_name": "mimic5",
+      "status": "accepted",
+      "image": "mimic5/prop.png",
+      "sha256": "e7894431639917690342bb5e1c8f0abb0d105cf2ad76a3535d3fcf8dcd7ed4b1",
+      "output_size": [
+        512,
+        512
+      ],
+      "grid": [
+        1,
+        2
+      ],
+      "cell_box": [
+        1024,
+        512,
+        1536,
+        1024
+      ],
+      "source_box": [
+        1024,
+        512,
+        1536,
+        1024
+      ],
+      "source_rect": [
+        1024,
+        512,
+        1536,
+        1024
+      ],
+      "trim_offset": [
+        0,
+        0
+      ],
+      "padding": [
+        44,
+        95,
+        39,
+        43
+      ],
+      "anchor_px": [
+        259,
+        282
+      ],
+      "anchor_source": "measured",
+      "component_mode": "all",
+      "component_count": 1,
+      "min_component_area": 100,
+      "trim_applied": 0,
+      "crop_bbox": [
+        44,
+        95,
+        473,
+        469
+      ],
+      "padded_crop_bbox": [
+        0,
+        0,
+        512,
+        512
+      ],
+      "selected_component_area": null,
+      "selected_component_bbox": null,
+      "kept_area": 119259,
+      "dropped_components": 0,
+      "dropped_area": 0,
+      "edge_touch": false,
+      "edge_fringe_px": 0
+    }
+  ],
+  "rejected": [],
+  "edge_touch_props": [],
+  "warnings": [],
+  "qa": {
+    "status": "pass",
+    "method": "legacy #FF00FF key (100/150) and edge despill radius 2; alpha hygiene both; 8-connected components (all); checks measured on the published pixels",
+    "notProven": [
+      "that each label names the art in its cell or box",
+      "that a prop is complete: clipping is detected only where art meets the cell edge",
+      "keyed-edge quality beyond the edge fringe count",
+      "that anchors and suggested footprints match gameplay contact (both are measured from alpha)",
+      "runtime placement, collision or occlusion"
+    ],
+    "checks": [
+      {
+        "id": "accepted",
+        "status": "pass",
+        "value": 6,
+        "threshold": ">= 1"
+      },
+      {
+        "id": "edge_touch",
+        "status": "pass",
+        "value": [],
+        "threshold": 0
+      },
+      {
+        "id": "dropped_area",
+        "status": "pass",
+        "value": {},
+        "threshold": 0.01
+      },
+      {
+        "id": "strategy_aspect",
+        "status": "pass",
+        "value": [],
+        "threshold": 1.6
+      },
+      {
+        "id": "edge_fringe",
+        "status": "pass",
+        "value": 0.0,
+        "threshold": 0.02
+      }
+    ],
+    "inputs": [
+      {
+        "path": "../source.png",
+        "sha256": "e90c1a2583cc08e68c35b17d261d6f715106de3f9a015a28e919a3931325c623",
+        "bytes": 1797830
+      }
+    ],
+    "outputs": [
+      {
+        "path": "mimic0/prop.png",
+        "sha256": "15a46c9761d1a12f5ee1609e2ab75131b0894f83c1295a606e4feadd78636d75",
+        "bytes": 221768
+      },
+      {
+        "path": "mimic1/prop.png",
+        "sha256": "d7e57657edb04afaafb4b8e46d4b16074048dbdb973e863b9211fbd8b9398ef2",
+        "bytes": 234142
+      },
+      {
+        "path": "mimic2/prop.png",
+        "sha256": "47b33c8ba476234ecceb7bdbcc6e91cbcffc2ebe4dcd49ec8edcab17ef362d85",
+        "bytes": 233840
+      },
+      {
+        "path": "mimic3/prop.png",
+        "sha256": "102c452fb7efa819ec938b188618dfb9b99dbea7f5adb2525d117e342805d745",
+        "bytes": 218174
+      },
+      {
+        "path": "mimic4/prop.png",
+        "sha256": "e49cbc472cbaf8d9bf045d667cf481349081359b884985346b61539b67af79a6",
+        "bytes": 273733
+      },
+      {
+        "path": "mimic5/prop.png",
+        "sha256": "e7894431639917690342bb5e1c8f0abb0d105cf2ad76a3535d3fcf8dcd7ed4b1",
+        "bytes": 216662
+      }
+    ],
+    "tool": {
+      "name": "extract_prop_pack",
+      "version": "1.1.3"
+    }
+  }
+}
