@@ -16,7 +16,7 @@ header { flex-wrap: wrap; }
   background: #080e0ded; font-size: 14px; pointer-events: none;
 }
 #mission { top: 10px; left: 10px; max-width: 68%; font-variant-numeric: tabular-nums; }
-#mission:has(#objective[hidden]) { display: none; }
+.arena:has(#objective[hidden]) #mission, #mission:has(#danger[hidden]):has(#boss-unlock[hidden]) { display: none; }
 #danger { margin-top: 5px; font-size: 12px; min-width: min(290px, 52vw); }
 #danger > div:first-child { display: flex; justify-content: space-between; gap: 8px; }
 #danger-label { color: var(--fill); }
@@ -899,12 +899,48 @@ body { padding: 8px; }
 .codex-foot { font-size: 1.25cqw; color: #abbddc; }
 #catalog .codex-foot button { font-size: 1.4cqw; color: #ecf4ff; padding: .45cqw 1.25cqw; border: 1px solid #454771; }
 
-/* 名称和拾取反馈由战斗画布绘制，保留可朗读的文本，避免视觉重复。 */
-#relic-toast, #ground-item #ground-item-name {
-  position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap;
+/* 战斗信息只占边缘，中心留给瞄准和走位。 */
+#relay-hud[data-status="hunt"] { --fill: #ff3659; top: 2%; }
+#relay-hud[data-status="hunt"] #relay-dial { width: clamp(46px,7cqw,72px); }
+/* 雷达底边为画布的 88/540，提示向右利用战场外框留白。 */
+#field-notices {
+  position: absolute; top: 19%; right: calc((100% - 100cqw) / 2 + 1cqw);
+  width: clamp(144px, 22cqw, 345px); pointer-events: none;
+  display: grid; gap: .4em; font-size: clamp(13px,1.75cqw,23px);
 }
-#ground-item { top: 70%; }
-#ground-item-action { margin: 0; color: white; }
+.arena #field-notices > :is(#ground-item,#relic-toast,#prompt,#objective,#floor-intro) {
+  position: static; transform: none; width: 100%; max-width: none; padding: .36em .55em;
+  border-radius: 0; border: 0; border-left: 3px solid var(--item-color,var(--cyan));
+  background: #070d22df; text-align: left; line-height: 1.35; overflow-wrap: anywhere;
+}
+#field-notices #prompt, #field-notices #objective { font-size: .9em !important; }
+#field-notices #prompt { --item-color: #ffc65e; }
+#field-notices #floor-intro strong { font-size: .94em; letter-spacing: 0; }
+#field-notices #floor-intro small { font-size: .82em; }
+#field-notices:has(:is(#ground-item,#relic-toast,#prompt):not([hidden])) #floor-intro { display: none; }
+#ground-item-name, #relic-toast-name { font-size: 1em; margin: 0; }
+#ground-item #ground-effect, #pickup-effect { display: block; font-weight: 700; color: #f5fbff; }
+#ground-item-action { color: #c0d9ff; font-size: .8em; white-space: nowrap; }
+#relic-toast-name img { display: inline-block; width: 1.3em; height: 1.3em; vertical-align: middle; margin-right: .35em; }
+#boss-hp {
+  position: absolute; left: 50%; bottom: 3%; transform: translateX(-50%); width: 58%;
+  --blood: #ff345d; pointer-events: none; color: white; font: bold clamp(10px,1.5cqw,18px) monospace;
+  text-shadow: 1px 1px 2px black, 0 0 5px black;
+}
+#boss-hp[data-weak="true"] { --blood: #50ffeb; }
+#boss-hp > div:first-child { display: flex; justify-content: space-between; padding: .2em 2% 3px; background: #090c20d9; }
+.boss-track { position: relative; height: clamp(8px,1.45cqw,20px); background: #190e25ed;
+  border-block: 1px solid var(--blood); padding: 2px; clip-path: polygon(0 0,100% 0,98% 100%,2% 100%); }
+.boss-track i { display: block; height: 100%; background: linear-gradient(#fffb,transparent 40%),var(--blood); }
+.boss-track::after { content:''; position:absolute; inset:0; background: linear-gradient(90deg,transparent 24.7%,white 25%,transparent 25.3%,transparent 59.7%,white 60%,transparent 60.3%), repeating-linear-gradient(90deg,#09071e88 0 2px,transparent 2px 5%); }
+
+.arena:has(#touch-controls:not([hidden])) #boss-hp { width: 43%; }
+.arena:has(#touch-controls:not([hidden])) #relic-toast { bottom: auto; }
+@container (max-width: 640px) {
+
+  .arena #danger { min-width: 0; }
+  #relay-hud[data-status="hunt"] #relay-instruction { font-size: 9px; }
+}
 .actions button > .item-icon { margin: 2px auto 6px; }
 #contents .bag-items { display: grid; grid-template-columns: repeat(auto-fill,minmax(max(80px, 11cqw),1fr)); gap: .8cqw; }
 #contents .bag-items button {
@@ -1000,7 +1036,8 @@ main:has(#game) > footer {
 }
 /* 让触控按键和任务栏利用战场两侧的空位，不挤占中间的瞄准区域。 */
 #touch-controls { inset-inline: calc((100% - 100cqw) / 2); }
-.arena #mission { left: calc((100% - 100cqw) / 2 + 1cqw); }
+.arena #mission { left: calc((100% - 100cqw) / 2 + 1cqw); max-width: 44cqw; }
+.arena #danger { min-width: min(290px,40cqw); }
 @media (pointer: coarse) {
   main:has(#game) { grid-template-rows: max(38px, 8%) minmax(0,1fr) max(36px, 9%); }
 }

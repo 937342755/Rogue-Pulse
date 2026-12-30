@@ -1,0 +1,9 @@
+Create exactly ONE square image (1024x1024).
+
+Style: premium 16-bit pixel art (SNES era), crisp visible chunky pixels, limited palette, strong dark outline, 3-tone cel shading, no smooth gradients, no blur. No text, no letters, no numbers, no logo, no watermark, no signature, no UI, no border, no frame, no grid.
+
+Subject: Rogue Pulse cybernetic boss monsters, front view, clearly FACING THE VIEWER: their face, gaze and chest turn straight toward the viewer; forward is out of the picture and their back is never visible. Iconic imposing compact machine deities in a neon arcade roguelike, strong dark contours, bright metallic highlights and clean graphic chunky silhouettes readable at small game scale.
+
+Size and position: one single figure, the top of the figure (including hair, headgear, raised weapons and effects) about 14 percent below the top edge of the canvas and its lowest point about 8 percent above the bottom edge (the figure about 78 percent of the canvas height), centred horizontally, generous empty green margin on every side, nothing touching or crossing the edges. The whole figure is drawn with solid, fully opaque pixels: no transparency, no semi-transparent glow, no soft aura, nothing blended with the background.
+
+Background: solid flat pure green #00FF00 everywhere outside the character, no shadow, no ground, no glow on the background.

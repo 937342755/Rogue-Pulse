@@ -1,0 +1,163 @@
+{
+  "schema": "generate2dsprite.master.v1",
+  "tool": {
+    "name": "master_still",
+    "version": "1.1.3"
+  },
+  "created": "2026-12-30T02:32:56.284Z",
+  "name": "bosses",
+  "subject": "Rogue Pulse cybernetic boss monsters",
+  "identity_recap": "Rogue Pulse cybernetic boss monsters (Iconic imposing compact machine deities in a neon arcade roguelike, strong dark contours, bright metallic highlights and clean graphic chunky silhouettes readable at small game scale)",
+  "facing": "front",
+  "view": "front view",
+  "finish": "pixel",
+  "class": "boss",
+  "framing": {
+    "canvas": [
+      1024,
+      1024
+    ],
+    "subject_height_px": 728,
+    "top_margin_px": 221,
+    "lead_px": 0,
+    "preset": "boss",
+    "subject_bbox": [
+      153,
+      221,
+      870,
+      949
+    ],
+    "anchor": [
+      416.5,
+      949.0
+    ],
+    "opaque_area_px": 305106,
+    "width_limited": false
+  },
+  "key": "#00FF00",
+  "files": {
+    "master": {
+      "path": "master.png",
+      "sha256": "fc28af9364d8daf3a09bbe7574ac803de0703676595c476d8cbff02ed5dd452e",
+      "bytes": 493900,
+      "size": [
+        1024,
+        1024
+      ]
+    },
+    "cutout": {
+      "path": "master_rgba.png",
+      "sha256": "6789c5ec9ad9d531be1025cc55e3e1dac46afff3db0cb62ef77aec43b766a63f",
+      "bytes": 583184,
+      "size": [
+        1024,
+        1024
+      ]
+    },
+    "source": {
+      "path": "source.png",
+      "sha256": "ecf041351b7fc0067cbfcf4a463690ff426ba203514d701fa246cc997327da56",
+      "bytes": 231534,
+      "size": [
+        362,
+        362
+      ]
+    },
+    "spec": {
+      "path": "spec.json",
+      "sha256": "3625bf781f93e16718f311d76c454501e50b86cf541bcdaf2187a3e525f7bddc",
+      "bytes": 865
+    },
+    "prompt": {
+      "path": "prompt.txt",
+      "sha256": "3bd5cb189850000cfc66c47f18b1e46930d36cc22476c817f9ca47c0a19ed564",
+      "bytes": 1369
+    }
+  },
+  "references": [],
+  "transform": {
+    "mapping": "master = scale * source + offset (continuous pixel coordinates: pixel i spans [i, i + 1))",
+    "source_size": [
+      362,
+      362
+    ],
+    "source_subject_bbox": [
+      18,
+      5,
+      337,
+      329
+    ],
+    "crop_box": [
+      12,
+      0,
+      343,
+      335
+    ],
+    "crop_margin_px": 6,
+    "scale": 2.246913580246914,
+    "offset": [
+      113.1728395061728,
+      209.76543209876542
+    ],
+    "canvas": [
+      1024,
+      1024
+    ],
+    "resampler": "lanczos",
+    "premultiplied": true,
+    "alpha_floor_px": 6395,
+    "subject_parts": 1,
+    "ignored_parts": 0,
+    "ignored_px": 0,
+    "source_touches": [],
+    "key_rgb": [
+      0,
+      255,
+      0
+    ]
+  },
+  "route": "host-image_gen",
+  "provenance": {
+    "command": "prompt",
+    "run": "../../../bosses/prompt",
+    "take": null,
+    "source_name": "0.png",
+    "source_sha256": "ecf041351b7fc0067cbfcf4a463690ff426ba203514d701fa246cc997327da56",
+    "media": null,
+    "media_cli_source": null,
+    "edit": null
+  },
+  "matte": {
+    "requested": "soft",
+    "key_estimate": {
+      "key": [
+        2.0,
+        249.0,
+        2.0
+      ],
+      "source": "border_median",
+      "valid": true,
+      "ring_share": 0.9934675141242938,
+      "coverage": 0.5327599890113245,
+      "distance_from_declared": 6.63
+    },
+    "quality": "soft",
+    "interior_despill": true,
+    "qa": {
+      "opaque_key_px": 0,
+      "outer_ring_spill_fraction": 0.0,
+      "semitransparent_fraction": 0.036569822543220366,
+      "enclosed_key_pockets": 0,
+      "key_hued_px": 0,
+      "visible_px": 61198
+    },
+    "key_choice": {
+      "status": "ok",
+      "overlap_share": 0.0,
+      "rule": "reject a key when more than 0.5% of subject pixels have key dominance >= 40; first acceptable candidate wins"
+    }
+  },
+  "warnings": [
+    "the subject is upscaled x2.25 (324 px source height): detail will be soft; ask the route for a larger figure"
+  ]
+}

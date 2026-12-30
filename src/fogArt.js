@@ -1,9 +1,14 @@
 import { eliteArt, drawEliteSignals } from './eliteArt.js';
 import { populations, mobImage } from './data/mobs.js';
+import { keeperFrames, keeperPose } from './keeperMotion.js';
+import { actionFrames, bossPose } from './bossMotion.js';
 
 // 雾林基础素材与跨层精英共用缓存和离线包。
 export const fogKinds = ['grunt', 'ranged', 'elite', 'boss'];
-export const enemyImages = [...fogKinds, ...Object.values(eliteArt),
+export const bossImages = ['boss', 'boss-scorpion', 'boss-medusa', 'boss-furnace', 'boss-warden', 'boss-core'];
+const openCore = 'boss-open';
+export const enemyImages = [...fogKinds, ...bossImages.slice(1), openCore, ...keeperFrames, ...Object.values(eliteArt),
+  ...Object.values(actionFrames).flat(),
   ...populations.flatMap((group, i) => Object.keys(group).map(role => mobImage(i+1, role)))];
 const embedded = typeof __FOG_PNG__ === 'undefined' ? null : __FOG_PNG__;
 const cache = new Map();
@@ -27,7 +32,8 @@ export function drawEnemySprite(ctx, state, enemy) {
   const { kind, r, x, y } = enemy;
   const boss = kind === 'boss';
   const elite = kind === 'elite';
-  const id = elite && Object.hasOwn(eliteArt, enemy.role) ? eliteArt[enemy.role]
+  const id = boss ? bossImages[state.floor - 1]
+    : elite && Object.hasOwn(eliteArt, enemy.role) ? eliteArt[enemy.role]
     : mobImage(state.floor, kind, enemy.reinforced);
   let image = id && sprite(id);
   const ready = image?.complete && image.naturalWidth > 0;
@@ -36,13 +42,28 @@ export function drawEnemySprite(ctx, state, enemy) {
     image = sprite(kind);
     if (!image.complete || !image.naturalWidth) return false;
   }
+  // 在装甲闭合时预加载展开图。沿用伤害计算的弱点时钟，不另开计时器。
+  const exposed = enemy.zeroCore && enemy.weakUntil > enemy.age;
+  if (boss && enemy.zeroCore) {
+    const open = sprite(openCore);
+    if (exposed && open.complete && open.naturalWidth) image = open;
+  }
+  if (boss) {
+    const frames = state.floor === 1 ? keeperFrames : actionFrames[state.floor];
+    // 整组就绪后再取帧，避免首次播放时与静态图交替。
+    if (!cache.has(frames[0])) frames.forEach(sprite);
+    if (frames.every(key => cache.get(key).naturalWidth > 0)) {
+      const pose = state.floor === 1 ? keeperPose(enemy) : bossPose(state.floor, enemy);
+      if (pose != null) image = sprite(frames[pose]);
+    }
+  }
   const charging = enemy.windup || enemy.action?.time > 0 || enemy.hazards?.length;
   const pulse = Math.sin(state.elapsed * (charging ? 14 : 4) + x * 0.01);
   ctx.save();
   ctx.translate(Math.round(x), Math.round(y));
   ctx.imageSmoothingEnabled = false;
   // 断开的弧光标记蓄力与首领阶段，不用实心光球模拟子弹。
-  if (boss || charging) {
+  if ((boss || charging) && !enemy.zeroCore) {
     const count = boss ? 2 + enemy.phase : 3;
     const radius = r + (boss ? 7 : 5) + pulse * 2;
     ctx.lineWidth = charging ? 3 : 2;
@@ -54,15 +75,17 @@ export function drawEnemySprite(ctx, state, enemy) {
       ctx.stroke();
     }
   }
-  const size = ready && !elite ? (enemy.reinforced ? 48 : 42) : enemy.enhanced ? 92 : 80;
-  const hover = kind === 'ranged' || boss ? Math.round(pulse * 1.5) : 0;
+  const size = boss ? image.naturalWidth : ready && !elite ? (enemy.reinforced ? 48 : 42) : enemy.enhanced ? 92 : 80;
+  const floating = kind === 'ranged' || (boss && [3,5].includes(state.floor));
+  const hover = floating ? Math.round(pulse * 1.5) : 0;
   ctx.drawImage(image, -size / 2, -size / 2 + hover, size, size);
   if (ready && elite) drawEliteSignals(ctx, enemy, state.elapsed, size / 80);
-  if (elite || boss) {
+  if (elite) {
     ctx.fillStyle = '#180e27';
-    ctx.fillRect(-r-1, -r-12, r*2+2, 5);
-    ctx.fillStyle = boss ? '#ff547d' : enemy.enhanced ? '#ffc251' : '#ca85ff';
-    ctx.fillRect(-r, -r-11, 2*r*enemy.hp/ enemy.maxHp, 3);
+    const barY = -r-12;
+    ctx.fillRect(-r-1, barY, r*2+2, 5);
+    ctx.fillStyle = enemy.enhanced ? '#ffc251' : '#ca85ff';
+    ctx.fillRect(-r, barY+1, 2*r*enemy.hp/ enemy.maxHp, 3);
   }
   const mark = enemy.hitIn ? '#fff' : enemy.critical ? '#ffe24a' : enemy.frozen || enemy.slowIn
     ? '#91eaff' : enemy.burning ? '#ff8228' : enemy.reinforced ? '#ffbc72' : null;

@@ -1,6 +1,8 @@
 import { campaign, enemies } from './data/balance.js';
 import { distance } from './math.js';
 import { zeroRules } from './data/zeroSector.js';
+import { keeperCue } from './keeperMotion.js';
+import { furnaceImpact } from './bossMotion.js';
 
 // 每层依次列出开场招式、二阶段追加招式。暴走时强化招式组合。
 const patterns = [
@@ -13,6 +15,7 @@ const patterns = [
 ];
 
 function volley(state, boss, angle, count, spacing, speed, power) {
+  if (state.floor === 1) keeperCue(boss, 'fire');
   for (let i = 0; i < count; i++) {
     const a = angle + (i - (count - 1) / 2) * spacing;
     const v = speed * enemies.projectileSpeedRate;
@@ -89,6 +92,7 @@ function updateHazards(state, boss, dt) {
     h.time += dt;
     if (h.shape === 'dash' || h.jump || h.spin) boss.busy = true;
     if (h.time < 0) return true;
+    if (state.floor === 1 && h.shape === 'disk') keeperCue(boss, 'slam');
     const active = Math.min(dt, h.time);
     if (h.shape === 'fanShot') {
       volley(state, boss, h.angle, boss.phase === 3 ? 7 : 5, 0.24, 175, h.power);
@@ -99,6 +103,7 @@ function updateHazards(state, boss, dt) {
       return false;
     }
     if (h.jump) {
+      if (state.floor === 4) furnaceImpact(boss);
       boss.x = h.x;
       boss.y = h.y;
       if (h.repeat) pending.push({ ...h, x: player.x, y: player.y, time: -h.delay, repeat: h.repeat - 1 });

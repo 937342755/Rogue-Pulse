@@ -1,3 +1,4 @@
+import { bossKillsNeeded } from '../src/expedition.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { qualityBySource, qualityWeights, validateQualityTables, eliteRelicChance } from '../src/data/loot.js';
@@ -105,7 +106,7 @@ test('aftermath keeps the existing loot decay, ordinary drops and boss reward pa
 
 function bossState(floor,danger){
   const s=createRound({});s.floor=floor;s.danger=danger;enterFloor(s);
-  s.floorKills=200;s.hasBossKey=true;s.effects.crit=0;
+  s.floorKills = bossKillsNeeded(s);s.hasBossKey=true;s.effects.crit=0;
   if(s.zeroSector)s.zeroSector.stations.forEach(o=>{o.status='complete'});
   summonBoss(s);
   return s;

@@ -28,7 +28,6 @@
         <progress id="xp-bar" aria-label="经验" value="0" max="5" style="--fill: #a8e581"></progress>
       </div>
       <div id="mission">
-        <div id="objective" hidden></div>
         <div id="boss-unlock" hidden><strong id="boss-unlock-label"></strong><progress id="boss-unlock-bar" aria-label="首领解锁进度"></progress></div>
         <div id="danger" hidden>
           <div><strong id="danger-label"></strong><span id="danger-next"></span></div>
@@ -36,7 +35,6 @@
           <div id="danger-info"></div>
         </div>
       </div>
-      <div id="prompt" hidden></div>
       <div id="relay-hud" hidden>
         <div id="relay-dial" role="progressbar" aria-label="信标充能" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
           <strong id="relay-percent" aria-hidden="true"></strong>
@@ -44,17 +42,22 @@
         <strong id="relay-label">信标充能</strong>
         <small id="relay-instruction"></small>
       </div>
-      <div id="floor-intro" hidden>
-        <strong>探索异动 · 定位信标 · 平复失序</strong>
-        <small>寻找钥匙，完成击杀目标后开启信标</small>
+      <div id="boss-hp" hidden><div><strong></strong><span></span></div><div class="boss-track"><i></i></div></div>
+      <div id="field-notices">
+        <div id="ground-item" hidden>
+          <strong id="ground-item-name"></strong>
+          <small id="ground-item-action"></small><div id="ground-effect"></div>
+        </div>
+        <aside id="relic-toast" hidden role="status">
+          <strong id="relic-toast-name"></strong><div id="pickup-effect"></div>
+        </aside>
+        <div id="prompt" hidden></div>
+        <div id="objective" hidden></div>
+        <div id="floor-intro" hidden>
+          <strong>探索异动 · 定位信标 · 平复失序</strong>
+          <small>寻找钥匙，完成击杀目标后开启信标</small>
+        </div>
       </div>
-      <div id="ground-item" hidden>
-        <strong id="ground-item-name"></strong>
-        <small id="ground-item-action"></small>
-      </div>
-      <aside id="relic-toast" hidden role="status">
-        <strong id="relic-toast-name"></strong>
-      </aside>
       <div id="touch-controls" hidden role="group" aria-label="触屏操作">
         <div id="joystick" role="img" aria-label="拖动摇杆移动"><span aria-hidden="true"></span></div>
         <div class="touch-actions">

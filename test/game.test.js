@@ -623,6 +623,7 @@ test('core reward is offered once at the third rest area and does not consume le
 test('hat explosions and R piercing require the selected ranks and reset next run', () => {
   for (const rank of [0, 1, 2]) {
     const state = createRound(progress);
+    state.effects.crit = 0; // 这里单测基础伤害，范围暴击另测。
     state.talentRanks = { hatBlast: rank, overPierce: rank };
     const target = enemyAt(state.player.x + 70, state.player.y);
     state.enemies = [target];
@@ -1479,7 +1480,7 @@ test('all bosses cycle through live hazards and retain health fraction on danger
     approach(state, 'gate');
     state.hasBossKey = true;
     if (state.zeroSector) state.zeroSector.stations.forEach(s => { s.status = 'complete'; });
-    state.floorKills = 200;
+    state.floorKills = bossKillsNeeded(state);
     interact(state);
     const boss = state.boss;
     boss.hp *= 0.2;

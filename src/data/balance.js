@@ -50,7 +50,7 @@ export const campaign = {
   // 沿用信标与无工坊的远征模式。局内天赋由 progression.js 单独结算。
   relicBuild: true,
   danger: { baseInterval: 60, intervals: [[12, 10], [8, 15], [5, 20], [3, 30]], healthPerLevel: 0.04, damagePerLevel: 0.02, speedPerLevel: 0.008, maxSpeedBonus: 0.3 },
-  bossUnlockKills: [200, 200, 200, 200, 200, 200],
+  bossUnlockKills: [200, 300, 500, 700, 1000, 200],
   keyHintAfter: 150,
   priceGrowth: 0.12, goldPerXp: 5,
   cores: { eliteChance: 0.3, elite: [1, 1, 2, 2, 3, 3], boss: [5, 7, 9, 11, 13, 15],

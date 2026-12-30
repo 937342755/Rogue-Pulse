@@ -1,0 +1,883 @@
+{
+  "schema": "generate2dmap.prop_pack.v2",
+  "tool": {
+    "name": "extract_prop_pack",
+    "version": "1.1.3"
+  },
+  "input": "../keeper.png",
+  "source_size": [
+    1254,
+    1254
+  ],
+  "source_sha256": "7e6ba38cffc35f1d4b3c3bf3732f17eb6c8156ffa4aadb9d00a7a6c9665bef8b",
+  "source_mode": "RGB",
+  "layout_mode": "grid",
+  "boxes_file": null,
+  "labels_file": null,
+  "background_mode": "chroma_key",
+  "art_source": "host_image",
+  "rows": 3,
+  "cols": 3,
+  "threshold": 100,
+  "edge_threshold": 150,
+  "despill_radius": 3,
+  "despill": {
+    "mode": "edge",
+    "applied": "edge",
+    "radius": 3,
+    "margin": 12,
+    "changed_px": 0
+  },
+  "hygiene": {
+    "mode": "both",
+    "floor": 150,
+    "solid_min": 32,
+    "attach_radius": 2,
+    "connectivity": 8,
+    "floor_px": 0,
+    "detached_px": 0,
+    "detached_components": 0,
+    "max_removed_alpha": 0
+  },
+  "alpha_floor": 150,
+  "alpha_floor_pixels_removed": 0,
+  "trim_border": 0,
+  "edge_clean_depth": 2,
+  "component_mode": "largest",
+  "component_padding": 8,
+  "min_component_area": "auto",
+  "edge_touch_margin": 0,
+  "geometry": {
+    "connectivity": 8,
+    "alpha_geometry_threshold": 16,
+    "anchor_mode": "center",
+    "support_band_fraction": 0.25,
+    "anchor_rounding": "whole pixels, half-up",
+    "grid_rounding": "exact",
+    "keep_canvas": false,
+    "world_scale": null
+  },
+  "accepted": [
+    {
+      "index": 0,
+      "label": "left",
+      "display_name": "left",
+      "status": "accepted",
+      "image": "left/prop.png",
+      "sha256": "a6d323b7bc2c69776c39b9f64e963f064628805dcbd1f9a5c0d19f2885e2701d",
+      "output_size": [
+        418,
+        418
+      ],
+      "grid": [
+        0,
+        0
+      ],
+      "cell_box": [
+        0,
+        0,
+        418,
+        418
+      ],
+      "source_box": [
+        0,
+        0,
+        418,
+        418
+      ],
+      "source_rect": [
+        0,
+        0,
+        418,
+        418
+      ],
+      "trim_offset": [
+        0,
+        0
+      ],
+      "padding": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "anchor_px": [
+        209,
+        209
+      ],
+      "anchor_source": "measured",
+      "component_mode": "largest",
+      "component_count": 1,
+      "min_component_area": 100,
+      "trim_applied": 0,
+      "crop_bbox": [
+        0,
+        0,
+        418,
+        418
+      ],
+      "padded_crop_bbox": [
+        0,
+        0,
+        418,
+        418
+      ],
+      "selected_component_area": 174724,
+      "selected_component_bbox": [
+        0,
+        0,
+        418,
+        418
+      ],
+      "kept_area": 174724,
+      "dropped_components": 0,
+      "dropped_area": 0,
+      "edge_touch": true,
+      "edge_fringe_px": 0
+    },
+    {
+      "index": 1,
+      "label": "pass",
+      "display_name": "pass",
+      "status": "accepted",
+      "image": "pass/prop.png",
+      "sha256": "e139d455945a721472e433a97c94ed0bd7e7214915d43de4548247fb8e27e8c1",
+      "output_size": [
+        418,
+        418
+      ],
+      "grid": [
+        0,
+        1
+      ],
+      "cell_box": [
+        418,
+        0,
+        836,
+        418
+      ],
+      "source_box": [
+        418,
+        0,
+        836,
+        418
+      ],
+      "source_rect": [
+        418,
+        0,
+        836,
+        418
+      ],
+      "trim_offset": [
+        0,
+        0
+      ],
+      "padding": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "anchor_px": [
+        209,
+        209
+      ],
+      "anchor_source": "measured",
+      "component_mode": "largest",
+      "component_count": 1,
+      "min_component_area": 100,
+      "trim_applied": 0,
+      "crop_bbox": [
+        0,
+        0,
+        418,
+        418
+      ],
+      "padded_crop_bbox": [
+        0,
+        0,
+        418,
+        418
+      ],
+      "selected_component_area": 174724,
+      "selected_component_bbox": [
+        0,
+        0,
+        418,
+        418
+      ],
+      "kept_area": 174724,
+      "dropped_components": 0,
+      "dropped_area": 0,
+      "edge_touch": true,
+      "edge_fringe_px": 0
+    },
+    {
+      "index": 2,
+      "label": "right",
+      "display_name": "right",
+      "status": "accepted",
+      "image": "right/prop.png",
+      "sha256": "bbf07a37358190baea7d330a6a777e35c8701fa257fdc28478bf47ffd88a71fd",
+      "output_size": [
+        418,
+        418
+      ],
+      "grid": [
+        0,
+        2
+      ],
+      "cell_box": [
+        836,
+        0,
+        1254,
+        418
+      ],
+      "source_box": [
+        836,
+        0,
+        1254,
+        418
+      ],
+      "source_rect": [
+        836,
+        0,
+        1254,
+        418
+      ],
+      "trim_offset": [
+        0,
+        0
+      ],
+      "padding": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "anchor_px": [
+        209,
+        209
+      ],
+      "anchor_source": "measured",
+      "component_mode": "largest",
+      "component_count": 1,
+      "min_component_area": 100,
+      "trim_applied": 0,
+      "crop_bbox": [
+        0,
+        0,
+        418,
+        418
+      ],
+      "padded_crop_bbox": [
+        0,
+        0,
+        418,
+        418
+      ],
+      "selected_component_area": 174724,
+      "selected_component_bbox": [
+        0,
+        0,
+        418,
+        418
+      ],
+      "kept_area": 174724,
+      "dropped_components": 0,
+      "dropped_area": 0,
+      "edge_touch": true,
+      "edge_fringe_px": 0
+    },
+    {
+      "index": 3,
+      "label": "brace",
+      "display_name": "brace",
+      "status": "accepted",
+      "image": "brace/prop.png",
+      "sha256": "6e8ca50b89fdf95189f3557588eea2f1411c908d5fa90a791f613d136775b2a3",
+      "output_size": [
+        418,
+        418
+      ],
+      "grid": [
+        1,
+        0
+      ],
+      "cell_box": [
+        0,
+        418,
+        418,
+        836
+      ],
+      "source_box": [
+        0,
+        418,
+        418,
+        836
+      ],
+      "source_rect": [
+        0,
+        418,
+        418,
+        836
+      ],
+      "trim_offset": [
+        0,
+        0
+      ],
+      "padding": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "anchor_px": [
+        209,
+        209
+      ],
+      "anchor_source": "measured",
+      "component_mode": "largest",
+      "component_count": 1,
+      "min_component_area": 100,
+      "trim_applied": 0,
+      "crop_bbox": [
+        0,
+        0,
+        418,
+        418
+      ],
+      "padded_crop_bbox": [
+        0,
+        0,
+        418,
+        418
+      ],
+      "selected_component_area": 174724,
+      "selected_component_bbox": [
+        0,
+        0,
+        418,
+        418
+      ],
+      "kept_area": 174724,
+      "dropped_components": 0,
+      "dropped_area": 0,
+      "edge_touch": true,
+      "edge_fringe_px": 0
+    },
+    {
+      "index": 4,
+      "label": "crouch",
+      "display_name": "crouch",
+      "status": "accepted",
+      "image": "crouch/prop.png",
+      "sha256": "3d87ee05422cc6a267b5009c5bac069e625be14c7433b9341629dcc8da5aac7b",
+      "output_size": [
+        418,
+        418
+      ],
+      "grid": [
+        1,
+        1
+      ],
+      "cell_box": [
+        418,
+        418,
+        836,
+        836
+      ],
+      "source_box": [
+        418,
+        418,
+        836,
+        836
+      ],
+      "source_rect": [
+        418,
+        418,
+        836,
+        836
+      ],
+      "trim_offset": [
+        0,
+        0
+      ],
+      "padding": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "anchor_px": [
+        209,
+        209
+      ],
+      "anchor_source": "measured",
+      "component_mode": "largest",
+      "component_count": 1,
+      "min_component_area": 100,
+      "trim_applied": 0,
+      "crop_bbox": [
+        0,
+        0,
+        418,
+        418
+      ],
+      "padded_crop_bbox": [
+        0,
+        0,
+        418,
+        418
+      ],
+      "selected_component_area": 174724,
+      "selected_component_bbox": [
+        0,
+        0,
+        418,
+        418
+      ],
+      "kept_area": 174724,
+      "dropped_components": 0,
+      "dropped_area": 0,
+      "edge_touch": true,
+      "edge_fringe_px": 0
+    },
+    {
+      "index": 5,
+      "label": "dash",
+      "display_name": "dash",
+      "status": "accepted",
+      "image": "dash/prop.png",
+      "sha256": "5a55815c060d36ad29c62ad0019f85de6e12f02e081e83dbcae0974f9b561490",
+      "output_size": [
+        418,
+        418
+      ],
+      "grid": [
+        1,
+        2
+      ],
+      "cell_box": [
+        836,
+        418,
+        1254,
+        836
+      ],
+      "source_box": [
+        836,
+        418,
+        1254,
+        836
+      ],
+      "source_rect": [
+        836,
+        418,
+        1254,
+        836
+      ],
+      "trim_offset": [
+        0,
+        0
+      ],
+      "padding": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "anchor_px": [
+        209,
+        209
+      ],
+      "anchor_source": "measured",
+      "component_mode": "largest",
+      "component_count": 1,
+      "min_component_area": 100,
+      "trim_applied": 0,
+      "crop_bbox": [
+        0,
+        0,
+        418,
+        418
+      ],
+      "padded_crop_bbox": [
+        0,
+        0,
+        418,
+        418
+      ],
+      "selected_component_area": 174724,
+      "selected_component_bbox": [
+        0,
+        0,
+        418,
+        418
+      ],
+      "kept_area": 174724,
+      "dropped_components": 0,
+      "dropped_area": 0,
+      "edge_touch": true,
+      "edge_fringe_px": 0
+    },
+    {
+      "index": 6,
+      "label": "raise",
+      "display_name": "raise",
+      "status": "accepted",
+      "image": "raise/prop.png",
+      "sha256": "fd4f88cf48f660fa723703b7029a2c9f53db44d3c98dc9d2e1efccd7ddc5f127",
+      "output_size": [
+        418,
+        418
+      ],
+      "grid": [
+        2,
+        0
+      ],
+      "cell_box": [
+        0,
+        836,
+        418,
+        1254
+      ],
+      "source_box": [
+        0,
+        836,
+        418,
+        1254
+      ],
+      "source_rect": [
+        0,
+        836,
+        418,
+        1254
+      ],
+      "trim_offset": [
+        0,
+        0
+      ],
+      "padding": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "anchor_px": [
+        209,
+        209
+      ],
+      "anchor_source": "measured",
+      "component_mode": "largest",
+      "component_count": 1,
+      "min_component_area": 100,
+      "trim_applied": 0,
+      "crop_bbox": [
+        0,
+        0,
+        418,
+        418
+      ],
+      "padded_crop_bbox": [
+        0,
+        0,
+        418,
+        418
+      ],
+      "selected_component_area": 174724,
+      "selected_component_bbox": [
+        0,
+        0,
+        418,
+        418
+      ],
+      "kept_area": 174724,
+      "dropped_components": 0,
+      "dropped_area": 0,
+      "edge_touch": true,
+      "edge_fringe_px": 0
+    },
+    {
+      "index": 7,
+      "label": "slam",
+      "display_name": "slam",
+      "status": "accepted",
+      "image": "slam/prop.png",
+      "sha256": "86042fafe719730507f818263812b75acf1c9fad6cb08ea0897449b7a9a9e89c",
+      "output_size": [
+        418,
+        418
+      ],
+      "grid": [
+        2,
+        1
+      ],
+      "cell_box": [
+        418,
+        836,
+        836,
+        1254
+      ],
+      "source_box": [
+        418,
+        836,
+        836,
+        1254
+      ],
+      "source_rect": [
+        418,
+        836,
+        836,
+        1254
+      ],
+      "trim_offset": [
+        0,
+        0
+      ],
+      "padding": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "anchor_px": [
+        209,
+        209
+      ],
+      "anchor_source": "measured",
+      "component_mode": "largest",
+      "component_count": 1,
+      "min_component_area": 100,
+      "trim_applied": 0,
+      "crop_bbox": [
+        0,
+        0,
+        418,
+        418
+      ],
+      "padded_crop_bbox": [
+        0,
+        0,
+        418,
+        418
+      ],
+      "selected_component_area": 174724,
+      "selected_component_bbox": [
+        0,
+        0,
+        418,
+        418
+      ],
+      "kept_area": 174724,
+      "dropped_components": 0,
+      "dropped_area": 0,
+      "edge_touch": true,
+      "edge_fringe_px": 0
+    },
+    {
+      "index": 8,
+      "label": "fire",
+      "display_name": "fire",
+      "status": "accepted",
+      "image": "fire/prop.png",
+      "sha256": "db32425abd60e53c94e4a6c626752c86b3ad6a549c8b0ec4ca5923ab590cbb9f",
+      "output_size": [
+        418,
+        418
+      ],
+      "grid": [
+        2,
+        2
+      ],
+      "cell_box": [
+        836,
+        836,
+        1254,
+        1254
+      ],
+      "source_box": [
+        836,
+        836,
+        1254,
+        1254
+      ],
+      "source_rect": [
+        836,
+        836,
+        1254,
+        1254
+      ],
+      "trim_offset": [
+        0,
+        0
+      ],
+      "padding": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "anchor_px": [
+        209,
+        209
+      ],
+      "anchor_source": "measured",
+      "component_mode": "largest",
+      "component_count": 1,
+      "min_component_area": 100,
+      "trim_applied": 0,
+      "crop_bbox": [
+        0,
+        0,
+        418,
+        418
+      ],
+      "padded_crop_bbox": [
+        0,
+        0,
+        418,
+        418
+      ],
+      "selected_component_area": 174714,
+      "selected_component_bbox": [
+        0,
+        0,
+        418,
+        418
+      ],
+      "kept_area": 174714,
+      "dropped_components": 0,
+      "dropped_area": 10,
+      "edge_touch": true,
+      "edge_fringe_px": 0
+    }
+  ],
+  "rejected": [],
+  "edge_touch_props": [
+    "left",
+    "pass",
+    "right",
+    "brace",
+    "crouch",
+    "dash",
+    "raise",
+    "slam",
+    "fire"
+  ],
+  "warnings": [
+    "props touch a cell edge (possible clipping): ['left', 'pass', 'right', 'brace', 'crouch', 'dash', 'raise', 'slam', 'fire']"
+  ],
+  "qa": {
+    "status": "warn",
+    "method": "legacy #FF00FF key (100/150) and edge despill radius 3; alpha hygiene both; 8-connected components (largest); checks measured on the published pixels",
+    "notProven": [
+      "that each label names the art in its cell or box",
+      "that a prop is complete: clipping is detected only where art meets the cell edge",
+      "keyed-edge quality beyond the edge fringe count",
+      "that anchors and suggested footprints match gameplay contact (both are measured from alpha)",
+      "runtime placement, collision or occlusion"
+    ],
+    "checks": [
+      {
+        "id": "accepted",
+        "status": "pass",
+        "value": 9,
+        "threshold": ">= 1"
+      },
+      {
+        "id": "edge_touch",
+        "status": "warn",
+        "value": [
+          "left",
+          "pass",
+          "right",
+          "brace",
+          "crouch",
+          "dash",
+          "raise",
+          "slam",
+          "fire"
+        ],
+        "threshold": 0
+      },
+      {
+        "id": "dropped_area",
+        "status": "pass",
+        "value": {
+          "fire": 0.0001
+        },
+        "threshold": 0.01
+      },
+      {
+        "id": "strategy_aspect",
+        "status": "pass",
+        "value": [],
+        "threshold": 1.6
+      },
+      {
+        "id": "edge_fringe",
+        "status": "pass",
+        "value": 0.0,
+        "threshold": 0.02
+      }
+    ],
+    "inputs": [
+      {
+        "path": "../keeper.png",
+        "sha256": "7e6ba38cffc35f1d4b3c3bf3732f17eb6c8156ffa4aadb9d00a7a6c9665bef8b",
+        "bytes": 1908253
+      }
+    ],
+    "outputs": [
+      {
+        "path": "left/prop.png",
+        "sha256": "a6d323b7bc2c69776c39b9f64e963f064628805dcbd1f9a5c0d19f2885e2701d",
+        "bytes": 231222
+      },
+      {
+        "path": "pass/prop.png",
+        "sha256": "e139d455945a721472e433a97c94ed0bd7e7214915d43de4548247fb8e27e8c1",
+        "bytes": 232836
+      },
+      {
+        "path": "right/prop.png",
+        "sha256": "bbf07a37358190baea7d330a6a777e35c8701fa257fdc28478bf47ffd88a71fd",
+        "bytes": 231768
+      },
+      {
+        "path": "brace/prop.png",
+        "sha256": "6e8ca50b89fdf95189f3557588eea2f1411c908d5fa90a791f613d136775b2a3",
+        "bytes": 229326
+      },
+      {
+        "path": "crouch/prop.png",
+        "sha256": "3d87ee05422cc6a267b5009c5bac069e625be14c7433b9341629dcc8da5aac7b",
+        "bytes": 218000
+      },
+      {
+        "path": "dash/prop.png",
+        "sha256": "5a55815c060d36ad29c62ad0019f85de6e12f02e081e83dbcae0974f9b561490",
+        "bytes": 225120
+      },
+      {
+        "path": "raise/prop.png",
+        "sha256": "fd4f88cf48f660fa723703b7029a2c9f53db44d3c98dc9d2e1efccd7ddc5f127",
+        "bytes": 250893
+      },
+      {
+        "path": "slam/prop.png",
+        "sha256": "86042fafe719730507f818263812b75acf1c9fad6cb08ea0897449b7a9a9e89c",
+        "bytes": 231040
+      },
+      {
+        "path": "fire/prop.png",
+        "sha256": "db32425abd60e53c94e4a6c626752c86b3ad6a549c8b0ec4ca5923ab590cbb9f",
+        "bytes": 252079
+      }
+    ],
+    "tool": {
+      "name": "extract_prop_pack",
+      "version": "1.1.3"
+    }
+  }
+}

@@ -40,7 +40,7 @@ export const runTalents = {
 
   hatBlast: {
     skill: 'e', route: '诱爆', name: '爆破帽檐', tier: 'rare', starter: true,
-    ranks: ['E 的帽子消失时爆炸，造成 4 点基础范围伤害。', '帽子爆炸造成 4 点基础伤害，0.4 秒后原地再炸一次，威力为首次的 50%。']
+    ranks: ['E 的帽子消失时爆炸，造成 400 点基础范围伤害。', '帽子爆炸造成 400 点基础伤害，0.4 秒后原地再炸一次，威力为首次的 50%。']
   },
   hatBeacon: {
     skill: 'e', route: '诱爆', name: '诱饵标记', tier: 'rare', standalone: true,
@@ -52,7 +52,7 @@ export const runTalents = {
   },
   primeHat: {
     skill: 'e', route: '诱爆', name: '引线充能', tier: 'epic',
-    ranks: ['普攻命中帽子范围内的敌人，为爆炸增加 1 点基础伤害。每轮至多一次，每顶帽子最多 3 点。']
+    ranks: ['普攻命中帽子范围内的敌人，为爆炸增加 100 点基础伤害。每轮至多一次，每顶帽子最多 300 点。']
   },
   dualDecoy: {
     skill: 'e', route: '诱爆', name: '双面诱饵', tier: 'red',

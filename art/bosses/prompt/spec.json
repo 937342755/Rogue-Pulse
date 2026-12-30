@@ -1,0 +1,22 @@
+{
+  "schema": "generate2dsprite.master_spec.v1",
+  "name": "bosses",
+  "subject": "Rogue Pulse cybernetic boss monsters",
+  "identity": "Iconic imposing compact machine deities in a neon arcade roguelike, strong dark contours, bright metallic highlights and clean graphic chunky silhouettes readable at small game scale.",
+  "pose": null,
+  "recap": null,
+  "facing": "front",
+  "facing_parts": null,
+  "view": null,
+  "class": "boss",
+  "finish": "pixel",
+  "key": "#00FF00",
+  "genre": null,
+  "pronoun": "they",
+  "identity_ref": null,
+  "style_ref": null,
+  "allowed_text": null,
+  "extra_bans": [],
+  "opaque_parts": null,
+  "extra": null
+}

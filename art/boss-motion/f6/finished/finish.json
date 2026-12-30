@@ -1,0 +1,340 @@
+{
+  "schema": "video2dsprite.finish.v1",
+  "tool": {
+    "name": "finish_frames",
+    "version": "1.1.3"
+  },
+  "mode": "pixel",
+  "clip": "actions",
+  "character": "floor-6",
+  "role": "boss",
+  "source": {
+    "frames": "../input",
+    "count": 4,
+    "size": [
+      512,
+      512
+    ],
+    "pattern": "*.png",
+    "registration": null
+  },
+  "rest": {
+    "frame": 0,
+    "topPx": 86,
+    "feetPx": 427,
+    "heightPx": 341,
+    "areaPx": 82496,
+    "stanceX": 240.0,
+    "centroid": [
+      256.18094210628396,
+      255.99974544220325
+    ],
+    "minRun": 6
+  },
+  "anchorMode": "center",
+  "anchorSource": [
+    256.18094210628396,
+    255.99974544220325
+  ],
+  "scale": 0.20527859237536658,
+  "scaleSource": "target-height",
+  "targetHeight": 70.0,
+  "scaleRef": null,
+  "size": [
+    88,
+    88
+  ],
+  "anchor": [
+    44,
+    44
+  ],
+  "canvas": {
+    "size": [
+      88,
+      88
+    ],
+    "anchor": [
+      44,
+      44
+    ],
+    "requestedAnchor": [
+      44,
+      44
+    ]
+  },
+  "engine": {
+    "sourceSize": [
+      88,
+      88
+    ],
+    "sourceAnchor": [
+      44,
+      44
+    ],
+    "sampling": "nearest",
+    "pixelArt": true,
+    "note": "engine_export.py package --clean-dir <out>/frames --source-size W,H --source-anchor X,Y (no --registration; add --pixel-art --sampling nearest for pixel and hibit)"
+  },
+  "resampler": "box",
+  "restOutput": {
+    "heightPx": 70.0,
+    "areaPx": 3476.324,
+    "bodyHeightPx": 70.0,
+    "outlinePx": 0,
+    "measuredHeightPx": 70,
+    "measuredAreaPx": 3472
+  },
+  "displaySizes": [
+    {
+      "label": "1x",
+      "dir": "frames",
+      "scale": 0.20527859237536658,
+      "size": [
+        88,
+        88
+      ],
+      "anchor": [
+        44,
+        44
+      ],
+      "targetHeight": 70.0,
+      "flicker": {
+        "pairs": 3,
+        "alphaFlipsPerPair": 36.667,
+        "indexFlipsPerPair": 2640.333,
+        "noiseFlipsPerPair": 152.333,
+        "edgeFlipsPerPair": 0.333
+      },
+      "alphaBinary": true
+    }
+  ],
+  "palette": {
+    "path": "palette.json",
+    "sha256": "cfaafe1821d0dd763d7cd8a6e83e983f17184041a42ad1576601de4ebd4ae5ba",
+    "bytes": 1542,
+    "colors": 36,
+    "built": true,
+    "reserved": 0,
+    "transparentIndex": 255
+  },
+  "pixel": {
+    "alphaThreshold": 0.5,
+    "dither": false,
+    "loopPolicy": "oneshot",
+    "margin": 0.0004,
+    "alphaBand": [
+      0.4,
+      0.6
+    ],
+    "orphans": 2,
+    "despeckle": true,
+    "downscale": "crisp",
+    "supersample": 4,
+    "lift": {
+      "contrast": 1.0,
+      "saturation": 1.0,
+      "pivotL": 0.48403
+    },
+    "outline": "none",
+    "outlinePx": 0,
+    "featureDeltaL": 0.22,
+    "shadeGap": 0.04,
+    "shadeMerged": 12,
+    "coloursPerFrameMax": 36,
+    "noiseFlipReduction": 0.1394,
+    "perFrameNearest": {
+      "pairs": 3,
+      "alphaFlipsPerPair": 46.333,
+      "indexFlipsPerPair": 2714.333,
+      "noiseFlipsPerPair": 177.0,
+      "edgeFlipsPerPair": 1.333
+    },
+    "heldIndexPx": 288,
+    "heldAlphaPx": 45,
+    "lonePixelsFixed": 3498
+  },
+  "hibit": null,
+  "colourLock": null,
+  "indexedSheet": null,
+  "loopPolicy": "oneshot",
+  "frames": [
+    {
+      "file": "frames/action-6-0.png",
+      "sha256": "b916928e4f7704c035343b54e5cefe7c35be122cafdfc7a759ad2c7eed7e5bd2",
+      "sourceFile": "action-6-0.png",
+      "sourceSha256": "622e151b1e6049f1fd49e40e9cdf509f95dbb2f782fd47641db964c37e897c77",
+      "opaquePx": 3472
+    },
+    {
+      "file": "frames/action-6-1.png",
+      "sha256": "8a4b9a7130c2b107706172f2b5ffe5c9c9e431cb1eb9ee87fe185475f9ed8b66",
+      "sourceFile": "action-6-1.png",
+      "sourceSha256": "f5414011e2b700918542aaf80987fd4a5e8ef2dac64253c57d5d4a1cf2c9f7bd",
+      "opaquePx": 3482
+    },
+    {
+      "file": "frames/action-6-2.png",
+      "sha256": "2c6855bcb330a9a2578e84d2e0e94a24320051ee19306bab5f0b46b237fc9740",
+      "sourceFile": "action-6-2.png",
+      "sourceSha256": "a5c8df21dc8963bee5764cc23dd9affa7c7c6006db77c98699ce9cb9339e66d3",
+      "opaquePx": 3489
+    },
+    {
+      "file": "frames/action-6-3.png",
+      "sha256": "296c27baea5f66e2dc9ac7592908d32b3de037d2df4809e2b0aaaa92fc77297b",
+      "sourceFile": "action-6-3.png",
+      "sourceSha256": "f7b72de935bb4aa7775de40c0991ca22dcbef10aa82522cf93f7ad9b4a045c69",
+      "opaquePx": 3510
+    }
+  ],
+  "flicker": {
+    "pairs": 3,
+    "alphaFlipsPerPair": 36.667,
+    "indexFlipsPerPair": 2640.333,
+    "noiseFlipsPerPair": 152.333,
+    "edgeFlipsPerPair": 0.333
+  },
+  "specksRemoved": 0,
+  "alphaBinary": true,
+  "review": {
+    "path": "review-contact.png",
+    "frames": [
+      0,
+      1,
+      2,
+      3
+    ]
+  },
+  "qa": {
+    "status": "needs-visual-review",
+    "method": "finish_frames pixel v2 (bold): the hd registration; alpha from the box downscale (the hd silhouette); colour from a 4x4 supersampled box downscale split per output pixel into two OKLab clusters (4 Lloyd steps), the heavier cluster winning, a cluster 0.15 L darker from 35% (lines and eyes survive), the previous frame's cluster kept from 30% (no 50/50 flicker); OKLab lift (lightness spread around the rest pose's mean, chroma scale); one palette (given, or k-means++ on the lifted frames, then spaced: the closest pair of learned colours merged, usage-weighted, until no two are closer than the shade gap, OKLab dE 0.04 by default, the darkest, the lightest and reserved colours kept in place); forge_palette.quantize_sequence hysteresis and cleanup_alpha; lone pixels merged into their neighbours' majority unless 0.22 L lighter or darker than every neighbour (features kept), 2 passes; a 1 px outline outside the 4-connected silhouette in the palette's dark shade of the darkest neighbour (selective) or its darkest colour (dark); the target height includes the outline and the feet anchor moves to the outline's bottom edge; no dither, binary alpha at 0.5",
+    "notProven": [
+      "identity, pose and readability at the finished size (look at review-contact.png and the frames)",
+      "that the target height suits the game camera and the rest of the cast (run lineup)",
+      "loop seams and timing (gait_loop, retime); finished frames keep the source names",
+      "hysteresis follows file order: the seam pair of a loop window chosen later is not held",
+      "the palette's fit to other clips of the cast (build one shared palette with palette build)"
+    ],
+    "checks": [
+      {
+        "id": "no-upscale",
+        "status": "pass",
+        "value": 0.205279,
+        "threshold": 1.0
+      },
+      {
+        "id": "rest-height",
+        "status": "pass",
+        "value": 0.0,
+        "threshold": 1.5,
+        "note": "|measured - nominal| rest-pose body height at 1x (outline included), output px"
+      },
+      {
+        "id": "empty-frames",
+        "status": "pass",
+        "value": [],
+        "threshold": 0
+      },
+      {
+        "id": "flicker",
+        "status": "skipped",
+        "value": {
+          "pairs": 3,
+          "alphaFlipsPerPair": 36.667,
+          "indexFlipsPerPair": 2640.333,
+          "noiseFlipsPerPair": 152.333,
+          "edgeFlipsPerPair": 0.333
+        },
+        "threshold": null
+      },
+      {
+        "id": "pixel-reduction",
+        "status": "pass",
+        "value": 4.871,
+        "threshold": 4.0,
+        "note": "source px per output px; pixel art comes from about 8-12x"
+      },
+      {
+        "id": "alpha-binary",
+        "status": "pass",
+        "value": true,
+        "threshold": true
+      },
+      {
+        "id": "palette-fit",
+        "status": "pass",
+        "value": {
+          "colorsUsed": 36,
+          "paletteColors": 36,
+          "offPaletteColors": 0,
+          "coloursPerFrameMax": 36
+        },
+        "threshold": 0
+      },
+      {
+        "id": "hysteresis",
+        "status": "pass",
+        "value": {
+          "noiseFlipsPerPair": 152.333,
+          "perFrameNearest": 177.0,
+          "reduction": 0.1394
+        },
+        "threshold": "<= per-frame nearest"
+      }
+    ],
+    "inputs": [
+      {
+        "path": "../input/action-6-0.png",
+        "sha256": "622e151b1e6049f1fd49e40e9cdf509f95dbb2f782fd47641db964c37e897c77"
+      },
+      {
+        "path": "../input/action-6-1.png",
+        "sha256": "f5414011e2b700918542aaf80987fd4a5e8ef2dac64253c57d5d4a1cf2c9f7bd"
+      },
+      {
+        "path": "../input/action-6-2.png",
+        "sha256": "a5c8df21dc8963bee5764cc23dd9affa7c7c6006db77c98699ce9cb9339e66d3"
+      },
+      {
+        "path": "../input/action-6-3.png",
+        "sha256": "f7b72de935bb4aa7775de40c0991ca22dcbef10aa82522cf93f7ad9b4a045c69"
+      }
+    ],
+    "outputs": [
+      {
+        "path": "frames/action-6-0.png",
+        "sha256": "b916928e4f7704c035343b54e5cefe7c35be122cafdfc7a759ad2c7eed7e5bd2",
+        "bytes": 4761
+      },
+      {
+        "path": "frames/action-6-1.png",
+        "sha256": "8a4b9a7130c2b107706172f2b5ffe5c9c9e431cb1eb9ee87fe185475f9ed8b66",
+        "bytes": 4947
+      },
+      {
+        "path": "frames/action-6-2.png",
+        "sha256": "2c6855bcb330a9a2578e84d2e0e94a24320051ee19306bab5f0b46b237fc9740",
+        "bytes": 5136
+      },
+      {
+        "path": "frames/action-6-3.png",
+        "sha256": "296c27baea5f66e2dc9ac7592908d32b3de037d2df4809e2b0aaaa92fc77297b",
+        "bytes": 4898
+      },
+      {
+        "path": "review-contact.png",
+        "sha256": "85c45b28f465d109e126d49148bab2901a2d384d738b7db9812502bb9ff0d71c",
+        "bytes": 45802
+      },
+      {
+        "path": "palette.json",
+        "sha256": "cfaafe1821d0dd763d7cd8a6e83e983f17184041a42ad1576601de4ebd4ae5ba",
+        "bytes": 1542
+      }
+    ],
+    "tool": {
+      "name": "finish_frames",
+      "version": "1.1.3"
+    }
+  }
+}

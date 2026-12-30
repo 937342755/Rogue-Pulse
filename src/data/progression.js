@@ -39,7 +39,7 @@ export const relics = {
   lifeCore: { scope: 'universal', category: 'survival', tier: 'legendary', name: '共生核心', detail: '最大生命值 +25，治疗与护盾效果 +20%', effects: { maxHealth: 25, healing: 0.2 } },
   linkage: { scope: 'character', characters: ['mage'], category: 'tactics', tier: 'rare', name: '联动', detail: '每次施放 E，使 R 剩余冷却减少 1 秒', effects: { linkR: 1 } },
   aftershock: { scope: 'character', characters: ['bomber'], category: 'attack', tier: 'epic', name: '余震', detail: '普攻爆炸追加一次余震，每件提供原爆炸伤害的 18%', effects: { echo: 0.18 } },
-  satellite: { scope: 'character', characters: ['engineer'], category: 'attack', tier: 'epic', name: '双星', detail: '增加一颗环绕球，接触敌人时伤害为 2，多颗共用命中间隔', effects: { satellites: 1 } },
+  satellite: { scope: 'character', characters: ['engineer'], category: 'attack', tier: 'epic', name: '双星', detail: '增加一颗环绕球，接触敌人时伤害为 200，多颗共用命中间隔', effects: { satellites: 1 } },
   surprise: { scope: 'character', characters: ['mage'], category: 'attack', tier: 'rare', name: '惊喜', detail: '直接命中有 5% 概率引发爆炸，造成一次等量范围伤害', effects: { surprise: 0.05 } },
   capacitor: { scope: 'universal', category: 'tactics', tier: 'rare', name: '蓄能片', detail: '技能伤害 +7%，射手的 R 持续时间也提高 7%', effects: { skillPower: 0.07 } },
   coolant: { scope: 'universal', category: 'tactics', tier: 'rare', name: '冷却剂', detail: 'E 和 R 冷却恢复速度 +10%', effects: { cooling: 0.1 } },
@@ -52,7 +52,7 @@ export const relics = {
   padding: { scope: 'universal', category: 'survival', tier: 'common', name: '缓冲衬垫', detail: '每件 +5 护甲，可持续叠加', armor: 5 },
   armor: { scope: 'universal', category: 'survival', tier: 'rare', name: '复合护甲', detail: '护甲 +14', effects: { armor: 14 } },
   heart: { scope: 'universal', category: 'survival', tier: 'rare', name: '余烬之心', detail: '每击倒 8 个有效敌人回复 2 点生命，每多一件增加 2 点。全局冷却 3 秒，满血触发也消耗进度，最多保留一次待触发进度。', everyKills: 8, heal: 2, cooldown: 3 },
-  ember: { scope: 'character', characters: ['berserker'], category: 'attack', tier: 'epic', name: '燃火印记', detail: '普攻基础伤害 +0.3', damage: 0.3 },
+  ember: { scope: 'character', characters: ['berserker'], category: 'attack', tier: 'epic', name: '燃火印记', detail: '普攻基础伤害 +30', damage: 0.3 },
   gear: { scope: 'universal', category: 'attack', tier: 'common', name: '加速齿轮', detail: '攻速 +4%', effects: { haste: 0.04 } },
   scope: { scope: 'universal', category: 'attack', tier: 'common', name: '瞄准镜', detail: '暴击率 +4%', effects: { crit: 0.04 } },
   ammo: { scope: 'universal', category: 'attack', tier: 'common', name: '强化弹头', detail: '攻击力 +5%', effects: { attack: 0.05 } },
@@ -63,7 +63,7 @@ export const relics = {
   barrel: { scope: 'character', characters: ['scout'], category: 'attack', tier: 'legendary', name: '多重枪管', detail: '每批追加 1 枚 25% 伤害的投射物', effects: { relicShots: 1 } },
   battery: { scope: 'character', characters: ['bomber'], category: 'tactics', tier: 'epic', name: '过载电池', detail: '爆炸和技能范围 +10%', effects: { area: 0.1 } },
   copy: { scope: 'character', characters: ['gambler'], category: 'attack', tier: 'legendary', name: '量子复制器', detail: '追加普攻概率 +12%', effects: { repeat: 0.12 } },
-  spikes: { scope: 'character', characters: ['berserker'], category: 'survival', tier: 'rare', name: '尖刺外壳', detail: '受伤时反击周围敌人，伤害 +2', effects: { thorns: 2 } }
+  spikes: { scope: 'character', characters: ['berserker'], category: 'survival', tier: 'rare', name: '尖刺外壳', detail: '受伤时反击周围敌人，伤害 +200', effects: { thorns: 2 } }
 };
 
 // 图标路径使用稳定的配置键，不依赖名称、翻译或掉落顺序。

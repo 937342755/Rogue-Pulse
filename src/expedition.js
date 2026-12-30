@@ -1,3 +1,4 @@
+import { itemHints } from './data/itemHints.js';
 import { hasZeroSector, populateZeroSector, poweredStations, startPowerStation, zeroGuideTarget } from './zeroSector.js';
 import { zeroRules } from './data/zeroSector.js';
 import { createEnvironment } from './environment.js';
@@ -14,7 +15,7 @@ import { campaign, world, earlyMob, earlySkirmish, enemies } from './data/balanc
 import { itemRarities as rarities, relics, talents } from './data/progression.js';
 import { clamp, distance } from './math.js';
 import { createShooter } from './shooter.js';
-import { healingMultiplier, restoreHealth } from './stats.js';
+import { restoreHealth } from './stats.js';
 import { createGoldShop, ensureGoldShop } from './goldShop.js';
 import { rollCoreReward, coreRefreshCost } from './starEconomy.js';
 
@@ -223,60 +224,56 @@ export function interactionHint(state, obj) {
     if (hasZeroSector(state)) return canSummonBoss(state) ? '空格 · 启动最终战 · 中央场地封锁'
       : '核心封锁 · 恢复三座供能站 ' + poweredStations(state) + ' / 3';
     const needed = bossKillsNeeded(state);
-    if (!canSummonBoss(state)) return `${state.hasBossKey ? "已持有钥匙" : "需要信标钥匙"} · 击杀 ${Math.min(state.floorKills, needed)} / ${needed}`;
+    if (!canSummonBoss(state)) return `${state.hasBossKey ? "已持有钥匙" : "需要信标钥匙"} · 击杀 ${Math.min(100, Math.floor(state.floorKills * 100 / needed))}%`;
     return '空格 · 启动信标。留在圈内充能并击败首领';
   }
   if (obj.kind === 'cores') return `空格 · 星核商店 · 特殊碎片 ${state.specialShards} · 可先查看深渊商品`;
   if (obj.kind === 'goldShop') return `空格 · 金币商店 · 各槽剩余 ${state.goldShop.stock.map(item => item.remaining).join(' / ')} 次 · ${coreRefreshCost(state,state.goldShop?.refreshes ?? 0)} 星核刷新`;
   if (obj.kind === 'scrapper') return state.relicCount ? '空格 · 分解机 · 按品质收取金币' : '分解机 · 暂无遗物';
   if (obj.kind === 'printer') {
-    const { tier, detail } = relics[obj.key];
+    const { tier } = relics[obj.key];
     const count = state.shards[tier];
     const action = count ? `空格 · 消耗 1 枚同品质碎片（持有 ${count}）`
       : printerInputs(state, obj).length ? '空格 · 查看可随机置换的同品质遗物' : '缺少同品质碎片或其他同品质遗物';
-    return `${rarities[tier].name} · ${name} · ${detail}\n${action}`;
+    return `${rarities[tier].name} · ${name} · ${itemHints[obj.key]}\n${action}`;
   }
   if (obj.kind === 'exit') return `空格 · ${name} · 每 ${campaign.goldPerXp} 金换 1 经验 · ${state.gold} 金 → ${Math.floor(state.gold / campaign.goldPerXp)} 经验`;
   if (obj.kind === 'shop') {
-    const { tier, detail } = relics[obj.key];
+    const { tier } = relics[obj.key];
     const gold = state.gold < obj.price ? '金币不足' : `空格购买 ${obj.price} 金`;
-    return `${rarities[tier].name} · ${name} · ${detail}\n三选一 · ${gold}`;
+    return `${rarities[tier].name} · ${name} · ${itemHints[obj.key]}\n三选一 · ${gold}`;
   }
   if (obj.kind === 'exchange') {
     if (!obj.key) return '猩红商品尚未开放 · 不消耗材料';
-    const item = relics[obj.key];
     if (!remainingStock(obj)) return name + ' · 已售罄';
-    return `${name} · ${item.detail}\n空格兑换 · 消耗 ${campaign.upgradeCost[obj.lower]} 份${rarities[obj.lower].name}材料，碎片优先、不足随机消耗遗物 · 剩余 ${remainingStock(obj)} / ${campaign.shardShop.purchasesPerSlot} 次`;
+    return `${name} · ${itemHints[obj.key]}\n空格兑换 · 消耗 ${campaign.upgradeCost[obj.lower]} 份${rarities[obj.lower].name}材料，碎片优先、不足随机消耗遗物 · 剩余 ${remainingStock(obj)} / ${campaign.shardShop.purchasesPerSlot} 次`;
   }
   if (obj.price && state.gold < obj.price) return `${name} · 还差 ${obj.price - state.gold} 金币`;
   if (obj.kind === 'chest') return `空格开箱 · ${obj.price} 金币 · 获得一件随机遗物`;
   if (obj.kind === 'camp') return '空格进入休息区 · 离开后无法返回本层';
   if (obj.kind === 'heal' || obj.kind === 'potion') {
     if (state.player.hp >= state.player.maxHp) return '生命已满';
-    return `空格 · 回复 ${healAmount(state)} 生命${obj.price ? ' / ' + obj.price + ' 金币' : ''}`;
+    return `空格 · 回复生命${obj.price ? ' / ' + obj.price + ' 金币' : ''}`;
   }
   if (obj.kind === 'relic') {
-    return `空格拾取 · ${rarities[relics[obj.key].tier].name} · ${name} · ${relics[obj.key].detail}`;
+    return `空格拾取 · ${rarities[relics[obj.key].tier].name} · ${name} · ${itemHints[obj.key]}`;
   }
   return `空格 · ${name}`;
 }
 
-function healAmount(state) {
-  return Number((campaign.healAmount * healingMultiplier(state)).toFixed(2));
-}
 
 // 使用与实际互动相同的最近物体，避免提示和按键选中不同的道具。
 export function groundItemInfo(state, obj) {
   if (obj?.kind === 'relic') {
-    const { tier, name, detail } = relics[obj.key];
+    const { tier, name } = relics[obj.key];
     return {
       title: `${rarities[tier].name} · ${name}`, color: rarities[tier].color,
-      detail: detail.split('。')[0], action: '空格拾取'
+      detail: itemHints[obj.key], action: '空格拾取'
     };
   }
   if (obj?.kind === 'potion') {
     return {
-      title: '回血药', color: '#82dfa6', detail: `回复 ${healAmount(state)} 点生命`,
+      title: '回血药', color: '#82dfa6', detail: '回复生命',
       action: state.player.hp >= state.player.maxHp ? '生命已满' : '空格拾取'
     };
   }
@@ -335,6 +332,7 @@ export function interact(state, { nextDifficulty } = {}) {
     case 'potion':
       if (player.hp >= player.maxHp) return;
       restoreHealth(state, campaign.healAmount);
+      message = '已回复生命';
       break;
     default:
       changeRelic(state, obj.key, 1, obj.source ?? (obj.kind === 'shop' ? '地图商店' : '地面拾取'));

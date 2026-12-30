@@ -1,3 +1,5 @@
+import { combatPoints } from './combatFx.js';
+import { itemHints } from './data/itemHints.js';
 import { hasZeroSector, poweredStations } from './zeroSector.js';
 import { nextTalentLevel } from './runTalents.js';
 import { iconElement } from './itemIcons.js';
@@ -37,6 +39,9 @@ const groundName = document.getElementById('ground-item-name');
 const groundAction = document.getElementById('ground-item-action');
 const relicToast = document.getElementById('relic-toast');
 const relicName = document.getElementById('relic-toast-name');
+const bossHp = document.getElementById('boss-hp');
+const groundEffect = document.getElementById('ground-effect');
+const pickupEffect = document.getElementById('pickup-effect');
 const bossUnlock = document.getElementById('boss-unlock');
 const bossUnlockLabel = document.getElementById('boss-unlock-label');
 const bossUnlockBar = document.getElementById('boss-unlock-bar');
@@ -72,8 +77,17 @@ const floorIntro = document.getElementById('floor-intro');
 function syncRelayHud(state) {
   const relay = state.relay;
   const settled = state.phase === 'cleared' && state.elapsed - state.relaySettledAt < 3.5;
-  relayHud.hidden = !ui.overlay.hidden || !ui.inventory.hidden || (!relay && !settled);
+  const hunting = state.phase === 'explore' && !hasZeroSector(state);
+  relayHud.hidden = !ui.overlay.hidden || !ui.inventory.hidden || (!relay && !settled && !hunting);
   if (relayHud.hidden) return;
+  relayDial.setAttribute('aria-label', hunting ? '击杀进度' : '信标充能');
+  if (hunting) {
+    relayHud.dataset.status = 'hunt';
+    relayLabel.textContent = '击杀进度';
+    showRelayCharge(Math.min(100, Math.floor(state.floorKills * 100 / bossKillsNeeded(state))));
+    relayInstruction.textContent = canSummonBoss(state) ? '可开启信标' : state.hasBossKey ? '已持钥匙' : '寻找钥匙';
+    return;
+  }
   const charge = settled ? 100 : Math.min(100, Math.floor(relay.time / relay.needed * 100));
   const outside = relay && Math.hypot(state.player.x - relay.x, state.player.y - relay.y) > relay.radius;
   const needsCapture = state.bossDefeated && charge < 100;
@@ -125,6 +139,18 @@ export function formatTime(seconds) {
 
 export function syncHud(state) {
   syncRelayHud(state);
+  const boss = state.boss;
+  bossHp.hidden = !ui.overlay.hidden || !ui.inventory.hidden || !boss || boss.hp <= 0;
+  if (!bossHp.hidden) {
+    const weak = boss.zeroCore && boss.weakUntil > boss.age;
+    const stage = ['开场','强化','暴走'][boss.phase - 1];
+    const status = weak ? '弱点 +30% · ' + Math.ceil(boss.weakUntil - boss.age) + 's'
+      : boss.rage ? '狂暴 ' + boss.rage : boss.zeroCore ? '等待外壳展开' : stage;
+    bossHp.dataset.weak = String(!!weak);
+    bossHp.querySelector('strong').textContent = campaign.bosses[state.floor - 1] + '  /  ' + status;
+    bossHp.querySelector('span').textContent = combatPoints(boss.hp) + ' / ' + combatPoints(boss.maxHp);
+    bossHp.querySelector('i').style.width = Math.min(100, boss.hp * 100 / boss.maxHp) + '%';
+  }
   floorIntro.hidden = !ui.overlay.hidden || !ui.inventory.hidden || state.phase !== 'explore' || state.floorTime >= 5;
   if (floorIntro.children.length >= 2) {
     floorIntro.children[0].textContent = hasZeroSector(state) ? '恢复供能 · 开启核心 · 平复零域' : '探索异动 · 定位信标 · 平复失序';
@@ -146,7 +172,8 @@ export function syncHud(state) {
     const item = relics[acquisition.key];
     const tier = rarities[item.tier];
     visibleAcquisition = acquisition;
-    relicName.textContent = `+${acquisition.amount} ${item.name}`;
+    relicName.replaceChildren(iconElement(acquisition.key), '获得 ' + item.name);
+    pickupEffect.textContent = itemHints[acquisition.key];
     relicToast.style.setProperty('--item-color', tier.color);
   }
   const floorName = rest ? '休息区' : campaign.floors[state.floor - 1];
@@ -163,23 +190,15 @@ export function syncHud(state) {
     }
     if (rest) objective = `休息区 · 左上金币商店 · 上方星核 · 右上分解 · 下方升阶 · 离开时每 ${campaign.goldPerXp} 金换 1 经验`;
     if (state.trap) objective = '包围圈即将收拢，寻找缺口！';
-    const required = bossKillsNeeded(state);
     const unlocked = canSummonBoss(state);
-    bossUnlock.hidden = state.phase !== 'explore';
+    bossUnlock.hidden = state.phase !== 'explore' || !hasZeroSector(state);
     if (!bossUnlock.hidden) {
-      const zero = hasZeroSector(state);
-      bossUnlockLabel.textContent = zero ? '恢复供能 ' + poweredStations(state) + ' / 3 · ' + (unlocked ? '中央核心已解锁' : '跟随箭头寻找供能站或守卫') : `击杀 ${Math.min(state.floorKills, required)} / ${required} · ${unlocked ? "信标已解锁" : state.hasBossKey ? "已持有钥匙" : "寻找信标钥匙"}`;
-      bossUnlockBar.max = zero ? 3 : required;
-      bossUnlockBar.value = zero ? poweredStations(state) : state.floorKills;
-      if (!unlocked && !state.trap) objective = '';
+      bossUnlockLabel.textContent = '恢复供能 ' + poweredStations(state) + ' / 3 · ' + (unlocked ? '中央核心已解锁' : '跟随箭头寻找供能站或守卫');
+      bossUnlockBar.max = 3;
+      bossUnlockBar.value = poweredStations(state);
     }
-    if (state.boss) {
-      objective = `${campaign.bosses[state.floor - 1]} · ${Math.ceil(state.boss.hp)} / ${Math.ceil(state.boss.maxHp)}`;
-      objective += ' · ' + ['开场', '强化', '暴走'][state.boss.phase - 1];
-      if (state.boss.zeroCore) objective += state.boss.weakUntil > state.boss.age
-        ? ' · 弱点 ' + Math.ceil(state.boss.weakUntil - state.boss.age) + ' 秒 · 承伤 +30%' : ' · 等待外壳展开';
-      if (state.boss.rage) objective += ' · 狂暴 ' + state.boss.rage;
-    }
+    if (state.phase === 'explore' && !unlocked && !state.trap) objective = '';
+    if (state.boss) objective = '';
     if (state.relay) {
       if (state.boss.hp <= 0) objective = '首领已击败';
     }
@@ -188,8 +207,10 @@ export function syncHud(state) {
     const nearby = nearestObject(state);
     const item = ui.inventory.hidden ? groundItemInfo(state, nearby) : null;
     if (item) {
+      relicToast.hidden = true;
       groundItem.hidden = false;
-      groundName.textContent = item.title;
+      groundEffect.textContent = item.detail;
+      groundName.textContent = nearby.kind === 'relic' ? relics[nearby.key].name : item.title;
       groundAction.textContent = touch ? item.action.replace('空格', '点「互动」') : item.action;
       groundItem.style.setProperty('--item-color', item.color);
     }
@@ -197,7 +218,7 @@ export function syncHud(state) {
     const prompt = state.noticeTime > 0 && ['printer', 'exchange'].includes(nearby?.kind) ? state.notice
       : hint || (state.noticeTime > 0 ? state.notice : '');
     ui.prompt.textContent = touch ? prompt.replaceAll('空格', '点「互动」') : prompt;
-    ui.prompt.hidden = !ui.prompt.textContent;
+    ui.prompt.hidden = !!item || !ui.prompt.textContent;
     if (!ui.inventory.hidden) updateBag(state);
   }
   ui.clock.textContent = formatTime(Math.floor(state.elapsed));

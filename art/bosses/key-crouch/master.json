@@ -1,0 +1,164 @@
+{
+  "schema": "generate2dsprite.master.v1",
+  "tool": {
+    "name": "master_still",
+    "version": "1.1.3"
+  },
+  "created": "2026-12-30T02:17:15.540Z",
+  "name": "bosses",
+  "subject": "Rogue Pulse cybernetic boss monsters",
+  "identity_recap": "Rogue Pulse cybernetic boss monsters (Iconic imposing compact machine deities in a neon arcade roguelike, strong dark contours, bright metallic highlights and clean graphic chunky silhouettes readable at small game scale)",
+  "facing": "front",
+  "view": "front view",
+  "finish": "pixel",
+  "class": "boss",
+  "framing": {
+    "canvas": [
+      1024,
+      1024
+    ],
+    "subject_height_px": 728,
+    "top_margin_px": 221,
+    "lead_px": 0,
+    "preset": "boss",
+    "subject_bbox": [
+      16,
+      220,
+      1009,
+      843
+    ],
+    "anchor": [
+      517.5,
+      843.0
+    ],
+    "opaque_area_px": 401357,
+    "width_limited": true
+  },
+  "key": "#00FF00",
+  "files": {
+    "master": {
+      "path": "master.png",
+      "sha256": "0a799956c3f6a3ca1f5bd3ba817ba93eddb06474ce4eaa2cc375184d72a8d4a0",
+      "bytes": 573991,
+      "size": [
+        1024,
+        1024
+      ]
+    },
+    "cutout": {
+      "path": "master_rgba.png",
+      "sha256": "cb3e427ab037e7fdea834f99b584b82f95bb99aa86e364251474653ded34aa65",
+      "bytes": 678370,
+      "size": [
+        1024,
+        1024
+      ]
+    },
+    "source": {
+      "path": "source.png",
+      "sha256": "3d87ee05422cc6a267b5009c5bac069e625be14c7433b9341629dcc8da5aac7b",
+      "bytes": 218000,
+      "size": [
+        418,
+        418
+      ]
+    },
+    "spec": {
+      "path": "spec.json",
+      "sha256": "3625bf781f93e16718f311d76c454501e50b86cf541bcdaf2187a3e525f7bddc",
+      "bytes": 865
+    },
+    "prompt": {
+      "path": "prompt.txt",
+      "sha256": "3bd5cb189850000cfc66c47f18b1e46930d36cc22476c817f9ca47c0a19ed564",
+      "bytes": 1369
+    }
+  },
+  "references": [],
+  "transform": {
+    "mapping": "master = scale * source + offset (continuous pixel coordinates: pixel i spans [i, i + 1))",
+    "source_size": [
+      418,
+      418
+    ],
+    "source_subject_bbox": [
+      25,
+      105,
+      383,
+      329
+    ],
+    "crop_box": [
+      19,
+      99,
+      389,
+      335
+    ],
+    "crop_margin_px": 6,
+    "scale": 2.7709497206703912,
+    "offset": [
+      -53.27374301675985,
+      -69.94972067039106
+    ],
+    "canvas": [
+      1024,
+      1024
+    ],
+    "resampler": "lanczos",
+    "premultiplied": true,
+    "alpha_floor_px": 8546,
+    "subject_parts": 1,
+    "ignored_parts": 0,
+    "ignored_px": 0,
+    "source_touches": [],
+    "key_rgb": [
+      0,
+      255,
+      0
+    ]
+  },
+  "route": "host-image_gen",
+  "provenance": {
+    "command": "prompt",
+    "run": "../prompt",
+    "take": null,
+    "source_name": "prop.png",
+    "source_sha256": "3d87ee05422cc6a267b5009c5bac069e625be14c7433b9341629dcc8da5aac7b",
+    "media": null,
+    "media_cli_source": null,
+    "edit": null
+  },
+  "matte": {
+    "requested": "soft",
+    "key_estimate": {
+      "key": [
+        2.0,
+        249.0,
+        3.0
+      ],
+      "source": "border_median",
+      "valid": true,
+      "ring_share": 1.0,
+      "coverage": 0.6960635058721183,
+      "distance_from_declared": 7.0
+    },
+    "quality": "soft",
+    "interior_despill": true,
+    "qa": {
+      "opaque_key_px": 0,
+      "outer_ring_spill_fraction": 0.0,
+      "semitransparent_fraction": 0.04874462791223705,
+      "enclosed_key_pockets": 0,
+      "key_hued_px": 0,
+      "visible_px": 53052
+    },
+    "key_choice": {
+      "status": "ok",
+      "overlap_share": 0.0,
+      "rule": "reject a key when more than 0.5% of subject pixels have key dominance >= 40; first acceptable candidate wins"
+    }
+  },
+  "warnings": [
+    "the subject is upscaled x2.77 (224 px source height): detail will be soft; ask the route for a larger figure",
+    "the subject is too wide for the boss framing: scaled to fit the width, 623 px tall instead of 728 px"
+  ]
+}

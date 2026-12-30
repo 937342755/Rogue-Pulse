@@ -1,3 +1,4 @@
+import { drawFx } from './combatFx.js';
 import { encounterRules as rules } from './data/encounters.js';
 import { viewport } from './data/balance.js';
 
@@ -49,6 +50,9 @@ export function drawEnvironment(ctx, state) {
         Math.abs(zone.y - state.player.y) > viewport.height / 2 + zone.radius) continue;
     const slow = zone.kind === 'slow';
     const active = ['boss','explore'].includes(state.phase);
+    const pulse = 0.48 + 0.1*Math.sin(state.elapsed*4);
+    drawFx(ctx, 'trap'+state.floor, zone.x, zone.y, zone.radius*2.25,
+      !active ? 0.16 : zone.warningAt != null ? 0.95 : pulse);
     ctx.strokeStyle = slow ? '#6aafb5' : '#bc7470';
     ctx.fillStyle = slow ? '#4cebd413' : '#ff695014';
     ctx.lineWidth = 2;

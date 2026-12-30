@@ -1,16 +1,21 @@
 import { distance } from './math.js';
+import { recordHit } from './combatFx.js';
 import { critChance, critMultiplier, enemyDamageMultiplier } from './stats.js';
 
-function hurt(enemy, damage) {
+function hurt(state, enemy, damage, critical = false) {
+  recordHit(state, enemy, damage, critical);
   enemy.hp = Math.round((enemy.hp - damage) * 1e6) / 1e6;
   enemy.hitIn = 0.12;
 }
 
-// 次级伤害不再次触发暴击、爆炸或分裂。
-export function areaHit(state, center, radius, damage, onKill) {
+// 技能范围伤害逐目标判暴击，遗物派生爆炸不会再次触发连锁。
+export function areaHit(state, center, radius, damage, onKill, skill = false) {
+  const chance = skill ? critChance(state) : 0;
   for (const enemy of state.enemies) {
     if (enemy.hp <= 0 || distance(center, enemy) > radius + enemy.r) continue;
-    hurt(enemy, damage * enemyDamageMultiplier(state, enemy));
+    const critical = chance > 0 && Math.random() < chance;
+    if (critical) enemy.critical = 0.15;
+    hurt(state, enemy, damage * (critical ? critMultiplier(state) : 1) * enemyDamageMultiplier(state, enemy), critical);
     if (enemy.hp <= 0) onKill?.(enemy);
   }
   state.rings.push({ x: center.x, y: center.y, radius, color: '255, 181, 85', age: 0 });
@@ -26,7 +31,8 @@ export function hit(state, enemy, damage, guaranteedCrit = false) {
   }
   if (fx.shatter && (enemy.slowIn || enemy.frozen)) damage *= 1 + fx.shatter;
   const crit = critChance(state);
-  if (guaranteedCrit || (crit && Math.random() < crit)) {
+  const critical = guaranteedCrit || (crit > 0 && Math.random() < crit);
+  if (critical) {
     damage *= critMultiplier(state);
     enemy.critical = 0.15;
     if (fx.critBlast) areaHit(state, enemy, fx.critBlast, damage * 0.5);
@@ -36,7 +42,7 @@ export function hit(state, enemy, damage, guaranteedCrit = false) {
     }
   }
   const actualDamage = damage * enemyDamageMultiplier(state, enemy);
-  hurt(enemy, actualDamage);
+  hurt(state, enemy, actualDamage, critical);
   if (fx.surprise && Math.random() < fx.surprise) areaHit(state, enemy, 85, damage);
   const duration = 1 + (fx.duration ?? 0);
   if (fx.burn) enemy.burning = 2 * duration;
@@ -44,7 +50,7 @@ export function hit(state, enemy, damage, guaranteedCrit = false) {
   const slow = Math.max(fx.frost ?? 0, enemy.burning ? fx.chillBurn ?? 0 : 0);
   enemy.slowIn = Math.max(enemy.slowIn, slow * duration);
   if (enemy.burning && enemy.slowIn) {
-    if (fx.reaction) hurt(enemy, fx.reaction * enemyDamageMultiplier(state, enemy));
+    if (fx.reaction) hurt(state, enemy, fx.reaction * enemyDamageMultiplier(state, enemy));
     if (fx.meltdown) areaHit(state, enemy, fx.meltdown, 5);
   }
 }
@@ -61,7 +67,7 @@ export function updateEffects(state, delta) {
   state.echoes = state.echoes.filter(echo => {
     echo.delay -= delta;
     if (echo.delay > 0) return true;
-    areaHit(state, echo, echo.radius, echo.damage, echo.fragments ? enemy => { enemy.fragmentKill = true; } : null);
+    areaHit(state, echo, echo.radius, echo.damage, echo.fragments ? enemy => { enemy.fragmentKill = true; } : null, echo.skill);
     return false;
   });
 }

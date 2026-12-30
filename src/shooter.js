@@ -49,13 +49,13 @@ function detonate(state, hat) {
   const ranks = state.talentRanks;
   if (!ranks.hatBlast) return;
   const damage = (rules.hatDamage + hat.charge) * (1 + (state.effects.attack ?? 0) + (state.effects.skillPower ?? 0));
-  areaHit(state, hat, hat.radius, damage, ranks.recoverBeacon ? () => recoverHat(state, hat) : null);
+  areaHit(state, hat, hat.radius, damage, ranks.recoverBeacon ? () => recoverHat(state, hat) : null, true);
   if (ranks.hatBlast >= 2) {
-    state.echoes.push({ x: hat.x, y: hat.y, radius: hat.radius, damage: damage * 0.5, delay: 0.4 });
+    state.echoes.push({ x: hat.x, y: hat.y, radius: hat.radius, damage: damage * 0.5, delay: 0.4, skill: true });
   }
   if (ranks.dualDecoy) {
     // 副帽仅作为延时爆炸存在，不会再次派生副帽、嘲讽或回收冷却。
-    state.echoes.push({ x: state.player.x, y: state.player.y, radius: hat.radius, damage, delay: 0.8, decoy: true });
+    state.echoes.push({ x: state.player.x, y: state.player.y, radius: hat.radius, damage, delay: 0.8, decoy: true, skill: true });
   }
 }
 
@@ -136,7 +136,7 @@ export function shooterImpact(state, enemy, volley, damage, extra) {
   // 每轮只触发一次。穿透同一列敌人不会重复引爆或给同一顶帽子多次充能。
   if (!volley.hit) {
     volley.hit = true;
-    if (volley.blast) state.echoes.push({ x: enemy.x, y: enemy.y, radius: 90, damage: damage * 1.8, delay: 0 });
+    if (volley.blast) state.echoes.push({ x: enemy.x, y: enemy.y, radius: 90, damage: damage * 1.8, delay: 0, skill: true });
     refundLastRound(state, volley);
   }
   if (ranks.primeHat) {

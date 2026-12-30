@@ -2,7 +2,7 @@ import { campaign } from './data/balance.js';
 import { populations, mobImage } from './data/mobs.js';
 import { eliteRoles } from './data/encounters.js';
 import { eliteArt } from './eliteArt.js';
-import { enemySource } from './fogArt.js';
+import { bossImages, enemySource } from './fogArt.js';
 import { drawLegacyLeader } from './render.js';
 import { banner } from './catalogView.js';
 
@@ -36,7 +36,7 @@ export function bestiaryEntries(floor) {
     type:'精英', detail:tactics[role][1], rank:'elite'
   }));
   return [...mobs, ...elites, { name:campaign.bosses[floor - 1], type:'首领', rank:'boss',
-    detail:bosses[floor - 1], image:floor === 1 ? 'boss' : null }];
+    detail:bosses[floor - 1], image:bossImages[floor - 1] }];
 }
 
 function node(tag, cls, text = '') {
@@ -50,10 +50,14 @@ function portrait(entry, floor) {
   if (entry.image) {
     const img = node('img', 'beast-art');
     img.alt = '';
+    if (entry.rank === 'boss') img.onerror = () => img.replaceWith(legacyPortrait(floor));
     img.src = enemySource(entry.image);
     return img;
   }
-  // 后五层首领直接复用战斗中的几何外观。
+  return legacyPortrait(floor);
+}
+
+function legacyPortrait(floor) {
   const canvas = node('canvas', 'beast-art');
   canvas.width = canvas.height = 80;
   drawLegacyLeader(canvas.getContext('2d'), {floor}, {kind:'boss', x:40, y:40, r:30, phase:1, age:0});

@@ -1,3 +1,4 @@
+import { drawFx } from './combatFx.js';
 import { drawZeroSector } from './zeroView.js';
 import { drawGround, drawRest, coverTexture, drawCover } from './mapArt.js';
 import { drawEnvironment, drawEncounterHazards } from './encounterView.js';
@@ -75,6 +76,14 @@ function drawMapPulses(ctx, state, width, height) {
   const firstRow = Math.floor(Math.max(0, localY - viewport.height / 2) / 40) * 40;
   const lastRow = Math.min(height, localY + viewport.height / 2 + 40);
   ctx.save();
+  // 世界坐标固定，镜头移动时光波不会跟着玩家滑动。
+  for (let x = Math.floor(start / 440)*440; x <= stop+180; x += 440) {
+    for (let y = Math.floor(firstRow / 320)*320; y <= lastRow+180; y += 320) {
+      const offset = ordered ? 0 : Math.abs(Math.sin(x*0.013 + y*0.024));
+      const t = (time / period + offset) % 1;
+      drawFx(ctx, intense ? 'rage' : 'calm', x, y, 72+280*t, Math.sin(t*Math.PI)*(intense ? 0.16 : 0.09));
+    }
+  }
   ctx.lineWidth = intense ? 2 : 1;
   for (let y = firstRow; y <= lastRow; y += 40) {
     const jitter = ordered ? 0 : 0.55 * Math.sin(y * 0.05 + time * 2.7);
@@ -116,6 +125,45 @@ export function objectIcon(obj) {
   }
 }
 
+// 只标记已落地的猩红遗物，避免泄露宝箱内容或误标兑换商品。
+function isScarletDrop(obj) {
+  return obj.kind === 'relic' && relics[obj.key]?.tier === 'scarlet';
+}
+
+function drawScarletBeam(ctx, x, y, time) {
+  const pulse = (1 + Math.sin(time * 4)) / 2;
+  ctx.save();
+  ctx.translate(Math.round(x), Math.round(y));
+  ctx.globalCompositeOperation = 'lighter';
+  const beam = ctx.createLinearGradient(0, -136, 0, 0);
+  beam.addColorStop(0, '#ff003000');
+  beam.addColorStop(0.6, '#ff003875');
+  beam.addColorStop(1, '#ff234ae0');
+  ctx.fillStyle = beam;
+  for (const width of [46, 24, 8]) {
+    ctx.globalAlpha = (0.65 + pulse * 0.35) * (width === 46 ? 0.45 : 1);
+    ctx.fillRect(-width/2, -136, width, 136);
+  }
+  ctx.globalAlpha = 1;
+  ctx.fillStyle = '#ffd9cb';
+  ctx.fillRect(-1, -86, 2, 72);
+  // 固定轨迹，不占用掉落与战斗的随机数。
+  for (let i = 0; i < 14; i++) {
+    const t = (time * (0.57 + i % 3 * 0.13) + i * 0.39) % 1;
+    const dx = (i % 2 ? 1 : -1) * (13 + i % 5 * 5) * (1 - t * 0.5);
+    ctx.globalAlpha = Math.sin(t * Math.PI);
+    ctx.fillStyle = i % 3 ? '#ff1748' : '#ffeabe';
+    ctx.fillRect(Math.round(dx), -Math.round(t * 115), 3, i % 3 ? 7 : 3);
+  }
+  ctx.globalAlpha = 0.75 + pulse * 0.25;
+  ctx.strokeStyle = '#ff1847';
+  ctx.lineWidth = 3;
+  ctx.rotate(Math.PI / 4);
+  const size = 23 + pulse * 3;
+  ctx.strokeRect(-size, -size, size * 2, size * 2);
+  ctx.restore();
+}
+
 function drawLoot(ctx, obj, state, color, active, icon) {
   const player = state.player;
   const pickup = obj.kind === 'relic' || obj.kind === 'potion';
@@ -123,7 +171,9 @@ function drawLoot(ctx, obj, state, color, active, icon) {
   // 脚下物品的图标与名称一起让开人物和血条，交互距离仍取原地图坐标。
   const near = active && Math.abs(x - player.x) < 40;
   const y = near ? player.y - 76 : obj.y;
-  const half = active ? 18 : 15;
+  const scarlet = isScarletDrop(obj);
+  if (scarlet) drawScarletBeam(ctx, x, y, state.elapsed);
+  const half = scarlet ? 20 : active ? 18 : 15;
   ctx.fillStyle = '#080c21e8';
   ctx.strokeStyle = color;
   ctx.lineWidth = active ? 2 : 1;
@@ -145,26 +195,6 @@ function drawLoot(ctx, obj, state, color, active, icon) {
   ctx.fillRect(x - width / 2, y + half + 3, width, 19);
   ctx.fillStyle = color;
   ctx.fillText(label, x, y + half + 17);
-}
-
-export function drawAcquisition(ctx, state) {
-  const entry = state.relicHistory[0];
-  if (!entry || state.elapsed >= state.relicToastUntil) return;
-  const item = relics[entry.key];
-  const x = viewport.width - 80;
-  ctx.save();
-  ctx.globalAlpha = Math.min(1, (state.relicToastUntil - state.elapsed) * 3);
-  ctx.imageSmoothingEnabled = false;
-  drawItemIcon(ctx, item.icon, x, 123, 40);
-  ctx.textAlign = 'center';
-  ctx.font = 'bold 14px "Microsoft YaHei",sans-serif';
-  ctx.lineWidth = 3;
-  ctx.strokeStyle = '#08091b';
-  ctx.fillStyle = rarities[item.tier].color;
-  const label = '+' + entry.amount + ' ' + item.name;
-  ctx.strokeText(label, x, 160);
-  ctx.fillText(label, x, 160);
-  ctx.restore();
 }
 
 export function drawObjects(ctx, state) {
@@ -222,6 +252,13 @@ export function drawDanger(ctx, state) {
   }
   const trap = state.trap;
   if (trap) {
+    ctx.save();
+    ctx.beginPath();
+    ctx.moveTo(trap.x, trap.y);
+    ctx.arc(trap.x, trap.y, trap.radius*1.5, trap.gap + Math.PI/12, trap.gap + Math.PI*23/12);
+    ctx.clip();
+    drawFx(ctx, 'trap'+state.floor, trap.x, trap.y, trap.radius*2.25, 0.48);
+    ctx.restore();
     ctx.strokeStyle = '#ff9a6d';
     ctx.lineWidth = 4;
     ctx.setLineDash([8, 6]);
@@ -231,6 +268,7 @@ export function drawDanger(ctx, state) {
   }
   const bolt = state.lightning;
   if (bolt) {
+    drawFx(ctx, 'trap'+state.floor, bolt.x, bolt.y, bolt.radius*2.25, 0.63);
     ctx.setLineDash([]);
     ctx.beginPath();
     ctx.arc(bolt.x, bolt.y, bolt.radius, 0, Math.PI * 2);
@@ -300,6 +338,11 @@ export function drawRadar(ctx, state) {
   }
   if (state.relay) mark(state.relay, colors.camp, 7);
   if (state.boss?.hp > 0) mark(state.boss, colors.gate, 7);
+  for (const obj of state.objects) {
+    if (!isScarletDrop(obj)) continue;
+    mark(obj, '#ff003a', 10 + Math.sin(state.elapsed * 4) * 2);
+    mark(obj, '#fff1ba', 4);
+  }
   mark(state.player, '#fff', 5);
   ctx.restore();
 }

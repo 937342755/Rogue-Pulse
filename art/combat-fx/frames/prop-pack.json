@@ -1,0 +1,1365 @@
+{
+  "schema": "generate2dmap.prop_pack.v2",
+  "tool": {
+    "name": "extract_prop_pack",
+    "version": "1.1.3"
+  },
+  "input": "../source.png",
+  "source_size": [
+    1254,
+    1254
+  ],
+  "source_sha256": "318c021590abd864909da685453edc206240a27fbe4688b132e5ab28d57686df",
+  "source_mode": "RGB",
+  "layout_mode": "grid",
+  "boxes_file": null,
+  "labels_file": null,
+  "background_mode": "chroma_key",
+  "art_source": "host_image",
+  "rows": 4,
+  "cols": 4,
+  "threshold": 100,
+  "edge_threshold": 150,
+  "despill_radius": 2,
+  "despill": {
+    "mode": "edge",
+    "applied": "edge",
+    "radius": 2,
+    "margin": 12,
+    "changed_px": 25965
+  },
+  "hygiene": {
+    "mode": "both",
+    "floor": 120,
+    "solid_min": 32,
+    "attach_radius": 2,
+    "connectivity": 8,
+    "floor_px": 0,
+    "detached_px": 0,
+    "detached_components": 0,
+    "max_removed_alpha": 0
+  },
+  "alpha_floor": 120,
+  "alpha_floor_pixels_removed": 0,
+  "trim_border": 0,
+  "edge_clean_depth": 1,
+  "component_mode": "all",
+  "component_padding": 8,
+  "min_component_area": "auto",
+  "edge_touch_margin": 0,
+  "geometry": {
+    "connectivity": 8,
+    "alpha_geometry_threshold": 16,
+    "anchor_mode": "center",
+    "support_band_fraction": 0.25,
+    "anchor_rounding": "whole pixels, half-up",
+    "grid_rounding": "nearest",
+    "keep_canvas": true,
+    "world_scale": null
+  },
+  "accepted": [
+    {
+      "index": 0,
+      "label": "hit0",
+      "display_name": "hit0",
+      "status": "accepted",
+      "image": "hit0/prop.png",
+      "sha256": "03565cb89dce81d636968a82d10aee33dcd4c02f5dbc9cbcbf4a9d6dc3617bc5",
+      "output_size": [
+        314,
+        314
+      ],
+      "grid": [
+        0,
+        0
+      ],
+      "cell_box": [
+        0,
+        0,
+        314,
+        314
+      ],
+      "source_box": [
+        0,
+        0,
+        314,
+        314
+      ],
+      "source_rect": [
+        0,
+        0,
+        314,
+        314
+      ],
+      "trim_offset": [
+        0,
+        0
+      ],
+      "padding": [
+        118,
+        117,
+        118,
+        121
+      ],
+      "anchor_px": [
+        157,
+        155
+      ],
+      "anchor_source": "measured",
+      "component_mode": "all",
+      "component_count": 1,
+      "min_component_area": 56,
+      "trim_applied": 0,
+      "crop_bbox": [
+        118,
+        117,
+        196,
+        193
+      ],
+      "padded_crop_bbox": [
+        0,
+        0,
+        314,
+        314
+      ],
+      "selected_component_area": null,
+      "selected_component_bbox": null,
+      "kept_area": 1340,
+      "dropped_components": 0,
+      "dropped_area": 0,
+      "edge_touch": false,
+      "edge_fringe_px": 0
+    },
+    {
+      "index": 1,
+      "label": "hit1",
+      "display_name": "hit1",
+      "status": "accepted",
+      "image": "hit1/prop.png",
+      "sha256": "dbbda06b578cd276b692f47b26b52ea391493ebf2d21ea88f0c0808a11f8f4d4",
+      "output_size": [
+        313,
+        314
+      ],
+      "grid": [
+        0,
+        1
+      ],
+      "cell_box": [
+        314,
+        0,
+        627,
+        314
+      ],
+      "source_box": [
+        314,
+        0,
+        627,
+        314
+      ],
+      "source_rect": [
+        314,
+        0,
+        627,
+        314
+      ],
+      "trim_offset": [
+        0,
+        0
+      ],
+      "padding": [
+        55,
+        60,
+        56,
+        64
+      ],
+      "anchor_px": [
+        156,
+        155
+      ],
+      "anchor_source": "measured",
+      "component_mode": "all",
+      "component_count": 1,
+      "min_component_area": 56,
+      "trim_applied": 0,
+      "crop_bbox": [
+        55,
+        60,
+        257,
+        250
+      ],
+      "padded_crop_bbox": [
+        0,
+        0,
+        313,
+        314
+      ],
+      "selected_component_area": null,
+      "selected_component_bbox": null,
+      "kept_area": 9011,
+      "dropped_components": 0,
+      "dropped_area": 0,
+      "edge_touch": false,
+      "edge_fringe_px": 0
+    },
+    {
+      "index": 2,
+      "label": "hit2",
+      "display_name": "hit2",
+      "status": "accepted",
+      "image": "hit2/prop.png",
+      "sha256": "c2de265dda1ed5dae58bbdfb43737b685ccc05882c1e84e6cbf07f85af0cb1c0",
+      "output_size": [
+        314,
+        314
+      ],
+      "grid": [
+        0,
+        2
+      ],
+      "cell_box": [
+        627,
+        0,
+        941,
+        314
+      ],
+      "source_box": [
+        627,
+        0,
+        941,
+        314
+      ],
+      "source_rect": [
+        627,
+        0,
+        941,
+        314
+      ],
+      "trim_offset": [
+        0,
+        0
+      ],
+      "padding": [
+        41,
+        48,
+        44,
+        56
+      ],
+      "anchor_px": [
+        156,
+        153
+      ],
+      "anchor_source": "measured",
+      "component_mode": "all",
+      "component_count": 11,
+      "min_component_area": 56,
+      "trim_applied": 0,
+      "crop_bbox": [
+        41,
+        48,
+        270,
+        258
+      ],
+      "padded_crop_bbox": [
+        0,
+        0,
+        314,
+        314
+      ],
+      "selected_component_area": null,
+      "selected_component_bbox": null,
+      "kept_area": 14075,
+      "dropped_components": 1,
+      "dropped_area": 21,
+      "edge_touch": false,
+      "edge_fringe_px": 0
+    },
+    {
+      "index": 3,
+      "label": "hit3",
+      "display_name": "hit3",
+      "status": "accepted",
+      "image": "hit3/prop.png",
+      "sha256": "1a0e61e3a7b90f3fd78fbe5abb81e33b91a80ca6142daa0a1a432835c7d75438",
+      "output_size": [
+        313,
+        314
+      ],
+      "grid": [
+        0,
+        3
+      ],
+      "cell_box": [
+        941,
+        0,
+        1254,
+        314
+      ],
+      "source_box": [
+        941,
+        0,
+        1254,
+        314
+      ],
+      "source_rect": [
+        941,
+        0,
+        1254,
+        314
+      ],
+      "trim_offset": [
+        0,
+        0
+      ],
+      "padding": [
+        68,
+        64,
+        60,
+        68
+      ],
+      "anchor_px": [
+        161,
+        155
+      ],
+      "anchor_source": "measured",
+      "component_mode": "all",
+      "component_count": 11,
+      "min_component_area": 56,
+      "trim_applied": 0,
+      "crop_bbox": [
+        68,
+        64,
+        253,
+        246
+      ],
+      "padded_crop_bbox": [
+        0,
+        0,
+        313,
+        314
+      ],
+      "selected_component_area": null,
+      "selected_component_bbox": null,
+      "kept_area": 2737,
+      "dropped_components": 0,
+      "dropped_area": 0,
+      "edge_touch": false,
+      "edge_fringe_px": 0
+    },
+    {
+      "index": 4,
+      "label": "crit0",
+      "display_name": "crit0",
+      "status": "accepted",
+      "image": "crit0/prop.png",
+      "sha256": "dc82501203ae8e8a36611bef56309b5ef17d891725561bb351ac62a0f3375e78",
+      "output_size": [
+        314,
+        313
+      ],
+      "grid": [
+        1,
+        0
+      ],
+      "cell_box": [
+        0,
+        314,
+        314,
+        627
+      ],
+      "source_box": [
+        0,
+        314,
+        314,
+        627
+      ],
+      "source_rect": [
+        0,
+        314,
+        314,
+        627
+      ],
+      "trim_offset": [
+        0,
+        0
+      ],
+      "padding": [
+        81,
+        68,
+        91,
+        92
+      ],
+      "anchor_px": [
+        152,
+        145
+      ],
+      "anchor_source": "measured",
+      "component_mode": "all",
+      "component_count": 5,
+      "min_component_area": 56,
+      "trim_applied": 0,
+      "crop_bbox": [
+        81,
+        68,
+        223,
+        221
+      ],
+      "padded_crop_bbox": [
+        0,
+        0,
+        314,
+        313
+      ],
+      "selected_component_area": null,
+      "selected_component_bbox": null,
+      "kept_area": 5702,
+      "dropped_components": 0,
+      "dropped_area": 0,
+      "edge_touch": false,
+      "edge_fringe_px": 0
+    },
+    {
+      "index": 5,
+      "label": "crit1",
+      "display_name": "crit1",
+      "status": "accepted",
+      "image": "crit1/prop.png",
+      "sha256": "a9b08af22bcc6427c006d2be48beac66bca66f26a1632b1ddd0c206b2c314dc2",
+      "output_size": [
+        313,
+        313
+      ],
+      "grid": [
+        1,
+        1
+      ],
+      "cell_box": [
+        314,
+        314,
+        627,
+        627
+      ],
+      "source_box": [
+        314,
+        314,
+        627,
+        627
+      ],
+      "source_rect": [
+        314,
+        314,
+        627,
+        627
+      ],
+      "trim_offset": [
+        0,
+        0
+      ],
+      "padding": [
+        0,
+        11,
+        8,
+        20
+      ],
+      "anchor_px": [
+        153,
+        152
+      ],
+      "anchor_source": "measured",
+      "component_mode": "all",
+      "component_count": 1,
+      "min_component_area": 56,
+      "trim_applied": 0,
+      "crop_bbox": [
+        0,
+        11,
+        305,
+        293
+      ],
+      "padded_crop_bbox": [
+        0,
+        0,
+        313,
+        313
+      ],
+      "selected_component_area": null,
+      "selected_component_bbox": null,
+      "kept_area": 35481,
+      "dropped_components": 0,
+      "dropped_area": 0,
+      "edge_touch": true,
+      "edge_fringe_px": 0
+    },
+    {
+      "index": 6,
+      "label": "crit2",
+      "display_name": "crit2",
+      "status": "accepted",
+      "image": "crit2/prop.png",
+      "sha256": "7e74a0528de09b33cd967caf61356300b6b3104c64b70118dd37445de123eef2",
+      "output_size": [
+        314,
+        313
+      ],
+      "grid": [
+        1,
+        2
+      ],
+      "cell_box": [
+        627,
+        314,
+        941,
+        627
+      ],
+      "source_box": [
+        627,
+        314,
+        941,
+        627
+      ],
+      "source_rect": [
+        627,
+        314,
+        941,
+        627
+      ],
+      "trim_offset": [
+        0,
+        0
+      ],
+      "padding": [
+        25,
+        27,
+        37,
+        56
+      ],
+      "anchor_px": [
+        151,
+        142
+      ],
+      "anchor_source": "measured",
+      "component_mode": "all",
+      "component_count": 9,
+      "min_component_area": 56,
+      "trim_applied": 0,
+      "crop_bbox": [
+        25,
+        27,
+        277,
+        257
+      ],
+      "padded_crop_bbox": [
+        0,
+        0,
+        314,
+        313
+      ],
+      "selected_component_area": null,
+      "selected_component_bbox": null,
+      "kept_area": 9860,
+      "dropped_components": 1,
+      "dropped_area": 9,
+      "edge_touch": false,
+      "edge_fringe_px": 0
+    },
+    {
+      "index": 7,
+      "label": "crit3",
+      "display_name": "crit3",
+      "status": "accepted",
+      "image": "crit3/prop.png",
+      "sha256": "807407e37a24951d7f665af7976da9252b9615b59dc07bf1fcaebeade1c8a791",
+      "output_size": [
+        313,
+        313
+      ],
+      "grid": [
+        1,
+        3
+      ],
+      "cell_box": [
+        941,
+        314,
+        1254,
+        627
+      ],
+      "source_box": [
+        941,
+        314,
+        1254,
+        627
+      ],
+      "source_rect": [
+        941,
+        314,
+        1254,
+        627
+      ],
+      "trim_offset": [
+        0,
+        0
+      ],
+      "padding": [
+        37,
+        48,
+        43,
+        64
+      ],
+      "anchor_px": [
+        154,
+        149
+      ],
+      "anchor_source": "measured",
+      "component_mode": "all",
+      "component_count": 13,
+      "min_component_area": 56,
+      "trim_applied": 0,
+      "crop_bbox": [
+        37,
+        48,
+        270,
+        249
+      ],
+      "padded_crop_bbox": [
+        0,
+        0,
+        313,
+        313
+      ],
+      "selected_component_area": null,
+      "selected_component_bbox": null,
+      "kept_area": 2602,
+      "dropped_components": 1,
+      "dropped_area": 53,
+      "edge_touch": false,
+      "edge_fringe_px": 0
+    },
+    {
+      "index": 8,
+      "label": "trap1",
+      "display_name": "trap1",
+      "status": "accepted",
+      "image": "trap1/prop.png",
+      "sha256": "f8030f392cc4db5b5ca3255f8e1474fd9684a8782947e66f7b6a2a49c0545735",
+      "output_size": [
+        314,
+        314
+      ],
+      "grid": [
+        2,
+        0
+      ],
+      "cell_box": [
+        0,
+        627,
+        314,
+        941
+      ],
+      "source_box": [
+        0,
+        627,
+        314,
+        941
+      ],
+      "source_rect": [
+        0,
+        627,
+        314,
+        941
+      ],
+      "trim_offset": [
+        0,
+        0
+      ],
+      "padding": [
+        28,
+        19,
+        26,
+        50
+      ],
+      "anchor_px": [
+        158,
+        142
+      ],
+      "anchor_source": "measured",
+      "component_mode": "all",
+      "component_count": 1,
+      "min_component_area": 56,
+      "trim_applied": 0,
+      "crop_bbox": [
+        28,
+        19,
+        288,
+        264
+      ],
+      "padded_crop_bbox": [
+        0,
+        0,
+        314,
+        314
+      ],
+      "selected_component_area": null,
+      "selected_component_bbox": null,
+      "kept_area": 20321,
+      "dropped_components": 0,
+      "dropped_area": 0,
+      "edge_touch": false,
+      "edge_fringe_px": 0
+    },
+    {
+      "index": 9,
+      "label": "trap2",
+      "display_name": "trap2",
+      "status": "accepted",
+      "image": "trap2/prop.png",
+      "sha256": "b7659214dc94ed798de3bf3e78321ae3bbe0a9d1a2d1b42eb558a8e43b6da719",
+      "output_size": [
+        313,
+        314
+      ],
+      "grid": [
+        2,
+        1
+      ],
+      "cell_box": [
+        314,
+        627,
+        627,
+        941
+      ],
+      "source_box": [
+        314,
+        627,
+        627,
+        941
+      ],
+      "source_rect": [
+        314,
+        627,
+        627,
+        941
+      ],
+      "trim_offset": [
+        0,
+        0
+      ],
+      "padding": [
+        22,
+        15,
+        27,
+        44
+      ],
+      "anchor_px": [
+        154,
+        143
+      ],
+      "anchor_source": "measured",
+      "component_mode": "all",
+      "component_count": 1,
+      "min_component_area": 56,
+      "trim_applied": 0,
+      "crop_bbox": [
+        22,
+        15,
+        286,
+        270
+      ],
+      "padded_crop_bbox": [
+        0,
+        0,
+        313,
+        314
+      ],
+      "selected_component_area": null,
+      "selected_component_bbox": null,
+      "kept_area": 25346,
+      "dropped_components": 0,
+      "dropped_area": 0,
+      "edge_touch": false,
+      "edge_fringe_px": 0
+    },
+    {
+      "index": 10,
+      "label": "trap3",
+      "display_name": "trap3",
+      "status": "accepted",
+      "image": "trap3/prop.png",
+      "sha256": "f13e76cb991f2a6dbf4d5d0ae29c4b945f9114479ac0e0444714ba168b108f60",
+      "output_size": [
+        314,
+        314
+      ],
+      "grid": [
+        2,
+        2
+      ],
+      "cell_box": [
+        627,
+        627,
+        941,
+        941
+      ],
+      "source_box": [
+        627,
+        627,
+        941,
+        941
+      ],
+      "source_rect": [
+        627,
+        627,
+        941,
+        941
+      ],
+      "trim_offset": [
+        0,
+        0
+      ],
+      "padding": [
+        17,
+        8,
+        21,
+        40
+      ],
+      "anchor_px": [
+        155,
+        141
+      ],
+      "anchor_source": "measured",
+      "component_mode": "all",
+      "component_count": 1,
+      "min_component_area": 56,
+      "trim_applied": 0,
+      "crop_bbox": [
+        17,
+        8,
+        293,
+        274
+      ],
+      "padded_crop_bbox": [
+        0,
+        0,
+        314,
+        314
+      ],
+      "selected_component_area": null,
+      "selected_component_bbox": null,
+      "kept_area": 25124,
+      "dropped_components": 0,
+      "dropped_area": 0,
+      "edge_touch": false,
+      "edge_fringe_px": 0
+    },
+    {
+      "index": 11,
+      "label": "trap4",
+      "display_name": "trap4",
+      "status": "accepted",
+      "image": "trap4/prop.png",
+      "sha256": "cae4d84ac81ac003c11353db47388868bfb0b2bd3adb484b2602521284853b97",
+      "output_size": [
+        313,
+        314
+      ],
+      "grid": [
+        2,
+        3
+      ],
+      "cell_box": [
+        941,
+        627,
+        1254,
+        941
+      ],
+      "source_box": [
+        941,
+        627,
+        1254,
+        941
+      ],
+      "source_rect": [
+        941,
+        627,
+        1254,
+        941
+      ],
+      "trim_offset": [
+        0,
+        0
+      ],
+      "padding": [
+        24,
+        16,
+        30,
+        49
+      ],
+      "anchor_px": [
+        154,
+        141
+      ],
+      "anchor_source": "measured",
+      "component_mode": "all",
+      "component_count": 1,
+      "min_component_area": 56,
+      "trim_applied": 0,
+      "crop_bbox": [
+        24,
+        16,
+        283,
+        265
+      ],
+      "padded_crop_bbox": [
+        0,
+        0,
+        313,
+        314
+      ],
+      "selected_component_area": null,
+      "selected_component_bbox": null,
+      "kept_area": 27752,
+      "dropped_components": 0,
+      "dropped_area": 0,
+      "edge_touch": false,
+      "edge_fringe_px": 0
+    },
+    {
+      "index": 12,
+      "label": "trap5",
+      "display_name": "trap5",
+      "status": "accepted",
+      "image": "trap5/prop.png",
+      "sha256": "9c4a867576391d7c027eef0c6dded0a35e9a09b041bafe9cf770a501436c4f1d",
+      "output_size": [
+        314,
+        313
+      ],
+      "grid": [
+        3,
+        0
+      ],
+      "cell_box": [
+        0,
+        941,
+        314,
+        1254
+      ],
+      "source_box": [
+        0,
+        941,
+        314,
+        1254
+      ],
+      "source_rect": [
+        0,
+        941,
+        314,
+        1254
+      ],
+      "trim_offset": [
+        0,
+        0
+      ],
+      "padding": [
+        20,
+        8,
+        22,
+        27
+      ],
+      "anchor_px": [
+        156,
+        147
+      ],
+      "anchor_source": "measured",
+      "component_mode": "all",
+      "component_count": 1,
+      "min_component_area": 56,
+      "trim_applied": 0,
+      "crop_bbox": [
+        20,
+        8,
+        292,
+        286
+      ],
+      "padded_crop_bbox": [
+        0,
+        0,
+        314,
+        313
+      ],
+      "selected_component_area": null,
+      "selected_component_bbox": null,
+      "kept_area": 16497,
+      "dropped_components": 8,
+      "dropped_area": 11,
+      "edge_touch": false,
+      "edge_fringe_px": 0
+    },
+    {
+      "index": 13,
+      "label": "trap6",
+      "display_name": "trap6",
+      "status": "accepted",
+      "image": "trap6/prop.png",
+      "sha256": "0a2569a592fedac0f8e451308230f0f9aced725261311bdd204754606e223c83",
+      "output_size": [
+        313,
+        313
+      ],
+      "grid": [
+        3,
+        1
+      ],
+      "cell_box": [
+        314,
+        941,
+        627,
+        1254
+      ],
+      "source_box": [
+        314,
+        941,
+        627,
+        1254
+      ],
+      "source_rect": [
+        314,
+        941,
+        627,
+        1254
+      ],
+      "trim_offset": [
+        0,
+        0
+      ],
+      "padding": [
+        25,
+        18,
+        27,
+        40
+      ],
+      "anchor_px": [
+        156,
+        146
+      ],
+      "anchor_source": "measured",
+      "component_mode": "all",
+      "component_count": 1,
+      "min_component_area": 56,
+      "trim_applied": 0,
+      "crop_bbox": [
+        25,
+        18,
+        286,
+        273
+      ],
+      "padded_crop_bbox": [
+        0,
+        0,
+        313,
+        313
+      ],
+      "selected_component_area": null,
+      "selected_component_bbox": null,
+      "kept_area": 28393,
+      "dropped_components": 0,
+      "dropped_area": 0,
+      "edge_touch": false,
+      "edge_fringe_px": 0
+    },
+    {
+      "index": 14,
+      "label": "calm",
+      "display_name": "calm",
+      "status": "accepted",
+      "image": "calm/prop.png",
+      "sha256": "615b131eb475dd39e8c8c157ea4963f639406e3e8642f4718610cab41ae5eb53",
+      "output_size": [
+        314,
+        313
+      ],
+      "grid": [
+        3,
+        2
+      ],
+      "cell_box": [
+        627,
+        941,
+        941,
+        1254
+      ],
+      "source_box": [
+        627,
+        941,
+        941,
+        1254
+      ],
+      "source_rect": [
+        627,
+        941,
+        941,
+        1254
+      ],
+      "trim_offset": [
+        0,
+        0
+      ],
+      "padding": [
+        12,
+        15,
+        16,
+        44
+      ],
+      "anchor_px": [
+        155,
+        142
+      ],
+      "anchor_source": "measured",
+      "component_mode": "all",
+      "component_count": 16,
+      "min_component_area": 56,
+      "trim_applied": 0,
+      "crop_bbox": [
+        12,
+        15,
+        298,
+        269
+      ],
+      "padded_crop_bbox": [
+        0,
+        0,
+        314,
+        313
+      ],
+      "selected_component_area": null,
+      "selected_component_bbox": null,
+      "kept_area": 8135,
+      "dropped_components": 0,
+      "dropped_area": 0,
+      "edge_touch": false,
+      "edge_fringe_px": 0
+    },
+    {
+      "index": 15,
+      "label": "rage",
+      "display_name": "rage",
+      "status": "accepted",
+      "image": "rage/prop.png",
+      "sha256": "b28085ce715e47fc4e10f3d15068a53b14e05c503d60fc2af53f1b800a603945",
+      "output_size": [
+        313,
+        313
+      ],
+      "grid": [
+        3,
+        3
+      ],
+      "cell_box": [
+        941,
+        941,
+        1254,
+        1254
+      ],
+      "source_box": [
+        941,
+        941,
+        1254,
+        1254
+      ],
+      "source_rect": [
+        941,
+        941,
+        1254,
+        1254
+      ],
+      "trim_offset": [
+        0,
+        0
+      ],
+      "padding": [
+        18,
+        7,
+        20,
+        35
+      ],
+      "anchor_px": [
+        156,
+        143
+      ],
+      "anchor_source": "measured",
+      "component_mode": "all",
+      "component_count": 19,
+      "min_component_area": 56,
+      "trim_applied": 0,
+      "crop_bbox": [
+        18,
+        7,
+        293,
+        278
+      ],
+      "padded_crop_bbox": [
+        0,
+        0,
+        313,
+        313
+      ],
+      "selected_component_area": null,
+      "selected_component_bbox": null,
+      "kept_area": 9044,
+      "dropped_components": 0,
+      "dropped_area": 0,
+      "edge_touch": false,
+      "edge_fringe_px": 0
+    }
+  ],
+  "rejected": [],
+  "edge_touch_props": [
+    "crit1"
+  ],
+  "warnings": [
+    "props touch a cell edge (possible clipping): ['crit1']",
+    "props dropped more than 1% of their cell's visible pixels (see dropped_components and dropped_area): {'crit3': 0.02}"
+  ],
+  "qa": {
+    "status": "warn",
+    "method": "legacy #FF00FF key (100/150) and edge despill radius 2; alpha hygiene both; 8-connected components (all); checks measured on the published pixels",
+    "notProven": [
+      "that each label names the art in its cell or box",
+      "that a prop is complete: clipping is detected only where art meets the cell edge",
+      "keyed-edge quality beyond the edge fringe count",
+      "that anchors and suggested footprints match gameplay contact (both are measured from alpha)",
+      "runtime placement, collision or occlusion"
+    ],
+    "checks": [
+      {
+        "id": "accepted",
+        "status": "pass",
+        "value": 16,
+        "threshold": ">= 1"
+      },
+      {
+        "id": "edge_touch",
+        "status": "warn",
+        "value": [
+          "crit1"
+        ],
+        "threshold": 0
+      },
+      {
+        "id": "dropped_area",
+        "status": "warn",
+        "value": {
+          "hit2": 0.0015,
+          "crit2": 0.0009,
+          "crit3": 0.02,
+          "trap5": 0.0007
+        },
+        "threshold": 0.01
+      },
+      {
+        "id": "strategy_aspect",
+        "status": "pass",
+        "value": [],
+        "threshold": 1.6
+      },
+      {
+        "id": "edge_fringe",
+        "status": "pass",
+        "value": 0.0,
+        "threshold": 0.02
+      }
+    ],
+    "inputs": [
+      {
+        "path": "../source.png",
+        "sha256": "318c021590abd864909da685453edc206240a27fbe4688b132e5ab28d57686df",
+        "bytes": 1639505
+      }
+    ],
+    "outputs": [
+      {
+        "path": "hit0/prop.png",
+        "sha256": "03565cb89dce81d636968a82d10aee33dcd4c02f5dbc9cbcbf4a9d6dc3617bc5",
+        "bytes": 4299
+      },
+      {
+        "path": "hit1/prop.png",
+        "sha256": "dbbda06b578cd276b692f47b26b52ea391493ebf2d21ea88f0c0808a11f8f4d4",
+        "bytes": 19547
+      },
+      {
+        "path": "hit2/prop.png",
+        "sha256": "c2de265dda1ed5dae58bbdfb43737b685ccc05882c1e84e6cbf07f85af0cb1c0",
+        "bytes": 34225
+      },
+      {
+        "path": "hit3/prop.png",
+        "sha256": "1a0e61e3a7b90f3fd78fbe5abb81e33b91a80ca6142daa0a1a432835c7d75438",
+        "bytes": 8100
+      },
+      {
+        "path": "crit0/prop.png",
+        "sha256": "dc82501203ae8e8a36611bef56309b5ef17d891725561bb351ac62a0f3375e78",
+        "bytes": 13496
+      },
+      {
+        "path": "crit1/prop.png",
+        "sha256": "a9b08af22bcc6427c006d2be48beac66bca66f26a1632b1ddd0c206b2c314dc2",
+        "bytes": 65418
+      },
+      {
+        "path": "crit2/prop.png",
+        "sha256": "7e74a0528de09b33cd967caf61356300b6b3104c64b70118dd37445de123eef2",
+        "bytes": 27052
+      },
+      {
+        "path": "crit3/prop.png",
+        "sha256": "807407e37a24951d7f665af7976da9252b9615b59dc07bf1fcaebeade1c8a791",
+        "bytes": 8356
+      },
+      {
+        "path": "trap1/prop.png",
+        "sha256": "f8030f392cc4db5b5ca3255f8e1474fd9684a8782947e66f7b6a2a49c0545735",
+        "bytes": 56978
+      },
+      {
+        "path": "trap2/prop.png",
+        "sha256": "b7659214dc94ed798de3bf3e78321ae3bbe0a9d1a2d1b42eb558a8e43b6da719",
+        "bytes": 60391
+      },
+      {
+        "path": "trap3/prop.png",
+        "sha256": "f13e76cb991f2a6dbf4d5d0ae29c4b945f9114479ac0e0444714ba168b108f60",
+        "bytes": 66181
+      },
+      {
+        "path": "trap4/prop.png",
+        "sha256": "cae4d84ac81ac003c11353db47388868bfb0b2bd3adb484b2602521284853b97",
+        "bytes": 67398
+      },
+      {
+        "path": "trap5/prop.png",
+        "sha256": "9c4a867576391d7c027eef0c6dded0a35e9a09b041bafe9cf770a501436c4f1d",
+        "bytes": 49583
+      },
+      {
+        "path": "trap6/prop.png",
+        "sha256": "0a2569a592fedac0f8e451308230f0f9aced725261311bdd204754606e223c83",
+        "bytes": 68773
+      },
+      {
+        "path": "calm/prop.png",
+        "sha256": "615b131eb475dd39e8c8c157ea4963f639406e3e8642f4718610cab41ae5eb53",
+        "bytes": 26349
+      },
+      {
+        "path": "rage/prop.png",
+        "sha256": "b28085ce715e47fc4e10f3d15068a53b14e05c503d60fc2af53f1b800a603945",
+        "bytes": 29611
+      }
+    ],
+    "tool": {
+      "name": "extract_prop_pack",
+      "version": "1.1.3"
+    }
+  }
+}

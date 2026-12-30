@@ -1,0 +1,163 @@
+{
+  "schema": "generate2dsprite.master.v1",
+  "tool": {
+    "name": "master_still",
+    "version": "1.1.3"
+  },
+  "created": "2026-12-30T02:07:20.872Z",
+  "name": "bosses",
+  "subject": "Rogue Pulse cybernetic boss monsters",
+  "identity_recap": "Rogue Pulse cybernetic boss monsters (Iconic imposing compact machine deities in a neon arcade roguelike, strong dark contours, bright metallic highlights and clean graphic chunky silhouettes readable at small game scale)",
+  "facing": "front",
+  "view": "front view",
+  "finish": "pixel",
+  "class": "boss",
+  "framing": {
+    "canvas": [
+      1024,
+      1024
+    ],
+    "subject_height_px": 728,
+    "top_margin_px": 221,
+    "lead_px": 0,
+    "preset": "boss",
+    "subject_bbox": [
+      185,
+      220,
+      839,
+      950
+    ],
+    "anchor": [
+      510.5,
+      950.0
+    ],
+    "opaque_area_px": 300286,
+    "width_limited": false
+  },
+  "key": "#00FF00",
+  "files": {
+    "master": {
+      "path": "master.png",
+      "sha256": "0cd15913958d5fe50989387fc47f425c98cd681e5d0e1f55a0781329a126ff26",
+      "bytes": 578061,
+      "size": [
+        1024,
+        1024
+      ]
+    },
+    "cutout": {
+      "path": "master_rgba.png",
+      "sha256": "cb660e1e72dc92f53abd3cb0c8cd1d6e32c3fadcec56f67dbe24c3c6e675b200",
+      "bytes": 690113,
+      "size": [
+        1024,
+        1024
+      ]
+    },
+    "source": {
+      "path": "source.png",
+      "sha256": "2599e42a738a4191965d12eae4d0c8bc74cabbba10a4d609ccbf3c36e41f7ca7",
+      "bytes": 487505,
+      "size": [
+        512,
+        512
+      ]
+    },
+    "spec": {
+      "path": "spec.json",
+      "sha256": "3625bf781f93e16718f311d76c454501e50b86cf541bcdaf2187a3e525f7bddc",
+      "bytes": 865
+    },
+    "prompt": {
+      "path": "prompt.txt",
+      "sha256": "3bd5cb189850000cfc66c47f18b1e46930d36cc22476c817f9ca47c0a19ed564",
+      "bytes": 1369
+    }
+  },
+  "references": [],
+  "transform": {
+    "mapping": "master = scale * source + offset (continuous pixel coordinates: pixel i spans [i, i + 1))",
+    "source_size": [
+      512,
+      512
+    ],
+    "source_subject_bbox": [
+      37,
+      10,
+      469,
+      491
+    ],
+    "crop_box": [
+      31,
+      4,
+      475,
+      497
+    ],
+    "crop_margin_px": 6,
+    "scale": 1.5135135135135136,
+    "offset": [
+      129.08108108108104,
+      205.86486486486487
+    ],
+    "canvas": [
+      1024,
+      1024
+    ],
+    "resampler": "lanczos",
+    "premultiplied": true,
+    "alpha_floor_px": 5807,
+    "subject_parts": 1,
+    "ignored_parts": 1,
+    "ignored_px": 20,
+    "source_touches": [],
+    "key_rgb": [
+      0,
+      255,
+      0
+    ]
+  },
+  "route": "host-image_gen",
+  "provenance": {
+    "command": "prompt",
+    "run": "../prompt",
+    "take": null,
+    "source_name": "boss-medusa.png",
+    "source_sha256": "2599e42a738a4191965d12eae4d0c8bc74cabbba10a4d609ccbf3c36e41f7ca7",
+    "media": null,
+    "media_cli_source": null,
+    "edit": null
+  },
+  "matte": {
+    "requested": "soft",
+    "key_estimate": {
+      "key": [
+        3.0,
+        249.0,
+        3.0
+      ],
+      "source": "border_median",
+      "valid": true,
+      "ring_share": 0.9987599206349206,
+      "coverage": 0.49285888671875,
+      "distance_from_declared": 7.35
+    },
+    "quality": "soft",
+    "interior_despill": true,
+    "qa": {
+      "opaque_key_px": 0,
+      "outer_ring_spill_fraction": 0.0,
+      "semitransparent_fraction": 0.039900606151876815,
+      "enclosed_key_pockets": 0,
+      "key_hued_px": 0,
+      "visible_px": 132805
+    },
+    "key_choice": {
+      "status": "ok",
+      "overlap_share": 0.0,
+      "rule": "reject a key when more than 0.5% of subject pixels have key dominance >= 40; first acceptable candidate wins"
+    }
+  },
+  "warnings": [
+    "the subject is upscaled x1.51 (481 px source height): detail will be soft; ask the route for a larger figure"
+  ]
+}

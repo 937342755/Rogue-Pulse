@@ -1,0 +1,29 @@
+{
+  "schema": "generate2dsprite.master_run.v1",
+  "tool": {
+    "name": "master_still",
+    "version": "1.1.3"
+  },
+  "command": "prompt",
+  "created": "2026-12-30T02:05:23.068Z",
+  "name": "bosses",
+  "class": "boss",
+  "finish": "pixel",
+  "facing": "front",
+  "key": "#00FF00",
+  "prompt": {
+    "path": "prompt.txt",
+    "sha256": "3bd5cb189850000cfc66c47f18b1e46930d36cc22476c817f9ca47c0a19ed564",
+    "bytes": 1369
+  },
+  "spec": {
+    "path": "spec.json",
+    "sha256": "c1baf85e179179b8c6f8534dd0211a1ca13be410ad285184f0fb3014fa8a7bd7",
+    "bytes": 646
+  },
+  "references": [],
+  "media": null,
+  "takes": [],
+  "status": "ok",
+  "warnings": []
+}

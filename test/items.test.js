@@ -1,3 +1,4 @@
+import { itemHints } from '../src/data/itemHints.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readdirSync, readFileSync } from 'node:fs';
@@ -9,8 +10,13 @@ import { itemRarities, rarities, relics } from '../src/data/progression.js';
 import { createRound } from '../src/combat.js';
 import { renderMaterials, renderProfile } from '../src/bagProfile.js';
 import { weaponTypes } from '../src/data/weapons.js';
-import { dropLoot, interact } from '../src/expedition.js';
-import { drawObjects, drawAcquisition, objectIcon } from '../src/field.js';
+import { dropLoot, groundItemInfo, interact } from '../src/expedition.js';
+import { drawObjects, objectIcon } from '../src/field.js';
+
+test('every item has a short combat hint without stat values', () => {
+  assert.deepEqual(Object.keys(itemHints).sort(), Object.keys(relics).sort());
+  for (const hint of Object.values(itemHints)) assert.match(hint, /^[^0-9%]{1,18}$/);
+});
 
 test('every configured item maps to its own 40px transparent PNG', () => {
   const entries = [...catalogEntries('all', true), ...catalogEntries('supply')];
@@ -82,12 +88,12 @@ test('real elite drop, nearby label below sprite and pickup reuse one cached ico
   drawObjects(ctx, state);
   assert.equal(labels.length, 1);
   state.player.x = x;
+  assert.equal(groundItemInfo(state, drop).detail, itemHints[drop.key]);
   interact(state);
   assert.equal(state.relics.get(drop.key), 1);
   assert.equal(state.objects.length, 0);
-  drawAcquisition(ctx, state);
-  assert.equal(icons.at(-1).image, icons[0].image);
-  assert.equal(labels.at(-1).text, '+1 ' + relics[drop.key].name);
+  assert.equal(state.relicHistory[0].key, drop.key);
+  assert.ok(state.relicToastUntil > state.elapsed);
   assert.equal(loads, before);
 });
 

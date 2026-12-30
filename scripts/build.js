@@ -1,3 +1,4 @@
+import { fxIds } from '../src/combatFx.js';
 import { build } from 'esbuild';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { Script } from 'node:vm';
@@ -6,6 +7,11 @@ import { titleArt } from '../src/data/titleArt.js';
 import { enemyImages } from '../src/fogArt.js';
 import { mapImages } from '../src/mapArt.js';
 
+const fx = {};
+for (const id of fxIds) {
+  const png = await readFile('assets/fx/' + id + '.png');
+  fx[id] = 'data:image/png;base64,' + png.toString('base64');
+}
 const maps = {};
 for (const id of mapImages) {
   const png = await readFile('assets/maps/' + id + '.png');
@@ -30,6 +36,7 @@ const { outputFiles } = await build({
   entryPoints: ['src/main.js'], bundle: true, write: false, format: 'iife',
   target: 'es2020', charset: 'utf8', minify: true,
   define: {
+    __FX_PNG__: JSON.stringify(fx),
     __MAP_PNG__: JSON.stringify(maps),
     __FOG_PNG__: JSON.stringify(fog),
     __ITEM_PNG__: JSON.stringify(icons),

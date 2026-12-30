@@ -1,0 +1,255 @@
+{
+  "schema": "video2dsprite.finish.v1",
+  "tool": {
+    "name": "finish_frames",
+    "version": "1.1.3"
+  },
+  "mode": "pixel",
+  "clip": "idle",
+  "character": "boss-warden",
+  "role": "boss",
+  "source": {
+    "frames": "../input",
+    "count": 1,
+    "size": [
+      1024,
+      1024
+    ],
+    "pattern": "*.png",
+    "registration": null
+  },
+  "rest": {
+    "frame": 0,
+    "topPx": 222,
+    "feetPx": 949,
+    "heightPx": 727,
+    "areaPx": 228941,
+    "stanceX": 516.0,
+    "centroid": [
+      512.8842693095601,
+      563.7044762624431
+    ],
+    "minRun": 6
+  },
+  "anchorMode": "feet",
+  "anchorSource": [
+    516.0,
+    949.0
+  ],
+  "scale": 0.09628610729023383,
+  "scaleSource": "target-height",
+  "targetHeight": 70.0,
+  "scaleRef": null,
+  "size": [
+    80,
+    80
+  ],
+  "anchor": [
+    40,
+    75
+  ],
+  "canvas": {
+    "size": [
+      80,
+      80
+    ],
+    "anchor": [
+      40,
+      75
+    ],
+    "requestedAnchor": [
+      40,
+      75
+    ]
+  },
+  "engine": {
+    "sourceSize": [
+      80,
+      80
+    ],
+    "sourceAnchor": [
+      40,
+      75
+    ],
+    "sampling": "nearest",
+    "pixelArt": true,
+    "note": "engine_export.py package --clean-dir <out>/frames --source-size W,H --source-anchor X,Y (no --registration; add --pixel-art --sampling nearest for pixel and hibit)"
+  },
+  "resampler": "box",
+  "restOutput": {
+    "heightPx": 70.0,
+    "areaPx": 2122.515,
+    "bodyHeightPx": 70.0,
+    "outlinePx": 0,
+    "measuredHeightPx": 70,
+    "measuredAreaPx": 2089
+  },
+  "displaySizes": [
+    {
+      "label": "1x",
+      "dir": "frames",
+      "scale": 0.09628610729023383,
+      "size": [
+        80,
+        80
+      ],
+      "anchor": [
+        40,
+        75
+      ],
+      "targetHeight": 70.0,
+      "flicker": null,
+      "alphaBinary": true
+    }
+  ],
+  "palette": {
+    "path": "palette.json",
+    "sha256": "8abbce37d6e712efb83306017d67829a00c57ecd12f125baa3083c617f905a1c",
+    "bytes": 1865,
+    "colors": 45,
+    "built": true,
+    "reserved": 0,
+    "transparentIndex": 255
+  },
+  "pixel": {
+    "alphaThreshold": 0.5,
+    "dither": false,
+    "loopPolicy": "oneshot",
+    "margin": 0.0004,
+    "alphaBand": [
+      0.4,
+      0.6
+    ],
+    "orphans": 2,
+    "despeckle": true,
+    "downscale": "crisp",
+    "supersample": 4,
+    "lift": {
+      "contrast": 1.0,
+      "saturation": 1.0,
+      "pivotL": 0.34233
+    },
+    "outline": "none",
+    "outlinePx": 0,
+    "featureDeltaL": 0.22,
+    "shadeGap": 0.04,
+    "shadeMerged": 3,
+    "coloursPerFrameMax": 45,
+    "noiseFlipReduction": null,
+    "perFrameNearest": null,
+    "heldIndexPx": 0,
+    "heldAlphaPx": 0,
+    "lonePixelsFixed": 439
+  },
+  "hibit": null,
+  "colourLock": null,
+  "indexedSheet": null,
+  "loopPolicy": "oneshot",
+  "frames": [
+    {
+      "file": "frames/idle-000.png",
+      "sha256": "f6bb940775dd6732fbf28c7ec3d34d3fc23f4fc4fbba0035ff7ea59495348076",
+      "sourceFile": "idle-000.png",
+      "sourceSha256": "aba6bbec60d25f3c3fe0a94b1a0dc41e7323c186eee842692c8f7db5f8dba695",
+      "opaquePx": 2089
+    }
+  ],
+  "flicker": null,
+  "specksRemoved": 23,
+  "alphaBinary": true,
+  "review": {
+    "path": "review-contact.png",
+    "frames": [
+      0
+    ]
+  },
+  "qa": {
+    "status": "needs-visual-review",
+    "method": "finish_frames pixel v2 (bold): the hd registration; alpha from the box downscale (the hd silhouette); colour from a 4x4 supersampled box downscale split per output pixel into two OKLab clusters (4 Lloyd steps), the heavier cluster winning, a cluster 0.15 L darker from 35% (lines and eyes survive), the previous frame's cluster kept from 30% (no 50/50 flicker); OKLab lift (lightness spread around the rest pose's mean, chroma scale); one palette (given, or k-means++ on the lifted frames, then spaced: the closest pair of learned colours merged, usage-weighted, until no two are closer than the shade gap, OKLab dE 0.04 by default, the darkest, the lightest and reserved colours kept in place); forge_palette.quantize_sequence hysteresis and cleanup_alpha; lone pixels merged into their neighbours' majority unless 0.22 L lighter or darker than every neighbour (features kept), 2 passes; a 1 px outline outside the 4-connected silhouette in the palette's dark shade of the darkest neighbour (selective) or its darkest colour (dark); the target height includes the outline and the feet anchor moves to the outline's bottom edge; no dither, binary alpha at 0.5",
+    "notProven": [
+      "identity, pose and readability at the finished size (look at review-contact.png and the frames)",
+      "that the target height suits the game camera and the rest of the cast (run lineup)",
+      "loop seams and timing (gait_loop, retime); finished frames keep the source names",
+      "hysteresis follows file order: the seam pair of a loop window chosen later is not held",
+      "the palette's fit to other clips of the cast (build one shared palette with palette build)"
+    ],
+    "checks": [
+      {
+        "id": "no-upscale",
+        "status": "pass",
+        "value": 0.096286,
+        "threshold": 1.0
+      },
+      {
+        "id": "rest-height",
+        "status": "pass",
+        "value": 0.0,
+        "threshold": 1.5,
+        "note": "|measured - nominal| rest-pose body height at 1x (outline included), output px"
+      },
+      {
+        "id": "empty-frames",
+        "status": "pass",
+        "value": [],
+        "threshold": 0
+      },
+      {
+        "id": "flicker",
+        "status": "skipped",
+        "value": null,
+        "threshold": null
+      },
+      {
+        "id": "pixel-reduction",
+        "status": "pass",
+        "value": 10.386,
+        "threshold": 4.0,
+        "note": "source px per output px; pixel art comes from about 8-12x"
+      },
+      {
+        "id": "alpha-binary",
+        "status": "pass",
+        "value": true,
+        "threshold": true
+      },
+      {
+        "id": "palette-fit",
+        "status": "pass",
+        "value": {
+          "colorsUsed": 45,
+          "paletteColors": 45,
+          "offPaletteColors": 0,
+          "coloursPerFrameMax": 45
+        },
+        "threshold": 0
+      }
+    ],
+    "inputs": [
+      {
+        "path": "../input/idle-000.png",
+        "sha256": "aba6bbec60d25f3c3fe0a94b1a0dc41e7323c186eee842692c8f7db5f8dba695"
+      }
+    ],
+    "outputs": [
+      {
+        "path": "frames/idle-000.png",
+        "sha256": "f6bb940775dd6732fbf28c7ec3d34d3fc23f4fc4fbba0035ff7ea59495348076",
+        "bytes": 4134
+      },
+      {
+        "path": "review-contact.png",
+        "sha256": "25d25193b712cfe55d94d6cc466a633cf18ecdc1dc90e2fbd7e2e13d0149c22a",
+        "bytes": 10996
+      },
+      {
+        "path": "palette.json",
+        "sha256": "8abbce37d6e712efb83306017d67829a00c57ecd12f125baa3083c617f905a1c",
+        "bytes": 1865
+      }
+    ],
+    "tool": {
+      "name": "finish_frames",
+      "version": "1.1.3"
+    }
+  }
+}

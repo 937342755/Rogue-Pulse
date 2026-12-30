@@ -1,0 +1,166 @@
+{
+  "schema": "generate2dsprite.master.v1",
+  "tool": {
+    "name": "master_still",
+    "version": "1.1.3"
+  },
+  "created": "2026-12-30T02:17:21.151Z",
+  "name": "bosses",
+  "subject": "Rogue Pulse cybernetic boss monsters",
+  "identity_recap": "Rogue Pulse cybernetic boss monsters (Iconic imposing compact machine deities in a neon arcade roguelike, strong dark contours, bright metallic highlights and clean graphic chunky silhouettes readable at small game scale)",
+  "facing": "front",
+  "view": "front view",
+  "finish": "pixel",
+  "class": "boss",
+  "framing": {
+    "canvas": [
+      1024,
+      1024
+    ],
+    "subject_height_px": 728,
+    "top_margin_px": 221,
+    "lead_px": 0,
+    "preset": "boss",
+    "subject_bbox": [
+      132,
+      220,
+      892,
+      950
+    ],
+    "anchor": [
+      509.0,
+      950.0
+    ],
+    "opaque_area_px": 325878,
+    "width_limited": false
+  },
+  "key": "#00FF00",
+  "files": {
+    "master": {
+      "path": "master.png",
+      "sha256": "6789e5e3611ad6e29d2b377cfa1d6ab93ce756e2711941f8c9010fdd62207fc9",
+      "bytes": 511422,
+      "size": [
+        1024,
+        1024
+      ]
+    },
+    "cutout": {
+      "path": "master_rgba.png",
+      "sha256": "8f6c38c1cc239f30df57b42933777161b9ca76554136c686b26f13ff823fc71c",
+      "bytes": 607948,
+      "size": [
+        1024,
+        1024
+      ]
+    },
+    "source": {
+      "path": "source.png",
+      "sha256": "db32425abd60e53c94e4a6c626752c86b3ad6a549c8b0ec4ca5923ab590cbb9f",
+      "bytes": 252079,
+      "size": [
+        418,
+        418
+      ]
+    },
+    "spec": {
+      "path": "spec.json",
+      "sha256": "3625bf781f93e16718f311d76c454501e50b86cf541bcdaf2187a3e525f7bddc",
+      "bytes": 865
+    },
+    "prompt": {
+      "path": "prompt.txt",
+      "sha256": "3bd5cb189850000cfc66c47f18b1e46930d36cc22476c817f9ca47c0a19ed564",
+      "bytes": 1369
+    }
+  },
+  "references": [],
+  "transform": {
+    "mapping": "master = scale * source + offset (continuous pixel coordinates: pixel i spans [i, i + 1))",
+    "source_size": [
+      418,
+      418
+    ],
+    "source_subject_bbox": [
+      20,
+      0,
+      386,
+      351
+    ],
+    "crop_box": [
+      14,
+      0,
+      392,
+      357
+    ],
+    "crop_margin_px": 6,
+    "scale": 2.074074074074074,
+    "offset": [
+      90.96296296296299,
+      221.0
+    ],
+    "canvas": [
+      1024,
+      1024
+    ],
+    "resampler": "lanczos",
+    "premultiplied": true,
+    "alpha_floor_px": 7801,
+    "subject_parts": 1,
+    "ignored_parts": 0,
+    "ignored_px": 0,
+    "source_touches": [
+      "top"
+    ],
+    "key_rgb": [
+      0,
+      255,
+      0
+    ]
+  },
+  "route": "host-image_gen",
+  "provenance": {
+    "command": "prompt",
+    "run": "../prompt",
+    "take": null,
+    "source_name": "prop.png",
+    "source_sha256": "db32425abd60e53c94e4a6c626752c86b3ad6a549c8b0ec4ca5923ab590cbb9f",
+    "media": null,
+    "media_cli_source": null,
+    "edit": null
+  },
+  "matte": {
+    "requested": "soft",
+    "key_estimate": {
+      "key": [
+        3.0,
+        249.0,
+        3.0
+      ],
+      "source": "border_median",
+      "valid": true,
+      "ring_share": 0.9747520976353928,
+      "coverage": 0.5582094165321612,
+      "distance_from_declared": 7.35
+    },
+    "quality": "soft",
+    "interior_despill": true,
+    "qa": {
+      "opaque_key_px": 0,
+      "outer_ring_spill_fraction": 0.0,
+      "semitransparent_fraction": 0.054395746887966806,
+      "enclosed_key_pockets": 0,
+      "key_hued_px": 0,
+      "visible_px": 77120
+    },
+    "key_choice": {
+      "status": "ok",
+      "overlap_share": 0.0,
+      "rule": "reject a key when more than 0.5% of subject pixels have key dominance >= 40; first acceptable candidate wins"
+    }
+  },
+  "warnings": [
+    "the subject touches the top edge of the still and may be cut off: regenerate or edit it with more margin",
+    "the subject is upscaled x2.07 (351 px source height): detail will be soft; ask the route for a larger figure"
+  ]
+}

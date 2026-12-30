@@ -1,3 +1,4 @@
+import { drawHits } from './combatFx.js';
 import { drawZeroWeakness } from './zeroView.js';
 import { drawEnemySprite } from './fogArt.js';
 import { drawEncounterEnemy } from './encounterView.js';
@@ -6,7 +7,7 @@ import { drawMeiyan, drawCharm } from './meiyan.js';
 import { drawScout, drawScoutHat } from './scout.js';
 import { droneCount, skillPlan } from './skills.js';
 import { viewport } from './data/balance.js';
-import { drawTerrain, drawObjects, drawDanger, drawRadar, drawAcquisition } from './field.js';
+import { drawTerrain, drawObjects, drawDanger, drawRadar } from './field.js';
 import { companionPosition } from './weapons.js';
 import { magazineCapacity } from './data/shooter.js';
 import { bossGuideTarget } from './expedition.js';
@@ -135,6 +136,7 @@ export function draw(ctx, state) {
     ctx.stroke();
   }
   drawAim(ctx, state);
+  drawHits(ctx, state);
   drawDanger(ctx, state);
   const flash = player.invulnerable && Math.floor(player.invulnerable * 20) % 2;
   if (state.scout || state.meiyan) {
@@ -151,13 +153,14 @@ export function draw(ctx, state) {
   drawBossGuide(ctx, state);
   ctx.restore();
   drawRadar(ctx, state);
-  drawAcquisition(ctx, state);
+
 }
 
 function drawPressure(ctx, state, enemy) {
   const marked = vulnerability(state, enemy) > 0;
   if (!marked && (state.shooter.target !== enemy || !enemy.pressure)) return;
-  const y = enemy.y - enemy.r - (enemy.kind === 'elite' ? 30 : 17);
+  const offset = enemy.zeroCore ? 85 : enemy.kind === 'boss' ? 56 : enemy.r + (enemy.kind === 'elite' ? 30 : 17);
+  const y = enemy.y - offset;
   const justBroke = enemy.pressureFlash > state.elapsed;
   for (let i = 0; i < pressureHits(state); i++) {
     ctx.fillStyle = justBroke ? '#fff8d4' : marked ? '#ffcc74' : i < enemy.pressure ? '#75e5ff' : '#374555';
